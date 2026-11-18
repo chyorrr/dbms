@@ -2,30 +2,47 @@ import { Pool } from 'pg'
 import fs from 'fs'
 import path from 'path'
 
-// Check if a valid postgres connection string is configured
-const rawUrl = process.env.DATABASE_URL || ''
-const isValidPgUrl =
-  (rawUrl.startsWith('postgresql://') || rawUrl.startsWith('postgres://')) &&
-  !rawUrl.includes('[PASSWORD]')
-
 let pool: Pool | null = null
-let isDbOnline = false
-let dbTested = false
+let currentPoolUrl = ''
+let lastDbFailure = 0
 
-if (isValidPgUrl) {
-  try {
-    pool = new Pool({
-      connectionString: rawUrl,
-      ssl: rawUrl.includes('supabase.co') || rawUrl.includes('neon.tech') || rawUrl.includes('pooler.supabase.com')
-        ? { rejectUnauthorized: false }
-        : false,
-      max: 5,
-      connectionTimeoutMillis: 1000,
-      idleTimeoutMillis: 5000,
-    })
-  } catch (e) {
-    console.warn('[Database] PostgreSQL pool initialization warning:', e)
+function getPool(): Pool | null {
+  // Read from process.env or directly from .env.local if not loaded
+  let url = process.env.DATABASE_URL || ''
+  if (!url) {
+    try {
+      const envPath = path.join(process.cwd(), '.env.local')
+      if (fs.existsSync(envPath)) {
+        const content = fs.readFileSync(envPath, 'utf-8')
+        const match = content.match(/DATABASE_URL=["']?(.*?)["']?(\r?\n|$)/)
+        if (match && match[1]) url = match[1].trim()
+      }
+    } catch {}
   }
+
+  const isValid =
+    (url.startsWith('postgresql://') || url.startsWith('postgres://')) &&
+    !url.includes('[PASSWORD]')
+
+  if (!isValid) return null
+
+  if (!pool || currentPoolUrl !== url) {
+    currentPoolUrl = url
+    try {
+      pool = new Pool({
+        connectionString: url,
+        ssl: { rejectUnauthorized: false },
+        max: 10,
+        connectionTimeoutMillis: 3000,
+        idleTimeoutMillis: 10000,
+      })
+    } catch (err) {
+      console.warn('[Database] Failed to initialize Pool:', err)
+      return null
+    }
+  }
+
+  return pool
 }
 
 // File-backed Local Database Store (Persists even when dev server restarts)
@@ -280,32 +297,26 @@ export function saveLocalDb() {
   }
 }
 
-// Export mockUsers for quick references
-export const mockUsers = getLocalDb().users
-
 export async function query<T = any>(text: string, params: any[] = []): Promise<T[]> {
-  // 1. Try real PostgreSQL if pool is configured
-  if (pool) {
-    if (!dbTested || isDbOnline) {
+  const activePool = getPool()
+
+  // 1. Try real PostgreSQL / Supabase if configured and not recently failed
+  if (activePool && Date.now() - lastDbFailure > 5000) {
+    try {
+      const client = await activePool.connect()
       try {
-        const client = await pool.connect()
-        try {
-          const res = await client.query(text, params)
-          isDbOnline = true
-          dbTested = true
-          return res.rows as T[]
-        } finally {
-          client.release()
-        }
-      } catch (dbErr: any) {
-        dbTested = true
-        isDbOnline = false
-        console.warn('[Database] PostgreSQL live connection failed, using local resilient store:', dbErr.message)
+        const res = await client.query(text, params)
+        return res.rows as T[]
+      } finally {
+        client.release()
       }
+    } catch (dbErr: any) {
+      lastDbFailure = Date.now()
+      console.warn('[Database] Supabase query notice, writing to local database:', dbErr.message)
     }
   }
 
-  // 2. Intelligent Local Persistent Database Engine
+  // 2. Local Persistent Database Engine
   const db = getLocalDb()
   const lower = text.toLowerCase()
 

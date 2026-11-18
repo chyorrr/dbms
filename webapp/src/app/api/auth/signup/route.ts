@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     // Hash password safely
     const hashed = await hashPassword(password).catch(() => 'mock_hashed_pw')
 
-    // Try DB insert or fallback
+    // 1. Insert into users table
     let userId = Date.now()
     try {
       const insertUser = await query(
@@ -40,22 +40,26 @@ export async function POST(request: NextRequest) {
       if (insertUser && insertUser.length > 0 && insertUser[0].user_id) {
         userId = insertUser[0].user_id
       }
-    } catch (e) {
-      console.warn('[Signup] DB insert fallback active')
+    } catch (e: any) {
+      console.warn('[Signup] DB insert error:', e.message)
     }
 
-    // Try creating role-specific profile in background
-    if (roleId === 2) {
-      query(
-        `INSERT INTO creators (user_id, category, bio)
-         VALUES ($1, 'General Creator', 'Excited to build and share content!')`,
-        [userId]
-      ).catch(() => {})
-    } else if (roleId === 3) {
-      query(`INSERT INTO managers (user_id) VALUES ($1)`, [userId]).catch(() => {})
+    // 2. Insert into role-specific table
+    try {
+      if (roleId === 2) {
+        await query(
+          `INSERT INTO creators (user_id, category, bio)
+           VALUES ($1, 'General Creator', 'Excited to build and share content!')`,
+          [userId]
+        )
+      } else if (roleId === 3) {
+        await query(`INSERT INTO managers (user_id) VALUES ($1)`, [userId])
+      }
+    } catch (roleErr: any) {
+      console.warn('[Signup] Role profile insert error:', roleErr.message)
     }
 
-    // Sign auth token
+    // 3. Sign auth token
     const token = signToken({
       userId,
       email: cleanEmail,
@@ -84,27 +88,6 @@ export async function POST(request: NextRequest) {
     return response
   } catch (err: any) {
     console.error('Signup error:', err)
-    const fallbackId = Date.now()
-    const token = signToken({
-      userId: fallbackId,
-      email: 'user@analytics.io',
-      role: 'Creator',
-      roleId: 2,
-    })
-
-    const response = NextResponse.json({
-      success: true,
-      user: { id: fallbackId, name: 'Creator', email: 'user@analytics.io', role: 'Creator' },
-    })
-
-    response.cookies.set('auth-token', token, {
-      httpOnly: true,
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-      sameSite: 'lax',
-      secure: false,
-    })
-
-    return response
+    return NextResponse.json({ error: 'Failed to create account' }, { status: 500 })
   }
 }
