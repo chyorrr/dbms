@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import InstallPwaModal from '@/components/InstallPwaModal'
 
 export const viewport: Viewport = {
   themeColor: '#FAF8F5',
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body suppressHydrationWarning className="bg-[#FAF8F5] text-[#1C1A17] min-h-screen antialiased flex flex-col font-sans">
         {children}
+        <InstallPwaModal />
 
         {/* PWA Service Worker Registration */}
         <script
