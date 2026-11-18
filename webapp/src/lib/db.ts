@@ -4,20 +4,21 @@ import path from 'path'
 
 let pool: Pool | null = null
 let currentPoolUrl = ''
-let lastDbFailure = 0
 
 function getPool(): Pool | null {
-  // Read from process.env or directly from .env.local if not loaded
-  let url = process.env.DATABASE_URL || ''
+  // 1. Always read .env.local from disk first so credential changes are instant
+  let url = ''
+  try {
+    const envPath = path.join(process.cwd(), '.env.local')
+    if (fs.existsSync(envPath)) {
+      const content = fs.readFileSync(envPath, 'utf-8')
+      const match = content.match(/DATABASE_URL=["']?(.*?)["']?(\r?\n|$)/)
+      if (match && match[1]) url = match[1].trim()
+    }
+  } catch {}
+
   if (!url) {
-    try {
-      const envPath = path.join(process.cwd(), '.env.local')
-      if (fs.existsSync(envPath)) {
-        const content = fs.readFileSync(envPath, 'utf-8')
-        const match = content.match(/DATABASE_URL=["']?(.*?)["']?(\r?\n|$)/)
-        if (match && match[1]) url = match[1].trim()
-      }
-    } catch {}
+    url = process.env.DATABASE_URL || ''
   }
 
   const isValid =
@@ -26,18 +27,24 @@ function getPool(): Pool | null {
 
   if (!isValid) return null
 
+  // Re-create pool if URL changed
   if (!pool || currentPoolUrl !== url) {
+    if (pool) {
+      try {
+        pool.end()
+      } catch {}
+    }
     currentPoolUrl = url
     try {
       pool = new Pool({
         connectionString: url,
         ssl: { rejectUnauthorized: false },
         max: 10,
-        connectionTimeoutMillis: 3000,
-        idleTimeoutMillis: 10000,
+        connectionTimeoutMillis: 5000,
       })
-    } catch (err) {
-      console.warn('[Database] Failed to initialize Pool:', err)
+      console.log('[Database] Connected Pool to Supabase:', url.split('@')[1] || 'PostgreSQL')
+    } catch (err: any) {
+      console.warn('[Database] Failed to initialize Pool:', err.message)
       return null
     }
   }
@@ -265,7 +272,6 @@ function getInitialDbState() {
   }
 }
 
-// In-Memory cache with auto file sync
 let localDb: any = null
 
 export function getLocalDb() {
@@ -300,23 +306,23 @@ export function saveLocalDb() {
 export async function query<T = any>(text: string, params: any[] = []): Promise<T[]> {
   const activePool = getPool()
 
-  // 1. Try real PostgreSQL / Supabase if configured and not recently failed
-  if (activePool && Date.now() - lastDbFailure > 5000) {
+  // 1. Prioritize live Supabase execution
+  if (activePool) {
     try {
       const client = await activePool.connect()
       try {
         const res = await client.query(text, params)
+        console.log(`[Supabase Live] Executed: ${text.slice(0, 50)}... -> ${res.rowCount} row(s)`)
         return res.rows as T[]
       } finally {
         client.release()
       }
     } catch (dbErr: any) {
-      lastDbFailure = Date.now()
-      console.warn('[Database] Supabase query notice, writing to local database:', dbErr.message)
+      console.warn('[Database] Live query failed, falling back to local store:', dbErr.message)
     }
   }
 
-  // 2. Local Persistent Database Engine
+  // 2. Local Fallback Database Engine
   const db = getLocalDb()
   const lower = text.toLowerCase()
 
