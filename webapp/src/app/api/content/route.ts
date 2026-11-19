@@ -69,6 +69,13 @@ const FALLBACK_CONTENT = [
   },
 ]
 
+// Map platform name → account_id in Supabase seed data
+const PLATFORM_ACCOUNT_MAP: Record<string, number> = {
+  youtube: 1,
+  instagram: 2,
+  tiktok: 3,
+}
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
@@ -102,13 +109,18 @@ export async function GET(request: NextRequest) {
     let data = rows.length > 0 ? rows : FALLBACK_CONTENT
 
     if (platform && platform !== 'All') {
-      data = data.filter((c: any) => c.platform.toLowerCase() === platform.toLowerCase())
+      data = data.filter((c: any) => c.platform?.toLowerCase() === platform.toLowerCase())
     }
     if (type && type !== 'All') {
-      data = data.filter((c: any) => c.content_type.toLowerCase() === type.toLowerCase())
+      data = data.filter((c: any) => c.content_type?.toLowerCase() === type.toLowerCase())
     }
 
-    return NextResponse.json(data)
+    return NextResponse.json(data, {
+      headers: {
+        // No-cache so every page visit fetches fresh data from Supabase
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+      },
+    })
   } catch (err: any) {
     return NextResponse.json(FALLBACK_CONTENT)
   }
@@ -121,19 +133,49 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Caption is required' }, { status: 400 })
     }
 
+    // Resolve account_id from platform (matches Supabase seed data)
+    const account_id = PLATFORM_ACCOUNT_MAP[platform.toLowerCase()] ?? 1
+
+    // username for display
+    const USERNAME_MAP: Record<string, string> = {
+      YouTube: 'harsh_ai_dev',
+      Instagram: 'harsh.builds',
+      TikTok: 'harsh_clips',
+    }
+    const username = USERNAME_MAP[platform] || 'harsh.builds'
+
+    // INSERT with exactly $1 and $2 — no extra params
     const inserted = await query(
       `INSERT INTO content (account_id, content_type, caption)
-       VALUES (1, $1, $2)
+       VALUES ($1, $2, $3)
        RETURNING *`,
-      [content_type, caption, platform]
-    ).catch(() => [])
+      [account_id, content_type, caption]
+    ).catch((e) => {
+      console.error('[Content POST] Insert failed:', e?.message)
+      return []
+    })
 
-    const post = inserted[0]
-      ? { ...inserted[0], platform, username: 'harsh.builds' }
-      : { caption, content_type, platform }
+    // Build the post object to return to the UI
+    const dbRow = inserted[0]
+    const post = dbRow
+      ? { ...dbRow, platform, username, views: 0, likes: 0, comments: 0, shares: 0, saves: 0 }
+      : {
+          content_id: Date.now(),
+          caption,
+          content_type,
+          platform,
+          username,
+          posted_at: new Date().toISOString(),
+          views: 0,
+          likes: 0,
+          comments: 0,
+          shares: 0,
+          saves: 0,
+        }
+
     return NextResponse.json({ success: true, post })
   } catch (err: any) {
+    console.error('[Content POST] Unexpected error:', err?.message)
     return NextResponse.json({ error: 'Failed to create post' }, { status: 500 })
   }
 }
-

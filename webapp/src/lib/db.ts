@@ -393,34 +393,24 @@ export async function query<T = any>(text: string, params: any[] = []): Promise<
 
   // ── CONTENT: INSERT ──────────────────────────────────────
   if (lower.includes('insert into content')) {
-    // params = [content_type, caption, platform] — matches API route's VALUES ($1, $2, $3)
-    const [contentType, caption, platform] = params
-    const platformMap: Record<string, string> = {
-      youtube: 'YouTube',
-      instagram: 'Instagram',
-      tiktok: 'TikTok',
-      twitter: 'Twitter',
-      x: 'Twitter',
-    }
-    const resolvedPlatform = platformMap[(String(platform || 'instagram')).toLowerCase()] || String(platform || 'Instagram')
-    const usernameMap: Record<string, string> = {
-      YouTube: 'harsh_ai_dev',
-      Instagram: 'harsh.builds',
-      TikTok: 'harsh_clips',
-    }
+    // params = [account_id, content_type, caption] — matches API route's VALUES ($1, $2, $3)
+    const [accountId, contentType, caption] = params
+    const PLATFORM_FOR_ACCOUNT: Record<number, string> = { 1: 'YouTube', 2: 'Instagram', 3: 'TikTok' }
+    const USERNAME_FOR_ACCOUNT: Record<number, string> = { 1: 'harsh_ai_dev', 2: 'harsh.builds', 3: 'harsh_clips' }
+    const accId = Number(accountId) || 2
     const newContent = {
       content_id: Date.now(),
-      account_id: 1,
+      account_id: accId,
       caption: String(caption || 'New post'),
       content_type: String(contentType || 'Reel'),
-      platform: resolvedPlatform,
-      username: usernameMap[resolvedPlatform] || 'harsh.builds',
+      platform: PLATFORM_FOR_ACCOUNT[accId] || 'Instagram',
+      username: USERNAME_FOR_ACCOUNT[accId] || 'harsh.builds',
       posted_at: new Date().toISOString(),
-      views: Math.floor(Math.random() * 45000) + 12000,
-      likes: Math.floor(Math.random() * 3200) + 800,
-      comments: Math.floor(Math.random() * 350) + 45,
-      shares: Math.floor(Math.random() * 500) + 50,
-      saves: Math.floor(Math.random() * 900) + 120,
+      views: 0,
+      likes: 0,
+      comments: 0,
+      shares: 0,
+      saves: 0,
     }
     db.content.unshift(newContent)
     saveLocalDb()

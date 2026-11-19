@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import PlatformBadge from '@/components/PlatformBadge'
-import { Search, Plus, X } from 'lucide-react'
+import { Search, Plus, X, RefreshCw } from 'lucide-react'
 
 function formatNum(n: number) {
   if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M'
@@ -24,6 +25,7 @@ export default function ContentPage() {
   const [platform, setPlatform] = useState('All')
   const [type, setType] = useState('All')
   const [search, setSearch] = useState('')
+  const pathname = usePathname()
 
   // New Post Modal State
   const [showModal, setShowModal] = useState(false)
@@ -31,21 +33,32 @@ export default function ContentPage() {
   const [newType, setNewType] = useState('Reel')
   const [newPlatform, setNewPlatform] = useState('Instagram')
   const [submitting, setSubmitting] = useState(false)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle')
 
-  useEffect(() => {
-    fetch('/api/content')
-      .then(r => r.json())
-      .then(d => {
-        setItems(d)
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
+  const loadContent = useCallback(async () => {
+    setLoading(true)
+    try {
+      // cache: 'no-store' ensures we always get fresh data from Supabase
+      const res = await fetch('/api/content', { cache: 'no-store' })
+      const d = await res.json()
+      setItems(Array.isArray(d) ? d : [])
+    } catch {
+      // keep whatever we had
+    } finally {
+      setLoading(false)
+    }
   }, [])
+
+  // Load on mount AND whenever we navigate back to this page
+  useEffect(() => {
+    loadContent()
+  }, [pathname, loadContent])
 
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newCaption) return
     setSubmitting(true)
+    setSaveStatus('idle')
 
     try {
       const res = await fetch('/api/content', {
@@ -58,13 +71,24 @@ export default function ContentPage() {
         }),
       })
       const data = await res.json()
+
       if (data.post) {
-        setItems([data.post, ...items])
+        // Optimistically prepend to list
+        setItems(prev => [data.post, ...prev])
+        setSaveStatus('saved')
+        // Then refresh from DB to confirm it really persisted
+        setTimeout(() => loadContent(), 1200)
+      } else {
+        setSaveStatus('error')
       }
-      setShowModal(false)
-      setNewCaption('')
+
+      setTimeout(() => {
+        setShowModal(false)
+        setNewCaption('')
+        setSaveStatus('idle')
+      }, 900)
     } catch {
-      setShowModal(false)
+      setSaveStatus('error')
     } finally {
       setSubmitting(false)
     }
@@ -90,13 +114,22 @@ export default function ContentPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-1.5 bg-[#2EB8A0] text-white text-xs font-bold px-4 py-2 rounded-full hover:bg-[#259b86] shadow-sm self-start sm:self-auto active:scale-95 transition-transform cursor-pointer"
-        >
-          <Plus size={14} />
-          <span>New Post</span>
-        </button>
+        <div className="flex gap-2 self-start sm:self-auto">
+          <button
+            onClick={loadContent}
+            title="Refresh from database"
+            className="flex items-center gap-1.5 bg-white border border-[#E0D9C8] text-[#6B6560] text-xs font-bold px-3 py-2 rounded-full hover:bg-[#FAF8F5] shadow-sm active:scale-95 transition-transform cursor-pointer"
+          >
+            <RefreshCw size={13} />
+          </button>
+          <button
+            onClick={() => setShowModal(true)}
+            className="flex items-center gap-1.5 bg-[#2EB8A0] text-white text-xs font-bold px-4 py-2 rounded-full hover:bg-[#259b86] shadow-sm active:scale-95 transition-transform cursor-pointer"
+          >
+            <Plus size={14} />
+            <span>New Post</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}
@@ -215,7 +248,7 @@ export default function ContentPage() {
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-[#E0D9C8] p-6 max-w-md w-full shadow-2xl relative">
             <button
-              onClick={() => setShowModal(false)}
+              onClick={() => { setShowModal(false); setNewCaption(''); setSaveStatus('idle') }}
               className="absolute top-4 right-4 text-[#6B6560] hover:text-[#1C1A17] p-1 rounded-full hover:bg-[#FAF8F5]"
             >
               <X size={18} />
@@ -274,10 +307,17 @@ export default function ContentPage() {
                 </div>
               </div>
 
+              {saveStatus === 'saved' && (
+                <p className="text-xs text-[#2EB8A0] font-bold text-center">✓ Saved to database!</p>
+              )}
+              {saveStatus === 'error' && (
+                <p className="text-xs text-red-500 font-bold text-center">⚠ Save failed — check your connection.</p>
+              )}
+
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-[#1C1A17] text-white text-xs font-black py-3 rounded-full hover:bg-black transition-all shadow-md mt-2 cursor-pointer"
+                className="w-full bg-[#1C1A17] text-white text-xs font-black py-3 rounded-full hover:bg-black transition-all shadow-md mt-2 cursor-pointer disabled:opacity-60"
               >
                 {submitting ? 'Writing to Database...' : 'Save to Database'}
               </button>
