@@ -393,14 +393,28 @@ export async function query<T = any>(text: string, params: any[] = []): Promise<
 
   // ── CONTENT: INSERT ──────────────────────────────────────
   if (lower.includes('insert into content')) {
-    const [accountId, contentType, caption] = params
+    // params = [content_type, caption, platform] — matches API route's VALUES ($1, $2, $3)
+    const [contentType, caption, platform] = params
+    const platformMap: Record<string, string> = {
+      youtube: 'YouTube',
+      instagram: 'Instagram',
+      tiktok: 'TikTok',
+      twitter: 'Twitter',
+      x: 'Twitter',
+    }
+    const resolvedPlatform = platformMap[(String(platform || 'instagram')).toLowerCase()] || String(platform || 'Instagram')
+    const usernameMap: Record<string, string> = {
+      YouTube: 'harsh_ai_dev',
+      Instagram: 'harsh.builds',
+      TikTok: 'harsh_clips',
+    }
     const newContent = {
       content_id: Date.now(),
-      account_id: Number(accountId) || 1,
+      account_id: 1,
       caption: String(caption || 'New post'),
       content_type: String(contentType || 'Reel'),
-      platform: 'Instagram',
-      username: 'harsh.builds',
+      platform: resolvedPlatform,
+      username: usernameMap[resolvedPlatform] || 'harsh.builds',
       posted_at: new Date().toISOString(),
       views: Math.floor(Math.random() * 45000) + 12000,
       likes: Math.floor(Math.random() * 3200) + 800,

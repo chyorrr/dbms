@@ -125,10 +125,13 @@ export async function POST(request: NextRequest) {
       `INSERT INTO content (account_id, content_type, caption)
        VALUES (1, $1, $2)
        RETURNING *`,
-      [content_type, caption]
+      [content_type, caption, platform]
     ).catch(() => [])
 
-    return NextResponse.json({ success: true, post: inserted[0] || { caption, content_type, platform } })
+    const post = inserted[0]
+      ? { ...inserted[0], platform, username: 'harsh.builds' }
+      : { caption, content_type, platform }
+    return NextResponse.json({ success: true, post })
   } catch (err: any) {
     return NextResponse.json({ error: 'Failed to create post' }, { status: 500 })
   }
