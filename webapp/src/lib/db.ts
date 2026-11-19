@@ -393,8 +393,8 @@ export async function query<T = any>(text: string, params: any[] = []): Promise<
 
   // ── CONTENT: INSERT ──────────────────────────────────────
   if (lower.includes('insert into content')) {
-    // params = [account_id, content_type, caption] — matches API route's VALUES ($1, $2, $3)
-    const [accountId, contentType, caption] = params
+    // params = [account_id, content_type, caption, posted_at] — matches API route's VALUES ($1,$2,$3,$4)
+    const [accountId, contentType, caption, postedAt] = params
     const PLATFORM_FOR_ACCOUNT: Record<number, string> = { 1: 'YouTube', 2: 'Instagram', 3: 'TikTok' }
     const USERNAME_FOR_ACCOUNT: Record<number, string> = { 1: 'harsh_ai_dev', 2: 'harsh.builds', 3: 'harsh_clips' }
     const accId = Number(accountId) || 2
@@ -405,7 +405,7 @@ export async function query<T = any>(text: string, params: any[] = []): Promise<
       content_type: String(contentType || 'Reel'),
       platform: PLATFORM_FOR_ACCOUNT[accId] || 'Instagram',
       username: USERNAME_FOR_ACCOUNT[accId] || 'harsh.builds',
-      posted_at: new Date().toISOString(),
+      posted_at: String(postedAt || new Date().toISOString()),
       views: 0,
       likes: 0,
       comments: 0,

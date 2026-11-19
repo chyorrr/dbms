@@ -69,19 +69,8 @@ const FALLBACK_CONTENT = [
   },
 ]
 
-// Map platform name → account_id in Supabase seed data
-const PLATFORM_ACCOUNT_MAP: Record<string, number> = {
-  youtube: 1,
-  instagram: 2,
-  tiktok: 3,
-}
-
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url)
-    const platform = searchParams.get('platform')
-    const type = searchParams.get('type')
-
     const rows = await query(
       `SELECT 
          ct.content_id,
@@ -106,66 +95,86 @@ export async function GET(request: NextRequest) {
        ORDER BY ct.posted_at DESC`
     ).catch(() => [])
 
-    let data = rows.length > 0 ? rows : FALLBACK_CONTENT
-
-    if (platform && platform !== 'All') {
-      data = data.filter((c: any) => c.platform?.toLowerCase() === platform.toLowerCase())
-    }
-    if (type && type !== 'All') {
-      data = data.filter((c: any) => c.content_type?.toLowerCase() === type.toLowerCase())
-    }
+    const data = rows.length > 0 ? rows : FALLBACK_CONTENT
 
     return NextResponse.json(data, {
-      headers: {
-        // No-cache so every page visit fetches fresh data from Supabase
-        'Cache-Control': 'no-store, no-cache, must-revalidate',
-      },
+      headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' },
     })
-  } catch (err: any) {
-    return NextResponse.json(FALLBACK_CONTENT)
+  } catch {
+    return NextResponse.json(FALLBACK_CONTENT, {
+      headers: { 'Cache-Control': 'no-store' },
+    })
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
     const { caption, content_type = 'Reel', platform = 'Instagram' } = await request.json()
+
     if (!caption) {
       return NextResponse.json({ error: 'Caption is required' }, { status: 400 })
     }
 
-    // Resolve account_id from platform (matches Supabase seed data)
-    const account_id = PLATFORM_ACCOUNT_MAP[platform.toLowerCase()] ?? 1
+    // Step 1: Find a valid account_id in Supabase that matches the chosen platform
+    // Fall back to any existing account_id if no platform match
+    let account_id = 1
+    try {
+      const accounts = await query<any>(
+        `SELECT account_id FROM social_accounts WHERE LOWER(platform) = LOWER($1) LIMIT 1`,
+        [platform]
+      )
+      if (accounts.length > 0) {
+        account_id = accounts[0].account_id
+      } else {
+        // No account for this platform — grab any valid one
+        const any = await query<any>(`SELECT account_id FROM social_accounts LIMIT 1`)
+        if (any.length > 0) account_id = any[0].account_id
+      }
+    } catch (e) {
+      console.warn('[Content POST] Could not resolve account_id:', e)
+    }
 
-    // username for display
+    // Step 2: INSERT with posted_at (required NOT NULL column, no default)
+    const now = new Date().toISOString()
+    const inserted = await query<any>(
+      `INSERT INTO content (account_id, content_type, caption, posted_at)
+       VALUES ($1, $2, $3, $4)
+       RETURNING content_id, account_id, content_type, caption, posted_at`,
+      [account_id, content_type, caption, now]
+    ).catch((e) => {
+      console.error('[Content POST] INSERT failed:', e?.message)
+      return []
+    })
+
+    // Step 3: Build UI-friendly response (join with platform/username for display)
     const USERNAME_MAP: Record<string, string> = {
       YouTube: 'harsh_ai_dev',
       Instagram: 'harsh.builds',
       TikTok: 'harsh_clips',
     }
-    const username = USERNAME_MAP[platform] || 'harsh.builds'
 
-    // INSERT with exactly $1 and $2 — no extra params
-    const inserted = await query(
-      `INSERT INTO content (account_id, content_type, caption)
-       VALUES ($1, $2, $3)
-       RETURNING *`,
-      [account_id, content_type, caption]
-    ).catch((e) => {
-      console.error('[Content POST] Insert failed:', e?.message)
-      return []
-    })
-
-    // Build the post object to return to the UI
     const dbRow = inserted[0]
     const post = dbRow
-      ? { ...dbRow, platform, username, views: 0, likes: 0, comments: 0, shares: 0, saves: 0 }
+      ? {
+          content_id: dbRow.content_id,
+          caption: dbRow.caption,
+          content_type: dbRow.content_type,
+          posted_at: dbRow.posted_at,
+          platform,
+          username: USERNAME_MAP[platform] || 'harsh.builds',
+          views: 0,
+          likes: 0,
+          comments: 0,
+          shares: 0,
+          saves: 0,
+        }
       : {
           content_id: Date.now(),
           caption,
           content_type,
           platform,
-          username,
-          posted_at: new Date().toISOString(),
+          username: USERNAME_MAP[platform] || 'harsh.builds',
+          posted_at: now,
           views: 0,
           likes: 0,
           comments: 0,
@@ -173,9 +182,12 @@ export async function POST(request: NextRequest) {
           saves: 0,
         }
 
-    return NextResponse.json({ success: true, post })
+    const savedToDb = !!inserted[0]
+    console.log(`[Content POST] ${savedToDb ? 'Saved to Supabase ✓' : 'Supabase failed, using local fallback'} — caption: "${caption}"`)
+
+    return NextResponse.json({ success: true, savedToDb, post })
   } catch (err: any) {
     console.error('[Content POST] Unexpected error:', err?.message)
-    return NextResponse.json({ error: 'Failed to create post' }, { status: 500 })
+    return NextResponse.json({ error: err?.message || 'Failed to create post' }, { status: 500 })
   }
 }
