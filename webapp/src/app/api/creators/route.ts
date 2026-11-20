@@ -72,15 +72,15 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search')
 
     const rows = await query(
-      `SELECT 
+      `SELECT
          c.creator_id,
          u.name,
          u.email,
          c.category,
          c.bio,
-         COALESCE(SUM(sa.followers), 0)::int AS total_followers,
-         COUNT(DISTINCT sa.platform)::int AS platforms_count,
-         STRING_AGG(DISTINCT sa.platform, ', ') AS platforms,
+         COALESCE((SELECT SUM(sa2.followers) FROM social_accounts sa2 WHERE sa2.creator_id = c.creator_id), 0)::int AS total_followers,
+         (SELECT COUNT(DISTINCT sa2.platform) FROM social_accounts sa2 WHERE sa2.creator_id = c.creator_id)::int AS platforms_count,
+         (SELECT STRING_AGG(DISTINCT sa2.platform, ', ') FROM social_accounts sa2 WHERE sa2.creator_id = c.creator_id) AS platforms,
          COALESCE(ROUND(AVG(em.likes)), 0)::int AS avg_likes,
          COALESCE(ROUND(AVG(em.views)), 0)::int AS avg_views
        FROM creators c

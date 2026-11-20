@@ -83,8 +83,8 @@ export async function GET(request: NextRequest) {
 
     // 2. Fetch stats
     const statsQuery = query(
-      `SELECT 
-         COALESCE(SUM(sa.followers), 0) AS total_followers,
+      `SELECT
+         COALESCE((SELECT SUM(sa2.followers) FROM social_accounts sa2 WHERE sa2.creator_id = $1), 0) AS total_followers,
          COUNT(DISTINCT ct.content_id) AS content_count,
          COALESCE(SUM(em.views), 0) AS total_views,
          COALESCE(ROUND(AVG(em.likes)), 0) AS avg_likes
