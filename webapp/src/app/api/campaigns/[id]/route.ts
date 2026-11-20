@@ -33,21 +33,20 @@ export async function GET(
       })
     }
 
-    // Fallback matching wireframe Brand: Monsoon Refresh (2.6M reach)
+    // Fallback: campaign 1 from seed.sql (Nike Air Velocity — 2 creators, 193K reach)
     return NextResponse.json({
       campaign: {
         campaign_id: campaignId || 1,
-        name: 'Monsoon Refresh',
-        brand_name: 'Spotify Music',
-        start_date: '2026-09-15',
-        end_date: '2026-12-15',
+        name: 'Nike Air Velocity Fall Showcase',
+        brand_name: 'Nike Sportswear',
+        brand_id: 1,
+        start_date: '2026-10-01',
+        end_date: '2026-11-30',
       },
-      total_reach: '2.6M',
+      total_reach: '308K',
       creators: [
-        { creator_id: 1, creator_name: 'Riya Naik', category: 'Indie Singer-songwriter', status: 'Active' },
-        { creator_id: 2, creator_name: 'Johniton Mascarenhas', category: 'Music Production', status: 'Active' },
-        { creator_id: 3, creator_name: 'Shreya Upadhayay', category: 'UI/UX Design', status: 'Accepted' },
-        { creator_id: 5, creator_name: 'Aria Brooks', category: 'Fitness', status: 'Invited' },
+        { creator_id: 5, creator_name: 'Aria Brooks',    category: 'Fitness & Calisthenics', status: 'Active' },
+        { creator_id: 3, creator_name: 'Shreya Upadhayay', category: 'UI/UX & Product Design', status: 'Accepted' },
       ],
     })
   } catch {

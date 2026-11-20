@@ -40,7 +40,7 @@ const FALLBACK_CAMPAIGNS = [
 export async function GET() {
   try {
     const rows = await query(
-      `SELECT 
+      `SELECT
          cmp.campaign_id,
          cmp.name,
          cmp.start_date,
@@ -48,11 +48,15 @@ export async function GET() {
          b.name AS brand_name,
          b.brand_id,
          COUNT(DISTINCT cc.creator_id)::int AS creator_count,
-         'Active' AS status
+         CASE
+           WHEN cmp.end_date < CURRENT_DATE THEN 'Completed'
+           WHEN cmp.start_date > CURRENT_DATE THEN 'Upcoming'
+           ELSE 'Active'
+         END AS status
        FROM campaigns cmp
        JOIN brands b ON cmp.brand_id = b.brand_id
        LEFT JOIN campaign_creators cc ON cmp.campaign_id = cc.campaign_id
-       GROUP BY cmp.campaign_id, b.name, b.brand_id
+       GROUP BY cmp.campaign_id, b.name, b.brand_id, cmp.start_date, cmp.end_date
        ORDER BY cmp.start_date DESC`
     ).catch(() => [])
 

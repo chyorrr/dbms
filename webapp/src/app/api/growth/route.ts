@@ -1,22 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
 
+// Fallback for Harsh (creator 1): YouTube (acct 1) + Instagram (acct 2) growth history from seed.sql
 const FALLBACK_GROWTH = {
-  totalFollowers: 162400,
-  avgReach: 74900,
-  avgEngagement: 11200,
+  totalFollowers: 127000,
+  avgReach: 85000,
+  avgEngagement: 42000,
   chartData: [
-    { date: 'Aug', Instagram: 45000, YouTube: 60000, TikTok: 110000 },
-    { date: 'Sep', Instagram: 52000, YouTube: 68500, TikTok: 135000 },
-    { date: 'Oct', Instagram: 61000, YouTube: 76000, TikTok: 160000 },
-    { date: 'Nov', Instagram: 68000, YouTube: 85000, TikTok: 185000 },
+    { date: 'Aug', YouTube: 60000, Instagram: 25000 },
+    { date: 'Sep', YouTube: 68500, Instagram: 31000 },
+    { date: 'Oct', YouTube: 76000, Instagram: 37000 },
+    { date: 'Nov', YouTube: 85000, Instagram: 42000 },
   ],
-  platforms: ['Instagram', 'YouTube', 'TikTok'],
+  platforms: ['YouTube', 'Instagram'],
   breakdown: [
-    { date: '01 Nov 2026', followers: 68000, growth: '+7,000', change: '+11.4%' },
-    { date: '01 Oct 2026', followers: 61000, growth: '+9,000', change: '+17.3%' },
-    { date: '01 Sep 2026', followers: 52000, growth: '+7,000', change: '+15.5%' },
-    { date: '01 Aug 2026', followers: 45000, growth: '—', change: '—' },
+    { date: '01 Nov 2026', followers: 42000, growth: '+5,000', change: '+13.5%' },
+    { date: '01 Oct 2026', followers: 37000, growth: '+6,000', change: '+19.4%' },
+    { date: '01 Sep 2026', followers: 31000, growth: '+6,000', change: '+24.0%' },
+    { date: '01 Aug 2026', followers: 25000, growth: '—',      change: '—' },
   ],
 }
 

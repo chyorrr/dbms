@@ -38,40 +38,31 @@ export async function GET(
       })
     }
 
-    // Fallback item matching wireframe M08 (Studio session reel / 184.2K views)
+    // Fallback: content_id 5 from seed.sql (Johniton's viral TikTok — 290K views)
     return NextResponse.json({
       content: {
-        content_id: contentId || 1,
-        caption: 'Studio session reel: producing retro synth waves with analog drum machine',
-        content_type: 'Reel',
-        platform: 'Instagram',
-        username: 'riya.live',
-        posted_at: '2026-10-24T18:30:00Z',
+        content_id: contentId || 5,
+        caption: 'Sample flip that went crazy on Spotify #BeatMaker #Synth',
+        content_type: 'Short',
+        platform: 'TikTok',
+        username: 'johniton.wav',
+        posted_at: '2026-10-28T20:15:00Z',
       },
       metrics: [
         {
-          metric_id: 101,
-          recorded_at: '2026-11-01T12:00:00Z',
-          likes: 9820,
-          comments: 412,
-          shares: 1060,
-          views: 184200,
-          saves: 1548,
-        },
-        {
-          metric_id: 102,
-          recorded_at: '2026-10-25T12:00:00Z',
-          likes: 6400,
-          comments: 290,
-          shares: 740,
-          views: 112000,
-          saves: 950,
+          metric_id: 6,
+          content_id: 5,
+          recorded_at: '2026-11-05T21:00:00Z',
+          likes: 24500,
+          comments: 1830,
+          shares: 6800,
+          views: 290000,
+          saves: 9400,
         },
       ],
       keywords: [
-        { keyword_id: 1, keyword: '#Synthwave', category: 'Music' },
-        { keyword_id: 2, keyword: '#MusicProduction', category: 'Music' },
-        { keyword_id: 3, keyword: '#StudioSession', category: 'Music' },
+        { keyword_id: 4, keyword: '#MusicProducer', category: 'Music' },
+        { keyword_id: 5, keyword: '#BeatMaking',    category: 'Music' },
       ],
     })
   } catch (err: any) {

@@ -1,33 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
 
-// Fallback demo data matching the exact Figma wireframe (M04 / CreatorStudio)
+// Fallback for creator 1 (Naik Harsh) — mirrors seed.sql exactly
+// Harsh owns: account 1 (YouTube/85K), account 2 (Instagram/42K) → total 127K followers
+// Content: post 1 (Video/YT), post 2 (Short/YT), post 3 (Reel/IG)
 const FALLBACK_DASHBOARD = {
-  totalFollowers: 248600,
-  avgLikes: 48200,
-  totalViews: 1240000,
-  contentCount: 28,
+  totalFollowers: 127000,
+  avgLikes: 6083,
+  totalViews: 238200,
+  contentCount: 3,
   growth: [
-    { date: 'Aug', platform: 'YouTube', follower_count: 60000 },
+    { date: 'Aug', platform: 'YouTube',   follower_count: 60000 },
     { date: 'Aug', platform: 'Instagram', follower_count: 25000 },
-    { date: 'Aug', platform: 'TikTok', follower_count: 110000 },
-    { date: 'Sep', platform: 'YouTube', follower_count: 68500 },
+    { date: 'Sep', platform: 'YouTube',   follower_count: 68500 },
     { date: 'Sep', platform: 'Instagram', follower_count: 31000 },
-    { date: 'Sep', platform: 'TikTok', follower_count: 135000 },
-    { date: 'Oct', platform: 'YouTube', follower_count: 76000 },
+    { date: 'Oct', platform: 'YouTube',   follower_count: 76000 },
     { date: 'Oct', platform: 'Instagram', follower_count: 37000 },
-    { date: 'Oct', platform: 'TikTok', follower_count: 160000 },
-    { date: 'Nov', platform: 'YouTube', follower_count: 85000 },
+    { date: 'Nov', platform: 'YouTube',   follower_count: 85000 },
     { date: 'Nov', platform: 'Instagram', follower_count: 42000 },
-    { date: 'Nov', platform: 'TikTok', follower_count: 185000 },
   ],
   engagementByType: [
-    { content_type: 'Reel', views: 580000, likes: 28500, comments: 2400 },
-    { content_type: 'Video', views: 420000, likes: 14200, comments: 1200 },
-    { content_type: 'Short', views: 180000, likes: 9400, comments: 850 },
-    { content_type: 'Post', views: 60000, likes: 4200, comments: 390 },
+    { content_type: 'Video', views: 84200,  likes: 6200, comments: 480 },
+    { content_type: 'Short', views: 115000, likes: 8900, comments: 195 },
+    { content_type: 'Reel',  views: 39000,  likes: 3150, comments: 142 },
   ],
   topContent: [
+    {
+      content_id: 2,
+      caption: 'How BCNF Normalization saves your database queries 10x speed',
+      content_type: 'Short',
+      platform: 'YouTube',
+      views: 115000,
+      likes: 8900,
+      comments: 195,
+    },
     {
       content_id: 1,
       caption: 'Building a Full-Stack AI Agent with PostgreSQL and Next.js from Scratch',
@@ -38,15 +44,6 @@ const FALLBACK_DASHBOARD = {
       comments: 480,
     },
     {
-      content_id: 2,
-      caption: 'Sample flip that went crazy on Spotify #BeatMaker #Synth',
-      content_type: 'Short',
-      platform: 'TikTok',
-      views: 290000,
-      likes: 24500,
-      comments: 1830,
-    },
-    {
       content_id: 3,
       caption: '3 UI tips to make your dark-mode dashboards pop',
       content_type: 'Reel',
@@ -55,40 +52,19 @@ const FALLBACK_DASHBOARD = {
       likes: 3150,
       comments: 142,
     },
-    {
-      content_id: 4,
-      caption: 'Micro-interactions in Figma using smart animate',
-      content_type: 'Reel',
-      platform: 'Instagram',
-      views: 89000,
-      likes: 7800,
-      comments: 390,
-    },
   ],
   insights: [
     {
       insight_id: 1,
+      creator_id: 1,
       insight_type: 'Content Optimization',
-      insight_text: 'Short-form videos explaining database optimization achieved a 72% higher save rate than standard programming tutorials. Recommend publishing 2 additional reels on indexing strategies.',
-      generated_at: new Date().toISOString(),
-    },
-    {
-      insight_id: 2,
-      insight_type: 'Trend Analysis',
-      insight_text: 'TikTok sound flips created using 90s sample packs saw a 2.4x spike in comment velocity and share ratios. Audience aligns strongly with Spotify editorial playlists.',
-      generated_at: new Date().toISOString(),
-    },
-    {
-      insight_id: 3,
-      insight_type: 'Posting Schedule',
-      insight_text: 'Visual design reels posted on Thursdays between 18:00 - 20:00 GMT generate 34% higher engagement and share metrics.',
-      generated_at: new Date().toISOString(),
+      insight_text: 'Short-form videos explaining database optimization achieved a 72% higher save rate than standard programming tutorials. Recommend publishing 2 additional reels on indexing strategies between 17:00-19:00 UTC.',
+      generated_at: '2026-11-02T09:30:00Z',
     },
   ],
   accounts: [
-    { account_id: 1, platform: 'YouTube', username: 'harsh_ai_dev', followers: 85000 },
+    { account_id: 1, platform: 'YouTube',   username: 'harsh_ai_dev', followers: 85000 },
     { account_id: 2, platform: 'Instagram', username: 'harsh.builds', followers: 42000 },
-    { account_id: 5, platform: 'TikTok', username: 'harsh_clips', followers: 121600 },
   ],
 }
 

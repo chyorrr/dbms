@@ -38,33 +38,33 @@ export async function GET(
       })
     }
 
-    // Fallback matching wireframe M17 (Riya Naik, 128% growth)
+    // Fallback: creator 1 from seed.sql (Naik Harsh, Tech & AI Engineering)
     return NextResponse.json({
       creator: {
         creator_id: creatorId || 1,
-        name: 'Riya Naik',
-        email: 'riya@creators.net',
-        category: 'Indie Singer-songwriter',
-        bio: 'Independent singer-songwriter from Goa. Creating authentic bedroom beats, acoustic covers, and melodies.',
+        name: 'Naik Harsh',
+        email: 'harsh.naik@creators.net',
+        category: 'Tech & AI Engineering',
+        bio: 'Building autonomous agents, full-stack architectures, and exploring frontier AI algorithms.',
       },
       accounts: [
-        { platform: 'Instagram', username: 'riya.live', followers: 162400 },
-        { platform: 'YouTube', username: 'riyamusic', followers: 74900 },
-        { platform: 'TikTok', username: 'riyanotes', followers: 11300 },
+        { account_id: 1, platform: 'YouTube',   username: 'harsh_ai_dev', followers: 85000 },
+        { account_id: 2, platform: 'Instagram', username: 'harsh.builds', followers: 42000 },
       ],
       insights: [
         {
           insight_id: 1,
-          insight_type: 'Growth Forecast',
-          insight_text: 'Reel views increased by 128% after introducing original acoustic snippets. Pitching to Spotify editorial playlists is highly recommended.',
-          generated_at: '2026-11-10T12:00:00Z',
+          creator_id: 1,
+          insight_type: 'Content Optimization',
+          insight_text: 'Short-form videos explaining database optimization achieved a 72% higher save rate. Recommend 2 additional reels on indexing strategies at 17:00-19:00 UTC.',
+          generated_at: '2026-11-02T09:30:00Z',
         },
       ],
       stats: {
-        total_followers: 248600,
-        growth_rate: 128,
-        avg_likes: 48200,
-        avg_views: 1240000,
+        total_followers: 127000,
+        growth_rate: 42,
+        avg_likes: 6083,
+        avg_views: 79400,
       },
     })
   } catch {
