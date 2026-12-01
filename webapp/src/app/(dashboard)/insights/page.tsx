@@ -9,7 +9,7 @@ import InsightCard, { INSIGHT_STYLE } from '@/components/InsightCard'
 import { toast } from '@/components/Toaster'
 import { ErrorState, EmptyState, SkeletonRows } from '@/components/States'
 import BestTimeHeatmap from '../dashboard/_components/BestTimeHeatmap'
-import ClaudePanel from './_components/ClaudePanel'
+import AiPanel from './_components/AiPanel'
 
 export default function InsightsPage() {
   const [type, setType] = useState('All')
@@ -40,7 +40,7 @@ export default function InsightsPage() {
     }
   }
 
-  async function claudeSaved(ids: number[]) {
+  async function aiSaved(ids: number[]) {
     setFreshIds(ids)
     if (type !== 'All') setType('All')
     else await reload()
@@ -63,7 +63,7 @@ export default function InsightsPage() {
         }
       />
 
-      <ClaudePanel onSaved={claudeSaved} />
+      <AiPanel onSaved={aiSaved} />
 
       <section className="card bg-ink text-white p-6 sm:p-8 mt-6 relative overflow-hidden animate-fade-up">
         <div className="absolute inset-0 bg-dots opacity-[0.07] invert pointer-events-none" />

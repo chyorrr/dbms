@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { run, dbErrorMessage, type QueryLog } from '@/lib/db'
 import { requireSession } from '@/lib/session'
-import { claude, claudeEnabled, claudeErrorMessage, ClaudeError, CLAUDE_MODEL, takeBudget } from '@/lib/claude'
+import { aiModel, aiProvider, AiError, generateStructured, takeBudget } from '@/lib/ai'
 import { blockLabel, DAYS_LONG, forecastAccounts, heatmap, type HeatCell } from '../../growth/analytics'
 
 export const dynamic = 'force-dynamic'
@@ -24,12 +23,12 @@ const Output = z.object({
     text: z.string().describe('At most 55 words, second person, citing the exact numbers from the brief that justify it, ending with one concrete action.'),
   })).describe('Exactly 3 insights, each a different type.'),
   post_ideas: z.array(z.object({
-    account_id: z.number().int().describe('Must be one of the account_id values in the brief.'),
+    account_id: z.number().int().min(1).max(1000000).describe('Must be one of the account_id values in the brief.'),
     content_type: z.enum(CONTENT_TYPES),
     caption: z.string().describe('A ready-to-post caption in the creator\'s voice, at most 30 words, no hashtags.'),
     hashtags: z.array(z.string()).describe('2 to 4 hashtags without the # sign, preferring ones the brief shows performing well.'),
     day: z.enum(DAYS_LONG as [string, ...string[]]),
-    hour: z.number().int().describe('Hour of day in IST, 0-23, picked from the best-time data.'),
+    hour: z.number().int().min(0).max(23).describe('Hour of day in IST, 0-23, picked from the best-time data.'),
     why: z.string().describe('One sentence citing the data behind this idea.'),
   })).describe('Exactly 3 post ideas.'),
 })
@@ -154,7 +153,7 @@ async function buildBrief(log: QueryLog, id: number): Promise<Record<string, any
   }
 }
 
-/** Status + the exact brief Claude would receive (works without an API key, for transparency). */
+/** Status + the exact brief the AI would receive (works without an API key, for transparency). */
 export async function GET() {
   const session = await requireSession()
   if (session instanceof NextResponse) return session
@@ -162,7 +161,8 @@ export async function GET() {
   const log: QueryLog = []
   try {
     const brief = await buildBrief(log, session.creatorId)
-    return NextResponse.json({ enabled: claudeEnabled(), model: CLAUDE_MODEL, brief, _queries: log })
+    const provider = aiProvider()
+    return NextResponse.json({ enabled: !!provider, provider, model: await aiModel(provider), brief, _queries: log })
   } catch (err) {
     return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
@@ -173,8 +173,8 @@ export async function POST() {
   if (session instanceof NextResponse) return session
   const id = session.creatorId
   if (!id) return NextResponse.json({ error: 'AI insights are for creators only' }, { status: 403 })
-  if (!claudeEnabled()) {
-    return NextResponse.json({ error: 'Claude is not configured — add ANTHROPIC_API_KEY to the environment' }, { status: 501 })
+  if (!aiProvider()) {
+    return NextResponse.json({ error: 'No AI provider configured — add GEMINI_API_KEY (free) or ANTHROPIC_API_KEY' }, { status: 501 })
   }
 
   const log: QueryLog = []
@@ -192,23 +192,19 @@ export async function POST() {
   let out: z.infer<typeof Output>
   let usage: { input: number; output: number }
   let servedBy: string
+  let provider: string
   try {
-    const res = await claude().beta.messages.parse({
-      model: CLAUDE_MODEL,
-      max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'medium', format: betaZodOutputFormat(Output) },
+    const res = await generateStructured({
       system: SYSTEM,
-      messages: [{ role: 'user', content: `Creator brief (computed by SQL just now):\n${JSON.stringify(brief, null, 1)}` }],
+      prompt: `Creator brief (computed by SQL just now):\n${JSON.stringify(brief, null, 1)}`,
+      schema: Output,
     })
-    if (res.stop_reason === 'refusal') throw new ClaudeError('Claude declined to answer for this data', 502)
-    if (res.stop_reason === 'max_tokens' || !res.parsed_output) throw new ClaudeError('Claude returned an incomplete answer — try again', 502)
-    out = res.parsed_output
-    usage = { input: res.usage.input_tokens, output: res.usage.output_tokens }
+    out = res.data
+    usage = { input: res.input, output: res.output }
     servedBy = res.model
+    provider = res.provider
   } catch (err) {
-    const e = claudeErrorMessage(err)
+    const e = err instanceof AiError ? err : new AiError('AI request failed')
     return NextResponse.json({ error: e.message, brief }, { status: e.status })
   }
   const ms = Math.round(performance.now() - started)
@@ -236,7 +232,7 @@ export async function POST() {
 
   try {
     const picked = out.insights.slice(0, 3)
-    const saved = await run(log, 'Save Claude\'s insights — one multi-row INSERT via unnest()', `
+    const saved = await run(log, `Save ${provider}'s insights — one multi-row INSERT via unnest()`, `
       INSERT INTO ai_insights (creator_id, insight_type, insight_text)
       SELECT $1, t, x FROM unnest($2::text[], $3::text[]) AS u(t, x)
       RETURNING insight_id, insight_type, insight_text, generated_at`,
@@ -248,7 +244,7 @@ export async function POST() {
       insights: saved,
       ideas,
       brief,
-      meta: { model: servedBy, ms, ...usage },
+      meta: { provider, model: servedBy, ms, ...usage },
       _queries: log,
     })
   } catch (err) {
