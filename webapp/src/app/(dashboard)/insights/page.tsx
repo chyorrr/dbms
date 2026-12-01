@@ -9,13 +9,14 @@ import InsightCard, { INSIGHT_STYLE } from '@/components/InsightCard'
 import { toast } from '@/components/Toaster'
 import { ErrorState, EmptyState, SkeletonRows } from '@/components/States'
 import BestTimeHeatmap from '../dashboard/_components/BestTimeHeatmap'
+import ClaudePanel from './_components/ClaudePanel'
 
 export default function InsightsPage() {
   const [type, setType] = useState('All')
   const url = `/api/insights${type !== 'All' ? `?type=${encodeURIComponent(type)}` : ''}`
   const { data, error, loading, reload, queries } = useApi<any>(url)
   const [generating, setGenerating] = useState(false)
-  const [freshId, setFreshId] = useState<number | null>(null)
+  const [freshIds, setFreshIds] = useState<number[]>([])
   const [lastRun, setLastRun] = useState<any[]>([])
 
   const total = (data?.types || []).reduce((s: number, t: any) => s + t.count, 0)
@@ -24,7 +25,7 @@ export default function InsightsPage() {
     setGenerating(true)
     try {
       const res = await send('/api/insights', 'POST')
-      setFreshId(res.insight.insight_id)
+      setFreshIds([res.insight.insight_id])
       setLastRun(res._queries || [])
       toast(`New ${res.insight.insight_type} insight`, {
         kind: 'sql',
@@ -37,6 +38,12 @@ export default function InsightsPage() {
     } finally {
       setGenerating(false)
     }
+  }
+
+  async function claudeSaved(ids: number[]) {
+    setFreshIds(ids)
+    if (type !== 'All') setType('All')
+    else await reload()
   }
 
   if (error) return <ErrorState message={error} onRetry={reload} />
@@ -56,14 +63,16 @@ export default function InsightsPage() {
         }
       />
 
-      <section className="card bg-ink text-white p-6 sm:p-8 relative overflow-hidden animate-fade-up">
+      <ClaudePanel onSaved={claudeSaved} />
+
+      <section className="card bg-ink text-white p-6 sm:p-8 mt-6 relative overflow-hidden animate-fade-up">
         <div className="absolute inset-0 bg-dots opacity-[0.07] invert pointer-events-none" />
         <div className="relative flex flex-col lg:flex-row lg:items-center gap-6">
           <span className="w-16 h-16 rounded-2xl bg-yellow border-2 border-white/80 flex items-center justify-center text-ink rotate-6 shadow-[4px_4px_0_0_#FF6B8A] shrink-0">
             <Brain size={30} />
           </span>
           <div className="flex-1">
-            <h2 className="h-display !text-white text-2xl sm:text-3xl">Generate a fresh insight</h2>
+            <h2 className="h-display !text-white text-2xl sm:text-3xl">Or: pure SQL, no AI</h2>
             <p className="text-white/70 text-sm sm:text-base font-medium mt-1 max-w-2xl">
               Runs five analytic queries — best format (CTE + GROUP BY HAVING), fastest-growing account (LAG window view),
               best weekday × hour slot (EXTRACT DOW/HOUR) and your next milestone (<code className="font-mono text-yellow">regr_slope</code> regression) —
@@ -111,8 +120,8 @@ export default function InsightsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 stagger">
           {data.insights.map((i: any) => (
-            <div key={i.insight_id} className={i.insight_id === freshId ? 'relative' : undefined}>
-              {i.insight_id === freshId && (
+            <div key={i.insight_id} className={freshIds.includes(i.insight_id) ? 'relative' : undefined}>
+              {freshIds.includes(i.insight_id) && (
                 <span className="sticker bg-pink text-white absolute -top-3 -right-2 z-10 rotate-6"><Sparkles size={11} />Just now</span>
               )}
               <InsightCard type={i.insight_type} text={i.insight_text} date={i.generated_at} />

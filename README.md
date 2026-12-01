@@ -12,7 +12,7 @@ Live: https://postdbms.vercel.app
 ### What it does
 | For | Feature |
 |---|---|
-| Creators | Dashboard, growth history, **follower forecasts & milestone ETAs** (`regr_slope` in Postgres), **best-time-to-post heatmap**, content library with **hashtag suggestions** ranked by real engagement, **content planner** (schedule / reschedule / publish), data-driven insights, **public media kit** (`/c/1-naik-harsh`, prints to PDF), live **YouTube & Instagram sync** |
+| Creators | Dashboard, growth history, **follower forecasts & milestone ETAs** (`regr_slope` in Postgres), **best-time-to-post heatmap**, content library with **hashtag suggestions** ranked by real engagement, **content planner** (schedule / reschedule / publish), **Claude-written insights + post ideas** (SQL brief → Claude → `INSERT … unnest()`, one-click schedule), **public media kit** (`/c/1-naik-harsh`, prints to PDF), live **YouTube & Instagram sync** |
 | Managers | Crew roster (sign / release creators), discovery, side-by-side compare |
 | A&R scouts | Talent discovery ranked by growth, breakout detection, unsigned filter |
 | Brands | Create campaigns, invite creators (trigger-guarded), roster status pipeline, combined reach |
@@ -34,7 +34,7 @@ The login page also has one-click demo buttons for every role.
 
 ---
 
-## Expo demo script (≈ 4 minutes)
+## Expo demo script (≈ 5 minutes)
 
 1. **Landing page** — every number in the hero is a live query. Point at the PostgreSQL latency badge.
 2. **Log in as Harsh (Creator)** → dashboard. Click **SQL** in the header: the drawer lists every query
@@ -49,7 +49,10 @@ The login page also has one-click demo buttons for every role.
    `trg_guard_campaign_join` rejects it with a Postgres error, shown in the UI.
 7. **Growth** (as Harsh) → the dashed forecast line and milestone ETAs are a linear regression computed
    inside PostgreSQL with `regr_slope()` / `regr_r2()`. Open **Media Kit** → the public page a creator sends to brands.
-8. **Under the Hood** → live schema map with row counts, query lab (joins, `HAVING`, `DISTINCT ON`, `LAG`,
+8. **AI Insights** (as Harsh) → *See what Claude sees* shows the JSON brief built by 10 SQL queries (only aggregates,
+   no raw rows). *Ask Claude* → three insights saved with one multi-row `INSERT … SELECT FROM unnest()`, plus three post
+   ideas — *Schedule it* drops one straight into the Planner as a future-dated `content` row.
+9. **Under the Hood** → live schema map with row counts, query lab (joins, `HAVING`, `DISTINCT ON`, `LAG`,
    `DENSE_RANK`, `INTERSECT`, CTEs), trigger playground (runs inside a rolled-back transaction), BCNF notes.
 
 ---
@@ -126,6 +129,10 @@ npm run dev                     # http://localhost:3000
 ```
 
 Run `npm run db:reset` again on the morning of the expo so every "x days ago" is fresh.
+
+**Claude insights (optional):** add `ANTHROPIC_API_KEY` (console.anthropic.com) to `.env.local` and Vercel. The app
+uses `claude-opus-5-5` with structured JSON output; each click costs roughly ₹5 (about $0.05). Without a key the button is disabled
+but the brief is still viewable. `CLAUDE_DAILY_LIMIT` caps calls per server per day.
 
 **Live platform data (optional):** add `YOUTUBE_API_KEY` (Google Cloud → YouTube Data API v3) and/or
 `INSTAGRAM_ACCESS_TOKEN` (Meta developer app → Instagram API with Instagram Login, your own Creator account)
