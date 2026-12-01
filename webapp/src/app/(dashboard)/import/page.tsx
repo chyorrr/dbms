@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { RefreshCw, Download, Database, Zap, Layers, CheckCircle2, Clock, Plus, Youtube, Radio, Info, ThumbsUp, MessageCircle, Eye } from 'lucide-react'
+import { RefreshCw, Download, Database, Zap, Layers, CheckCircle2, Clock, Plus, Youtube, Instagram, Radio, Info, ThumbsUp, MessageCircle, Eye } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
 import SqlCode from '@/components/SqlCode'
@@ -14,7 +14,7 @@ import { formatDate, formatFull, formatNum, formatPct, timeAgo } from '@/lib/for
 import type { QueryLog } from '@/lib/db'
 
 interface SyncResult {
-  mode: 'youtube' | 'simulated'
+  mode: 'youtube' | 'instagram' | 'simulated'
   account: any
   before: number
   after: number
@@ -22,7 +22,7 @@ interface SyncResult {
   pct?: number
   lastMonthPct?: number
   fallbackReason?: string | null
-  channel?: { title: string; handle: string; thumbnail: string | null; subscribers: number | null; totalViews: number; videoCount: number }
+  channel?: { title: string; handle: string; thumbnail: string | null; subscribers: number | null; totalViews: number | null; videoCount: number }
   videos?: { title: string; views: number; likes: number; comments: number; publishedAt: string }[]
   inserted?: number
   updated?: number
@@ -31,11 +31,16 @@ interface SyncResult {
   _queries: QueryLog
 }
 
-const YT_STEPS = [
-  { icon: Youtube, title: 'YouTube Data API', bg: '#FDE3DF' },
-  { icon: Database, title: 'UPDATE real subscribers', bg: '#E9FF52' },
+const SOURCE = {
+  youtube: { name: 'YouTube', api: 'YouTube Data API', host: 'youtube.googleapis.com', icon: Youtube, bg: '#FDE3DF', unit: 'subscribers', items: 'videos' },
+  instagram: { name: 'Instagram', api: 'Instagram API', host: 'graph.instagram.com', icon: Instagram, bg: '#FFE0E8', unit: 'followers', items: 'posts' },
+} as const
+
+const liveSteps = (src: keyof typeof SOURCE) => [
+  { icon: SOURCE[src].icon, title: SOURCE[src].api, bg: SOURCE[src].bg },
+  { icon: Database, title: `UPDATE real ${SOURCE[src].unit}`, bg: '#E9FF52' },
   { icon: Zap, title: 'TRIGGER fired', bg: '#FF6B8A' },
-  { icon: Layers, title: 'Upsert videos + snapshots', bg: '#ABFF57' },
+  { icon: Layers, title: `Upsert ${SOURCE[src].items} + snapshots`, bg: '#ABFF57' },
 ]
 
 const STEPS = [
@@ -75,10 +80,11 @@ export default function SyncPage() {
     try {
       const res = await send('/api/import', 'POST', { accountId: account.account_id })
       setResult({ ...res, account })
-      toast(res.mode === 'youtube' ? `Live data pulled from YouTube for @${account.username}` : `@${account.username} synced (simulated)`, {
+      const src = res.mode === 'youtube' || res.mode === 'instagram' ? SOURCE[res.mode as 'youtube' | 'instagram'] : null
+      toast(src ? `Live data pulled from ${src.name} for @${account.username}` : `@${account.username} synced (simulated)`, {
         kind: 'sql',
-        detail: res.mode === 'youtube'
-          ? `${formatFull(res.channel?.subscribers)} real subscribers · ${res.inserted} new + ${res.updated} updated videos · ${res.snapshots} snapshots`
+        detail: src
+          ? `${formatFull(res.channel?.subscribers)} real ${src.unit} · ${res.inserted} new + ${res.updated} updated ${src.items} · ${res.snapshots} snapshots`
           : `UPDATE social_accounts → +${formatFull(res.gained)} followers · trigger logged history · ${res.snapshots} snapshot${res.snapshots === 1 ? '' : 's'} inserted`,
       })
       reload()
@@ -93,8 +99,12 @@ export default function SyncPage() {
   const history: any[] = data?.history || []
   const log = result?._queries || []
   const youtubeLive = !!data?.youtubeLive
-  const live = result?.mode === 'youtube'
-  const steps = live ? YT_STEPS : STEPS
+  const instagramUser: string | null = data?.instagramUser || null
+  const isLiveAccount = (a: any) =>
+    (a.platform === 'YouTube' && youtubeLive) || (a.platform === 'Instagram' && !!instagramUser && a.username.toLowerCase() === instagramUser)
+  const liveSrc = result && result.mode !== 'simulated' ? result.mode : null
+  const live = !!liveSrc
+  const steps = liveSrc ? liveSteps(liveSrc) : STEPS
 
   return (
     <div>
@@ -102,7 +112,9 @@ export default function SyncPage() {
         eyebrow="Data pipeline · triggers in action"
         title="Sync your"
         highlight="accounts."
-        subtitle={<>A sync updates your follower count. The database itself — not the app — notices and writes the history row, thanks to a trigger. {youtubeLive ? <b>YouTube accounts pull real numbers from the YouTube Data API.</b> : 'All platforms are simulated until a YouTube API key is configured.'}</>}
+        subtitle={<>A sync updates your follower count. The database itself — not the app — notices and writes the history row, thanks to a trigger. {youtubeLive || instagramUser
+          ? <b>Accounts marked LIVE pull real numbers from the official {[youtubeLive && 'YouTube', instagramUser && 'Instagram'].filter(Boolean).join(' and ')} API{youtubeLive && instagramUser ? 's' : ''}.</b>
+          : 'Syncs are simulated until a YouTube API key or Instagram token is configured.'}</>}
         actions={<SqlPeek queries={result ? [...log, ...queries] : queries} />}
       />
 
@@ -127,7 +139,7 @@ export default function SyncPage() {
                   <p className="text-xs font-semibold text-ink-muted">{a.platform}</p>
                 </div>
                 <div className="ml-auto flex flex-col items-end gap-1">
-                  {a.platform === 'YouTube' && youtubeLive ? (
+                  {isLiveAccount(a) ? (
                     <span className="chip bg-coral text-white"><Radio size={11} className="animate-pulse" />LIVE API</span>
                   ) : (
                     <span className="chip bg-cream">simulated</span>
@@ -162,7 +174,7 @@ export default function SyncPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
               <p className="eyebrow">Sync of @{result.account.username}</p>
-              <h2 className="h-display text-2xl">{live ? 'Real YouTube data → one transaction' : 'One transaction, four steps'}</h2>
+              <h2 className="h-display text-2xl">{liveSrc ? `Real ${SOURCE[liveSrc].name} data → one transaction` : 'One transaction, four steps'}</h2>
             </div>
             <span className={`sticker rotate-2 ${result.gained >= 0 ? 'bg-lime' : 'bg-pink text-white'}`}>{result.gained >= 0 ? '+' : ''}{formatFull(result.gained)} followers</span>
           </div>
@@ -173,7 +185,7 @@ export default function SyncPage() {
             </div>
           )}
 
-          {live && result.channel && (
+          {liveSrc && result.channel && (
             <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border-2 border-ink bg-paper px-4 py-3">
               {result.channel.thumbnail && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -181,9 +193,13 @@ export default function SyncPage() {
               )}
               <div className="min-w-0">
                 <p className="font-display font-extrabold text-lg leading-tight truncate">{result.channel.title}</p>
-                <p className="text-xs font-semibold text-ink-muted">@{result.channel.handle} · {formatNum(result.channel.totalViews)} lifetime views · {formatFull(result.channel.videoCount)} videos</p>
+                <p className="text-xs font-semibold text-ink-muted">
+                  @{result.channel.handle}
+                  {result.channel.totalViews != null && <> · {formatNum(result.channel.totalViews)} lifetime views</>}
+                  {' '}· {formatFull(result.channel.videoCount)} {SOURCE[liveSrc].items}
+                </p>
               </div>
-              <span className="chip bg-coral text-white ml-auto"><Youtube size={11} />from youtube.googleapis.com</span>
+              <span className="chip bg-coral text-white ml-auto">from {SOURCE[liveSrc].host}</span>
             </div>
           )}
 
@@ -193,12 +209,12 @@ export default function SyncPage() {
               const active = step === i
               const Icon = s.icon
               const detail = live ? [
-                <>channels + videos endpoints → <b>{result.channel?.subscribers == null ? 'hidden' : formatFull(result.channel.subscribers)}</b> subscribers, <b>{result.videos?.length ?? 0}</b> latest videos</>,
+                <>{SOURCE[liveSrc!].host} → <b>{result.channel?.subscribers == null ? 'hidden' : formatFull(result.channel.subscribers)}</b> {SOURCE[liveSrc!].unit}, <b>{result.videos?.length ?? 0}</b> latest {SOURCE[liveSrc!].items}</>,
                 <>followers <b>{formatFull(result.before)}</b> → <b>{formatFull(result.after)}</b></>,
                 result.gained !== 0
                   ? <>account_growth_history ← ({result.triggerRow?.account_id}, {formatDate(result.triggerRow?.recorded_at, { hour: '2-digit', minute: '2-digit' })}, <b>{formatFull(result.triggerRow?.follower_count)}</b>)</>
                   : <>Count unchanged → the trigger skipped (<span className="font-mono">IS NOT DISTINCT FROM</span>) — no duplicate history row</>,
-                <><b>{result.inserted}</b> new + <b>{result.updated}</b> existing videos (ON CONFLICT) · <b>{result.snapshots}</b> real snapshots</>,
+                <><b>{result.inserted}</b> new + <b>{result.updated}</b> existing {SOURCE[liveSrc!].items} (ON CONFLICT) · <b>{result.snapshots}</b> real snapshots</>,
               ][i] : [
                 <>Was <b>{formatFull(result.before)}</b>, last month grew {formatPct(result.lastMonthPct)} → this sync +{(result.pct ?? 0).toFixed(2)}%</>,
                 <>followers = <b>{formatFull(result.after)}</b> · 1 row updated</>,
@@ -227,9 +243,9 @@ export default function SyncPage() {
             })}
           </ol>
 
-          {live && !!result.videos?.length && step >= 4 && (
+          {liveSrc && !!result.videos?.length && step >= 4 && (
             <div className="mt-6 animate-fade-up">
-              <p className="eyebrow mb-2">Latest videos · real numbers from YouTube</p>
+              <p className="eyebrow mb-2">Latest {SOURCE[liveSrc].items} · real numbers from {SOURCE[liveSrc].name}</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {result.videos.slice(0, 6).map(v => (
                   <div key={v.title + v.publishedAt} className="rounded-xl border-2 border-ink bg-paper px-3.5 py-2.5">

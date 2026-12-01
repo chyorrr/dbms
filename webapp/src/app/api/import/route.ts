@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { run, transaction, dbErrorMessage, type QueryLog } from '@/lib/db'
 import { requireSession } from '@/lib/session'
-import { fetchChannel, fetchRecentVideos, youtubeEnabled, YouTubeError, type YtChannel, type YtVideo } from '@/lib/youtube'
+import { fetchChannel, fetchRecentVideos, youtubeEnabled, YouTubeError } from '@/lib/youtube'
+import { fetchIgMedia, fetchIgProfile, instagramEnabled, InstagramError, tokenUsername } from '@/lib/instagram'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +38,7 @@ export async function GET() {
          ORDER BY recorded_at DESC
          LIMIT 12`, [session.creatorId]),
     ])
-    return NextResponse.json({ accounts, history, youtubeLive: youtubeEnabled(), _queries: log })
+    return NextResponse.json({ accounts, history, youtubeLive: youtubeEnabled(), instagramUser: await tokenUsername(), _queries: log })
   } catch (err) {
     return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
@@ -109,15 +110,96 @@ RETURNING content_id, source_post_id, (xmax = 0) AS inserted`
 
 const REAL_SNAPSHOTS_SQL = `
 INSERT INTO engagement_metrics (content_id, views, likes, comments, shares, saves, recorded_at)
-SELECT ct.content_id, v.views, v.likes, v.comments, 0, 0, date_trunc('minute', NOW())
-  FROM unnest($2::text[], $3::int[], $4::int[], $5::int[]) AS v(source_post_id, views, likes, comments)
+SELECT ct.content_id, v.views, v.likes, v.comments, v.shares, v.saves, date_trunc('minute', NOW())
+  FROM unnest($2::text[], $3::int[], $4::int[], $5::int[], $6::int[], $7::int[])
+       AS v(source_post_id, views, likes, comments, shares, saves)
   JOIN content ct ON ct.account_id = $1 AND ct.source_post_id = v.source_post_id
 ON CONFLICT (content_id, recorded_at)
-DO UPDATE SET views = EXCLUDED.views, likes = EXCLUDED.likes, comments = EXCLUDED.comments
+DO UPDATE SET views = EXCLUDED.views, likes = EXCLUDED.likes, comments = EXCLUDED.comments,
+              shares = EXCLUDED.shares, saves = EXCLUDED.saves
 RETURNING content_id`
 
 const INT_MAX = 2147483647
 const clampInt = (n: number) => Math.min(INT_MAX, Math.max(0, Math.round(n)))
+
+interface LiveData {
+  source: 'youtube' | 'instagram'
+  profile: { title: string; handle: string; thumbnail: string | null; followers: number | null; totalViews: number | null; postCount: number }
+  items: { sourceId: string; type: string; caption: string; postedAt: string; views: number; likes: number; comments: number; shares: number; saves: number }[]
+}
+
+/** Calls the real platform API (outside any DB transaction). Returns null → simulated sync, with a reason. */
+async function fetchLive(account: { platform: string; username: string }, log: QueryLog): Promise<{ live: LiveData | null; reason: string | null }> {
+  if (account.platform === 'YouTube') {
+    if (!youtubeEnabled()) return { live: null, reason: 'No YouTube API key configured — simulated sync' }
+    let t = performance.now()
+    const channel = await fetchChannel(account.username)
+    log.push({
+      label: 'YouTube Data API · channels.list',
+      sql: `-- HTTP GET https://www.googleapis.com/youtube/v3/channels\n--   part=snippet,statistics,contentDetails  forHandle=@${account.username}\n-- → ${channel ? `"${channel.title}" · ${channel.subscribers ?? 'hidden'} subscribers · ${channel.videoCount} videos` : 'no channel found'}`,
+      ms: Math.round(performance.now() - t),
+      rows: channel ? 1 : 0,
+    })
+    if (!channel) return { live: null, reason: `@${account.username} isn't a real YouTube channel — simulated sync. Link a real channel to pull live data.` }
+    t = performance.now()
+    const videos = channel.uploadsPlaylist ? await fetchRecentVideos(channel.uploadsPlaylist, 8) : []
+    log.push({
+      label: 'YouTube Data API · playlistItems.list + videos.list',
+      sql: `-- HTTP GET .../playlistItems?playlistId=${channel.uploadsPlaylist}&maxResults=8\n-- HTTP GET .../videos?part=snippet,statistics,contentDetails&id=<${videos.length} ids>\n-- → ${videos.length} latest videos with real views / likes / comments`,
+      ms: Math.round(performance.now() - t),
+      rows: videos.length,
+    })
+    return {
+      reason: null,
+      live: {
+        source: 'youtube',
+        profile: { title: channel.title, handle: channel.handle, thumbnail: channel.thumbnail, followers: channel.subscribers, totalViews: channel.totalViews, postCount: channel.videoCount },
+        items: videos.map(v => ({
+          sourceId: `yt_${v.videoId}`,
+          type: v.durationSec <= 60 || /#shorts/i.test(v.title) ? 'Short' : 'Video',
+          caption: v.title, postedAt: v.publishedAt,
+          views: v.views, likes: v.likes, comments: v.comments, shares: 0, saves: 0,
+        })),
+      },
+    }
+  }
+
+  if (account.platform === 'Instagram') {
+    if (!instagramEnabled()) return { live: null, reason: 'No Instagram access token configured — simulated sync' }
+    let t = performance.now()
+    const profile = await fetchIgProfile(true)
+    log.push({
+      label: 'Instagram API · GET /me',
+      sql: `-- HTTP GET https://graph.instagram.com/v22.0/me?fields=username,followers_count,media_count\n-- → @${profile.username} · ${profile.followers} followers · ${profile.mediaCount} posts`,
+      ms: Math.round(performance.now() - t),
+      rows: 1,
+    })
+    if (profile.username.toLowerCase() !== account.username.toLowerCase()) {
+      return { live: null, reason: `The Instagram token belongs to @${profile.username}, not @${account.username} — simulated sync. Only your own account can be synced live.` }
+    }
+    t = performance.now()
+    const media = await fetchIgMedia(8)
+    log.push({
+      label: 'Instagram API · GET /me/media + /{media}/insights',
+      sql: `-- HTTP GET https://graph.instagram.com/v22.0/me/media?fields=caption,media_type,timestamp,like_count,comments_count\n-- HTTP GET /{media-id}/insights?metric=views,saved,shares   (× ${media.length})\n-- → ${media.length} latest posts with real likes / comments`,
+      ms: Math.round(performance.now() - t),
+      rows: media.length,
+    })
+    return {
+      reason: null,
+      live: {
+        source: 'instagram',
+        profile: { title: profile.name || profile.username, handle: profile.username, thumbnail: profile.picture, followers: profile.followers, totalViews: null, postCount: profile.mediaCount },
+        items: media.map(m => ({
+          sourceId: `ig_${m.id}`, type: m.contentType, caption: m.caption, postedAt: m.timestamp,
+          views: m.views, likes: m.likes, comments: m.comments, shares: m.shares, saves: m.saves,
+        })),
+      },
+    }
+  }
+
+  return { live: null, reason: null }
+}
 
 export async function POST(request: NextRequest) {
   const session = await requireSession()
@@ -132,36 +214,7 @@ export async function POST(request: NextRequest) {
     const [account] = await run(log, '0 · Which account? (ownership check)', ACCOUNT_SQL, [id, session.creatorId])
     if (!account) return NextResponse.json({ error: 'That account is not yours' }, { status: 403 })
 
-    // ── Real YouTube data (HTTP happens before the transaction so no locks are held while waiting) ──
-    let channel: YtChannel | null = null
-    let videos: YtVideo[] = []
-    let fallbackReason: string | null = null
-    if (account.platform === 'YouTube') {
-      if (!youtubeEnabled()) {
-        fallbackReason = 'No YouTube API key configured — simulated sync'
-      } else {
-        const t = performance.now()
-        channel = await fetchChannel(account.username)
-        log.push({
-          label: 'YouTube Data API · channels.list',
-          sql: `-- HTTP GET https://www.googleapis.com/youtube/v3/channels\n--   part=snippet,statistics,contentDetails  forHandle=@${account.username}\n-- → ${channel ? `"${channel.title}" · ${channel.subscribers ?? 'hidden'} subscribers · ${channel.videoCount} videos` : 'no channel found'}`,
-          ms: Math.round(performance.now() - t),
-          rows: channel ? 1 : 0,
-        })
-        if (!channel) {
-          fallbackReason = `@${account.username} isn't a real YouTube channel — simulated sync. Link a real channel to pull live data.`
-        } else if (channel.uploadsPlaylist) {
-          const t2 = performance.now()
-          videos = await fetchRecentVideos(channel.uploadsPlaylist, 8)
-          log.push({
-            label: 'YouTube Data API · playlistItems.list + videos.list',
-            sql: `-- HTTP GET .../playlistItems?playlistId=${channel.uploadsPlaylist}&maxResults=8\n-- HTTP GET .../videos?part=snippet,statistics,contentDetails&id=<${videos.length} ids>\n-- → ${videos.length} latest videos with real views / likes / comments`,
-            ms: Math.round(performance.now() - t2),
-            rows: videos.length,
-          })
-        }
-      }
-    }
+    const { live, reason: fallbackReason } = await fetchLive(account, log)
 
     const result = await transaction(async client => {
       const time = async (label: string, sql: string, params: any[]) => {
@@ -172,40 +225,35 @@ export async function POST(request: NextRequest) {
       }
       const [before] = await time('1 · Fetch current followers + last month growth', BEFORE_SQL, [id, session.creatorId])
 
-      if (channel) {
-        const real = channel.subscribers
+      if (live) {
+        const real = live.profile.followers
         const after = real == null
           ? before
-          : (await time('2 · UPDATE followers to the REAL subscriber count (fires trg_log_follower_snapshot)', SET_FOLLOWERS_SQL, [id, session.creatorId, clampInt(real)]))[0]
+          : (await time('2 · UPDATE followers to the REAL count (fires trg_log_follower_snapshot)', SET_FOLLOWERS_SQL, [id, session.creatorId, clampInt(real)]))[0]
         const [triggerRow] = await time('3 · Latest row in account_growth_history (written by the trigger if the count changed)', TRIGGER_ROW_SQL, [id])
 
         let inserted = 0
         let updated = 0
         let snapshots = 0
-        if (videos.length) {
-          const upserted = await time('4a · Upsert real videos (ON CONFLICT on UNIQUE(account_id, source_post_id))', UPSERT_VIDEOS_SQL, [
-            id,
-            videos.map(v => (v.durationSec <= 60 || /#shorts/i.test(v.title) ? 'Short' : 'Video')),
-            videos.map(v => v.title.slice(0, 500)),
-            videos.map(v => v.publishedAt),
-            videos.map(v => `yt_${v.videoId}`),
+        if (live.items.length) {
+          const its = live.items
+          const upserted = await time('4a · Upsert real posts (ON CONFLICT on UNIQUE(account_id, source_post_id))', UPSERT_VIDEOS_SQL, [
+            id, its.map(v => v.type), its.map(v => v.caption.slice(0, 500)), its.map(v => v.postedAt), its.map(v => v.sourceId),
           ])
           inserted = upserted.filter((r: any) => r.inserted).length
           updated = upserted.length - inserted
-          const snaps = await time('4b · INSERT real engagement snapshots (views / likes / comments)', REAL_SNAPSHOTS_SQL, [
-            id,
-            videos.map(v => `yt_${v.videoId}`),
-            videos.map(v => clampInt(v.views)),
-            videos.map(v => clampInt(v.likes)),
-            videos.map(v => clampInt(v.comments)),
+          const snaps = await time('4b · INSERT real engagement snapshots', REAL_SNAPSHOTS_SQL, [
+            id, its.map(v => v.sourceId),
+            its.map(v => clampInt(v.views)), its.map(v => clampInt(v.likes)), its.map(v => clampInt(v.comments)),
+            its.map(v => clampInt(v.shares)), its.map(v => clampInt(v.saves)),
           ])
           snapshots = snaps.length
         }
 
         return {
-          mode: 'youtube' as const,
-          channel: { title: channel.title, handle: channel.handle, thumbnail: channel.thumbnail, subscribers: channel.subscribers, totalViews: channel.totalViews, videoCount: channel.videoCount },
-          videos: videos.map(v => ({ title: v.title, views: v.views, likes: v.likes, comments: v.comments, publishedAt: v.publishedAt })),
+          mode: live.source,
+          channel: { title: live.profile.title, handle: live.profile.handle, thumbnail: live.profile.thumbnail, subscribers: live.profile.followers, totalViews: live.profile.totalViews, videoCount: live.profile.postCount },
+          videos: live.items.map(v => ({ title: v.caption, views: v.views, likes: v.likes, comments: v.comments, publishedAt: v.postedAt })),
           before: Number(before.followers),
           after: Number(after.followers),
           gained: Number(after.followers) - Number(before.followers),
@@ -216,7 +264,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // ── Simulated sync (Instagram / TikTok, or YouTube without a real channel) ──
+      // ── Simulated sync (TikTok, or a platform without credentials / a non-real handle) ──
       // Monthly growth → a realistic single-sync bump, clamped to 0.5–3%.
       const pct = Math.min(3, Math.max(0.5, Number(before.last_month_pct) / 10))
       const [after] = await time('2 · UPDATE followers (fires trg_log_follower_snapshot)', UPDATE_SQL, [id, session.creatorId, pct.toFixed(2)])
@@ -237,7 +285,7 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json({ success: true, ...result, _queries: log })
   } catch (err: any) {
-    if (err instanceof YouTubeError) return NextResponse.json({ error: err.message, _queries: log }, { status: err.status })
+    if (err instanceof YouTubeError || err instanceof InstagramError) return NextResponse.json({ error: err.message, _queries: log }, { status: err.status })
     if (err?.status) return NextResponse.json({ error: err.message }, { status: err.status })
     return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }

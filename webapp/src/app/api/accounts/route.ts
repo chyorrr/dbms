@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { run, transaction, dbErrorMessage, type QueryLog } from '@/lib/db'
 import { requireSession } from '@/lib/session'
 import { fetchChannel, normalizeHandle, youtubeEnabled, YouTubeError } from '@/lib/youtube'
+import { fetchIgProfile, instagramEnabled, InstagramError } from '@/lib/instagram'
 
 export const dynamic = 'force-dynamic'
 const PLATFORMS = ['Instagram', 'YouTube', 'TikTok']
@@ -45,6 +46,18 @@ export async function POST(request: NextRequest) {
       if (channel.subscribers != null) count = Math.min(2147483647, channel.subscribers)
     } catch (err: any) {
       return NextResponse.json({ error: err.message }, { status: err instanceof YouTubeError ? err.status : 502 })
+    }
+  }
+
+  // With a token, linking the token owner's own Instagram stores the REAL follower count.
+  if (platform === 'Instagram' && instagramEnabled()) {
+    try {
+      const t = performance.now()
+      const profile = await fetchIgProfile(true)
+      log.push({ label: 'Instagram API · GET /me', sql: `-- HTTP GET https://graph.instagram.com/v22.0/me?fields=username,followers_count\n-- → @${profile.username} · ${profile.followers} followers`, ms: Math.round(performance.now() - t), rows: 1 })
+      if (profile.username.toLowerCase() === handle.toLowerCase()) count = Math.min(2147483647, profile.followers)
+    } catch (err: any) {
+      if (!(err instanceof InstagramError)) throw err
     }
   }
   try {
