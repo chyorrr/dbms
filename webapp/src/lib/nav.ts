@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, FileText, TrendingUp, Sparkles, BarChart3, UserRound, UploadCloud,
-  Users, Search, GitCompareArrows, Megaphone, DatabaseZap, ShieldCheck,
+  Users, Search, GitCompareArrows, Megaphone, DatabaseZap, ShieldCheck, CalendarDays, BadgeCheck,
 } from 'lucide-react'
 
 export interface NavItem { href: string; label: string; icon: any }
@@ -11,11 +11,13 @@ export const NAV: Record<string, NavItem[]> = {
   'Creator': [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/content', label: 'Content', icon: FileText },
+    { href: '/planner', label: 'Planner', icon: CalendarDays },
     { href: '/growth', label: 'Growth', icon: TrendingUp },
     { href: '/insights', label: 'AI Insights', icon: Sparkles },
     { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
     { href: '/reports', label: 'Reports', icon: BarChart3 },
     { href: '/import', label: 'Sync Data', icon: UploadCloud },
+    { href: '/media-kit', label: 'Media Kit', icon: BadgeCheck },
     { href: '/profile', label: 'Profile', icon: UserRound },
     HOOD,
   ],

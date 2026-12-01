@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Sparkles, Wand2, Loader2, Brain } from 'lucide-react'
+import { Sparkles, Wand2, Loader2, Brain, CalendarClock } from 'lucide-react'
 import { useApi, send } from '@/lib/useApi'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
 import InsightCard, { INSIGHT_STYLE } from '@/components/InsightCard'
 import { toast } from '@/components/Toaster'
 import { ErrorState, EmptyState, SkeletonRows } from '@/components/States'
+import BestTimeHeatmap from '../dashboard/_components/BestTimeHeatmap'
 
 export default function InsightsPage() {
   const [type, setType] = useState('All')
@@ -64,8 +65,9 @@ export default function InsightsPage() {
           <div className="flex-1">
             <h2 className="h-display !text-white text-2xl sm:text-3xl">Generate a fresh insight</h2>
             <p className="text-white/70 text-sm sm:text-base font-medium mt-1 max-w-2xl">
-              Runs three analytic queries — your best format (CTE + GROUP BY HAVING), fastest-growing account (LAG window view)
-              and best posting window (EXTRACT hour) — then writes the result into <code className="font-mono text-yellow">ai_insights</code>.
+              Runs five analytic queries — best format (CTE + GROUP BY HAVING), fastest-growing account (LAG window view),
+              best weekday × hour slot (EXTRACT DOW/HOUR) and your next milestone (<code className="font-mono text-yellow">regr_slope</code> regression) —
+              then writes the result into <code className="font-mono text-yellow">ai_insights</code>.
             </p>
           </div>
           <button onClick={generate} disabled={generating} className="btn btn-yellow !text-base !px-6 !py-3.5 self-start lg:self-auto">
@@ -73,6 +75,21 @@ export default function InsightsPage() {
             {generating ? 'Crunching…' : 'Generate from my data'}
           </button>
         </div>
+      </section>
+
+      <section className="card p-5 sm:p-6 mt-6 animate-fade-up">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 className="h-display text-xl flex items-center gap-2"><CalendarClock size={20} />When should you post?</h2>
+            <p className="text-xs text-ink-muted font-semibold mt-0.5 max-w-xl">
+              Average engagement rate of every published post, bucketed by weekday and 4-hour block (IST). Few posts of your own?
+              Switch to <b>Everyone</b> to borrow the whole platform&apos;s pattern.
+            </p>
+          </div>
+        </div>
+        {loading && !data ? <div className="skeleton h-[380px]" /> : (
+          <BestTimeHeatmap mine={data?.heatmap?.mine || []} everyone={data?.heatmap?.everyone || []} />
+        )}
       </section>
 
       <div className="flex flex-wrap gap-2 mt-6 mb-5">

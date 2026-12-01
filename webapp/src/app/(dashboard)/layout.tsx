@@ -5,6 +5,8 @@ import { getSession, ROLE_SHORT } from '@/lib/session'
 import Sidebar from '@/components/Sidebar'
 import MobileNav from '@/components/MobileNav'
 import Avatar from '@/components/Avatar'
+import ActivityBell from '@/components/ActivityBell'
+import CommandPalette, { SearchIconButton } from '@/components/CommandPalette'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,9 +31,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <header className="lg:hidden sticky top-0 z-40 bg-paper/95 backdrop-blur border-b-2 border-ink px-4 py-2.5 flex items-center justify-between">
         <Link href="/" className="font-display font-extrabold bg-pink text-white px-3 py-0.5 rounded-full border-2 border-ink text-sm">Post.</Link>
         <div className="flex items-center gap-2">
+          <SearchIconButton />
+          <ActivityBell align="right" />
           <Link href="/under-the-hood" className="btn btn-sm bg-ink text-yellow !px-2.5" aria-label="Under the hood"><DatabaseZap size={14} />SQL</Link>
-          <span className="chip bg-yellow">{roleLabel}</span>
-          <Avatar name={session.name} id={session.userId} size={32} />
+          <Link href={session.role === 'Creator' ? '/profile' : '/under-the-hood'} aria-label={`${session.name} · ${roleLabel}`}>
+            <Avatar name={session.name} id={session.userId} size={32} />
+          </Link>
         </div>
       </header>
 
@@ -40,6 +45,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       </main>
 
       <div className="lg:hidden"><MobileNav role={session.role} /></div>
+      <CommandPalette role={session.role} />
     </div>
   )
 }

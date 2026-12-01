@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Plus, Megaphone, Radio, Users, CalendarClock, Check, X, Loader2, ArrowUpRight } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
+import ExportButton from '@/components/ExportButton'
 import StatCard from '@/components/StatCard'
 import StatusPill from '@/components/StatusPill'
 import { ErrorState, EmptyState } from '@/components/States'
@@ -81,6 +82,7 @@ export default function CampaignsPage() {
         highlight={isCreator ? 'deals' : 'campaigns'}
         subtitle="Status is never stored — Active, Upcoming and Completed are derived from the dates with a CASE expression every time you load this page."
         actions={<>
+          <ExportButton dataset="campaigns" />
           <SqlPeek queries={queries} />
           {data?.viewer.canCreate && <Link href="/campaigns/new" className="btn btn-primary btn-sm"><Plus size={14} />New campaign</Link>}
         </>}

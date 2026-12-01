@@ -46,3 +46,8 @@ export function colorFor(key: string | number) {
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
   return AVATAR_COLORS[h % AVATAR_COLORS.length]
 }
+
+/** Public media-kit URL slug, e.g. "1-naik-harsh". */
+export function creatorSlug(creatorId: number, name: string) {
+  return `${creatorId}-${name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+}

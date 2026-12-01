@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { run, dbErrorMessage, type QueryLog } from '@/lib/db'
 import { requireSession } from '@/lib/session'
+import { forecastAccounts, heatmap } from '../growth/analytics'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,7 +24,7 @@ export async function GET() {
         FROM view_creator_content_summary s
        WHERE s.creator_id = $1`, [id])
 
-    const [history, formats, topPosts, insights, accounts, campaigns, platforms] = await Promise.all([
+    const [history, formats, topPosts, insights, accounts, campaigns, platforms, forecast, heatMine, heatAll] = await Promise.all([
       run(log, 'Follower history — last 7 months (weak entity)', `
         SELECT TO_CHAR(h.recorded_at, 'Mon') AS label,
                date_trunc('month', h.recorded_at) AS month,
@@ -80,6 +81,9 @@ export async function GET() {
          WHERE creator_id = $1
          GROUP BY platform
          ORDER BY avg_engagement_rate DESC`, [id]),
+      forecastAccounts(log, id),
+      heatmap(log, id),
+      heatmap(log, null),
     ])
 
     return NextResponse.json({
@@ -92,6 +96,8 @@ export async function GET() {
       accounts,
       campaigns,
       platforms,
+      forecast,
+      heatmap: { mine: heatMine, everyone: heatAll },
       _queries: log,
     })
   } catch (err) {

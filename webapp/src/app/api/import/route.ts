@@ -85,6 +85,7 @@ SELECT lm.content_id,
        ) g
  WHERE ct.account_id = $1
    AND ct.posted_at >= NOW() - INTERVAL '30 days'
+   AND ct.posted_at <= NOW()
 ON CONFLICT (content_id, recorded_at) DO NOTHING
 RETURNING content_id, views`
 

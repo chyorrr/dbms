@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Search, Flame, SlidersHorizontal, X, ArrowUpRight } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
+import ExportButton from '@/components/ExportButton'
 import Avatar from '@/components/Avatar'
 import PlatformBadge from '@/components/PlatformBadge'
 import StatusPill from '@/components/StatusPill'
@@ -81,7 +82,10 @@ export default function DiscoverPage() {
         title="Find the next"
         highlight="breakout"
         subtitle="Every creator ranked by real follower growth, computed live by the fn_creator_growth_pct() stored function over the account_growth_history weak entity."
-        actions={<SqlPeek queries={queries} />}
+        actions={<>
+          <ExportButton dataset="creators" params={{ search: debounced, category, platform, unsigned: unsigned ? '1' : undefined }} />
+          <SqlPeek queries={queries} />
+        </>}
       />
 
       {breakout && breakout.growth_90d > 0 && (

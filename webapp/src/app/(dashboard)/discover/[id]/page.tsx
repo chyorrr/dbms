@@ -11,7 +11,7 @@ import InsightCard from '@/components/InsightCard'
 import GrowthChart, { ChartLegend } from '@/components/GrowthChart'
 import { ErrorState, EmptyState } from '@/components/States'
 import { useApi } from '@/lib/useApi'
-import { formatNum, formatPct, formatDate, timeAgo } from '@/lib/format'
+import { formatNum, formatPct, formatDate, timeAgo, creatorSlug } from '@/lib/format'
 import { CreatorActions, type Viewer } from '../_components/CreatorActions'
 
 interface ProfileResponse {
@@ -60,7 +60,10 @@ export default function CreatorProfilePage({ params }: { params: { id: string } 
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <Link href="/discover" className="btn btn-ghost btn-sm"><ArrowLeft size={14} />Discovery</Link>
-        <SqlPeek queries={queries} />
+        <div className="flex items-center gap-2">
+          <a href={`/c/${creatorSlug(c.creator_id, c.name)}`} target="_blank" rel="noreferrer" className="btn btn-yellow btn-sm">Media kit ↗</a>
+          <SqlPeek queries={queries} />
+        </div>
       </div>
 
       {/* Hero */}

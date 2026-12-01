@@ -6,6 +6,8 @@ import { LogOut } from 'lucide-react'
 import { navFor, isActive } from '@/lib/nav'
 import DbStatus from './DbStatus'
 import Avatar from './Avatar'
+import ActivityBell from './ActivityBell'
+import { SearchButton } from './CommandPalette'
 
 interface SidebarProps {
   role: string
@@ -35,6 +37,10 @@ export default function Sidebar({ role, roleLabel, userName, userId, subtitle }:
           <span className="font-display font-bold text-sm tracking-wide text-white/90">Growth OS</span>
         </Link>
         <div className="mt-4"><DbStatus /></div>
+        <div className="mt-4 flex items-center gap-2">
+          <div className="flex-1"><SearchButton dark /></div>
+          <ActivityBell dark />
+        </div>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">

@@ -9,6 +9,15 @@ exact queries that produced it, with live execution times.
 
 Live: https://postdbms.vercel.app
 
+### What it does
+| For | Feature |
+|---|---|
+| Creators | Dashboard, growth history, **follower forecasts & milestone ETAs** (`regr_slope` in Postgres), **best-time-to-post heatmap**, content library with **hashtag suggestions** ranked by real engagement, **content planner** (schedule / reschedule / publish), data-driven insights, **public media kit** (`/c/1-naik-harsh`, prints to PDF), live **YouTube & Instagram sync** |
+| Managers | Crew roster (sign / release creators), discovery, side-by-side compare |
+| A&R scouts | Talent discovery ranked by growth, breakout detection, unsigned filter |
+| Brands | Create campaigns, invite creators (trigger-guarded), roster status pipeline, combined reach |
+| Everyone | **Ctrl + K** global search, activity feed, CSV export everywhere, the **SQL** drawer, and *Under the Hood* |
+
 ---
 
 ## Demo logins (password for all: `password123`)
@@ -38,7 +47,9 @@ The login page also has one-click demo buttons for every role.
    found by `view_creator_discovery`.
 6. **Log in as Elena (Razer brand)** → try inviting someone to the *completed* Razer campaign → the trigger
    `trg_guard_campaign_join` rejects it with a Postgres error, shown in the UI.
-7. **Under the Hood** → live schema map with row counts, query lab (joins, `HAVING`, `DISTINCT ON`, `LAG`,
+7. **Growth** (as Harsh) → the dashed forecast line and milestone ETAs are a linear regression computed
+   inside PostgreSQL with `regr_slope()` / `regr_r2()`. Open **Media Kit** → the public page a creator sends to brands.
+8. **Under the Hood** → live schema map with row counts, query lab (joins, `HAVING`, `DISTINCT ON`, `LAG`,
    `DENSE_RANK`, `INTERSECT`, CTEs), trigger playground (runs inside a rolled-back transaction), BCNF notes.
 
 ---
@@ -115,6 +126,13 @@ npm run dev                     # http://localhost:3000
 ```
 
 Run `npm run db:reset` again on the morning of the expo so every "x days ago" is fresh.
+
+**Live platform data (optional):** add `YOUTUBE_API_KEY` (Google Cloud → YouTube Data API v3) and/or
+`INSTAGRAM_ACCESS_TOKEN` (Meta developer app → Instagram API with Instagram Login, your own Creator account)
+to `.env.local` and Vercel. Without them, *Sync Data* runs a clearly-labelled simulation.
+
+**Use the Supabase *Session pooler* connection string** (`aws-1-<region>.pooler.supabase.com`, IPv4). The direct
+`db.<ref>.supabase.co` host is IPv6-only and fails on many networks.
 
 **Supabase free tier pauses after 7 days of inactivity.** `vercel.json` registers a daily cron that pings
 `/api/health` to keep it awake. If it does pause, open the Supabase dashboard and click *Restore project*.

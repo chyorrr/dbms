@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Users, Eye, Zap, FileText, ArrowUpRight, Sparkles, Megaphone, Trophy, TrendingUp } from 'lucide-react'
+import { Users, Eye, Zap, FileText, ArrowUpRight, Sparkles, Megaphone, Trophy, TrendingUp, Flag, Rocket, CalendarClock } from 'lucide-react'
 import { useApi } from '@/lib/useApi'
 import { formatNum, formatPct, formatDate, timeAgo } from '@/lib/format'
 import PageHeader from '@/components/PageHeader'
@@ -13,6 +13,8 @@ import PlatformBadge from '@/components/PlatformBadge'
 import InsightCard from '@/components/InsightCard'
 import StatusPill from '@/components/StatusPill'
 import { ErrorState, EmptyState, SkeletonRows } from '@/components/States'
+import BestTimeHeatmap from './_components/BestTimeHeatmap'
+import { nextMilestone, etaDate, type Forecast } from '../growth/_components/Milestones'
 
 const FORMAT_COLORS: Record<string, string> = {
   Short: '#ABFF57', Reel: '#FF6B8A', Video: '#2EB8A0', Carousel: '#C9B6FF', Post: '#E9FF52',
@@ -41,6 +43,8 @@ export default function DashboardPage() {
   const maxFormatViews = Math.max(1, ...(data?.formats || []).map((f: any) => f.views))
   const bestPlatform = data?.platforms?.[0]
   const invites = (data?.campaigns || []).filter((c: any) => c.my_status === 'Invited').length
+  const forecast: Forecast[] = data?.forecast || []
+  const next = nextMilestone(forecast)
 
   if (error) return <ErrorState message={error} onRetry={reload} />
 
@@ -118,6 +122,50 @@ export default function DashboardPage() {
                 <b>{bestPlatform.platform}</b> is your best platform — {bestPlatform.avg_engagement_rate}% average engagement across {bestPlatform.posts} posts.
               </p>
             </div>
+          )}
+        </section>
+      </div>
+
+      {/* ── PREDICTIONS: NEXT MILESTONE + BEST TIME ─────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-5 mt-5">
+        <section className="xl:col-span-2 card bg-ink text-white p-5 sm:p-6 relative overflow-hidden animate-fade-up">
+          <div className="absolute -right-8 -bottom-10 w-40 h-40 rounded-full bg-lime/15" />
+          <p className="eyebrow !text-white/60 flex items-center gap-1.5"><Flag size={12} />Next milestone · regression forecast</p>
+          {loading ? <div className="skeleton h-28 mt-3 !bg-white/10" /> : next ? (
+            <>
+              <div className="flex items-center gap-2 mt-3">
+                <PlatformBadge platform={next.platform} iconOnly />
+                <span className="font-bold">@{next.username}</span>
+                {next.accelerating && <span className="sticker bg-pink text-white !text-[10px] !px-2 rotate-2"><Rocket size={10} />accelerating</span>}
+              </div>
+              <p className="font-display font-extrabold text-4xl sm:text-5xl mt-3 leading-none">
+                <span className="text-lime">{formatNum(next.milestone)}</span>
+                <span className="text-lg text-white/70 font-bold"> in {next.eta_days} days</span>
+              </p>
+              <p className="text-sm text-white/70 font-semibold mt-2 flex items-center gap-1.5">
+                <CalendarClock size={14} />around {etaDate(next.eta_date)} · gaining {formatNum(next.per_day)} / day
+              </p>
+              <div className="h-3.5 mt-4 rounded-full border-2 border-white/40 bg-white/10 overflow-hidden">
+                <div className="h-full bg-lime transition-all duration-700" style={{ width: `${Math.min(100, (next.followers / (next.milestone || 1)) * 100)}%` }} />
+              </div>
+              <p className="text-[11px] text-white/50 font-semibold mt-2 tabular-nums">{formatNum(next.followers)} of {formatNum(next.milestone)} · R² {next.r2.toFixed(2)}</p>
+              <Link href="/growth" className="btn btn-yellow btn-sm mt-5">All forecasts <ArrowUpRight size={13} /></Link>
+            </>
+          ) : (
+            <p className="text-sm text-white/70 font-medium mt-3">Not enough growth history to forecast yet — sync your accounts a few times.</p>
+          )}
+        </section>
+
+        <section className="xl:col-span-3 card p-5 sm:p-6 animate-fade-up">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="h-display text-xl">Best time to post</h2>
+              <p className="text-xs text-ink-muted font-semibold mt-0.5">Where your engagement rate peaks</p>
+            </div>
+            <Link href="/insights" className="text-xs font-extrabold underline decoration-2 decoration-pink">Details</Link>
+          </div>
+          {loading ? <div className="skeleton h-[260px]" /> : (
+            <BestTimeHeatmap mine={data?.heatmap?.mine || []} everyone={data?.heatmap?.everyone || []} compact />
           )}
         </section>
       </div>

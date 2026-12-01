@@ -350,7 +350,8 @@ SELECT ct.content_id,
   JOIN social_accounts sa ON sa.account_id = ct.account_id
   JOIN creators c         ON c.creator_id = sa.creator_id
   JOIN users u            ON u.user_id = c.user_id
-  LEFT JOIN view_latest_metrics lm ON lm.content_id = ct.content_id;
+  LEFT JOIN view_latest_metrics lm ON lm.content_id = ct.content_id
+ WHERE ct.posted_at <= NOW();   -- scheduled (future) posts are not ranked yet
 
 -- V3: one row per creator. Followers and post metrics are aggregated in separate
 --     CTEs first — joining them directly would multiply followers by #posts (fan-out).
@@ -377,6 +378,7 @@ WITH acc AS (
       FROM content ct
       JOIN social_accounts sa ON sa.account_id = ct.account_id
       LEFT JOIN view_latest_metrics lm ON lm.content_id = ct.content_id
+     WHERE ct.posted_at <= NOW()
      GROUP BY sa.creator_id
 )
 SELECT c.creator_id,
@@ -418,6 +420,7 @@ WITH aud AS (
       FROM content ct
       JOIN social_accounts sa ON sa.account_id = ct.account_id
       LEFT JOIN view_latest_metrics lm ON lm.content_id = ct.content_id
+     WHERE ct.posted_at <= NOW()
      GROUP BY sa.platform
 )
 SELECT aud.platform,

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { run, dbErrorMessage, type QueryLog } from '@/lib/db'
 import { requireSession } from '@/lib/session'
+import { forecastAccounts, forecastSeries } from './analytics'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,7 +14,7 @@ export async function GET() {
   const log: QueryLog = []
 
   try {
-    const [history, accounts, totals] = await Promise.all([
+    const [history, accounts, totals, forecast, projection] = await Promise.all([
       run(log, 'Month-over-month growth per account (LAG window function)', `
         SELECT account_id, platform, username, recorded_at,
                TO_CHAR(recorded_at, 'Mon YY') AS label,
@@ -39,9 +40,22 @@ export async function GET() {
                fn_creator_growth_pct($1, 90)::float8 AS growth_90d,
                fn_creator_growth_pct($1, 180)::float8 AS growth_180d,
                (SELECT COALESCE(SUM(followers), 0) FROM social_accounts WHERE creator_id = $1)::int AS total_followers`, [id]),
+      forecastAccounts(log, id),
+      forecastSeries(log, id),
     ])
 
-    return NextResponse.json({ history, accounts, totals: totals[0], _queries: log })
+    // Account trends are independent lines, so the audience trend is their sum.
+    const sum = (k: 'per_day' | 'proj_30' | 'proj_60' | 'proj_90') => forecast.reduce((s, f) => s + (Number(f[k]) || 0), 0)
+    const trend = {
+      per_day: Math.round(sum('per_day') * 10) / 10,
+      proj_30: sum('proj_30'),
+      proj_60: sum('proj_60'),
+      proj_90: sum('proj_90'),
+      r2: forecast.length ? Math.min(...forecast.map(f => Number(f.r2) || 0)) : 0,
+      accelerating: forecast.some(f => f.accelerating),
+    }
+
+    return NextResponse.json({ history, accounts, totals: totals[0], forecast, projection, trend, _queries: log })
   } catch (err) {
     return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }

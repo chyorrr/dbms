@@ -8,6 +8,7 @@ import { useApi } from '@/lib/useApi'
 import { formatNum, formatPct } from '@/lib/format'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
+import ExportButton from '@/components/ExportButton'
 import PlatformBadge, { PLATFORM } from '@/components/PlatformBadge'
 import StatusPill from '@/components/StatusPill'
 import Avatar from '@/components/Avatar'
@@ -54,6 +55,7 @@ export default function ReportsPage() {
                 <Scale size={14} /> Me vs platform
               </button>
             )}
+            <ExportButton dataset="leaderboard" />
             <SqlPeek queries={queries} />
           </>
         }

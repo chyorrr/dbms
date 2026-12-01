@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Users, Radio, TrendingUp, Heart, Search, UserMinus, ArrowUpRight, Megaphone, Loader2 } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
+import ExportButton from '@/components/ExportButton'
 import StatCard from '@/components/StatCard'
 import Avatar from '@/components/Avatar'
 import PlatformBadge from '@/components/PlatformBadge'
@@ -65,6 +66,7 @@ export default function CrewPage() {
         highlight="crew"
         subtitle="Every creator you handle, ranked by 90-day growth. Shared creators show their co-managers — the many-to-many relationship in action."
         actions={<>
+          <ExportButton dataset="creators" params={{ crew: 1 }} />
           <SqlPeek queries={queries} />
           <Link href="/discover" className="btn btn-primary btn-sm"><Search size={14} />Scout talent</Link>
         </>}

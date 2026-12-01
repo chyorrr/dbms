@@ -6,6 +6,7 @@ import { useApi } from '@/lib/useApi'
 import { formatDate, formatNum } from '@/lib/format'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
+import ExportButton from '@/components/ExportButton'
 import StatCard from '@/components/StatCard'
 import Avatar from '@/components/Avatar'
 import { ErrorState, EmptyState, SkeletonRows } from '@/components/States'
@@ -48,7 +49,7 @@ export default function UsersPage() {
         title="Users &"
         highlight="roles"
         subtitle="Every account joined with its role and 1:1 specialisation table (creators, managers, a_r_professionals) and the brand it works for."
-        actions={<SqlPeek queries={queries} />}
+        actions={<><ExportButton dataset="users" /><SqlPeek queries={queries} /></>}
       />
 
       {error ? <ErrorState message={error} onRetry={reload} /> : (

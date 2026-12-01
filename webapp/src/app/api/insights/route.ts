@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { run, dbErrorMessage, type QueryLog } from '@/lib/db'
 import { requireSession } from '@/lib/session'
+import { bestCell, blockLabel, DAYS_LONG, forecastAccounts, heatmap } from '../growth/analytics'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
   const type = request.nextUrl.searchParams.get('type')
   const log: QueryLog = []
   try {
-    const [insights, types] = await Promise.all([
+    const [insights, types, heatMine, heatAll] = await Promise.all([
       run(log, 'My insights (optionally filtered by type)', `
         SELECT insight_id, insight_type, insight_text, generated_at
           FROM ai_insights
@@ -25,8 +26,10 @@ export async function GET(request: NextRequest) {
          WHERE creator_id = $1
          GROUP BY insight_type
          ORDER BY count DESC, insight_type`, [session.creatorId]),
+      heatmap(log, session.creatorId),
+      heatmap(log, null),
     ])
-    return NextResponse.json({ insights, types, _queries: log })
+    return NextResponse.json({ insights, types, heatmap: { mine: heatMine, everyone: heatAll }, _queries: log })
   } catch (err) {
     return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
@@ -42,7 +45,7 @@ export async function POST() {
   const id = session.creatorId
   const log: QueryLog = []
   try {
-    const [[format], [account], [slot], [{ generated }]] = await Promise.all([
+    const [[format], [account], cellsMine, cellsAll, forecast, [{ generated }]] = await Promise.all([
       run(log, 'Signal 1 — best format vs my average (CTE + GROUP BY HAVING)', `
         WITH mine AS (
           SELECT content_type, engagement_rate, views FROM view_top_content_by_engagement WHERE creator_id = $1
@@ -65,17 +68,9 @@ export async function POST() {
          WHERE creator_id = $1 AND delta_pct IS NOT NULL
          ORDER BY account_id, recorded_at DESC`, [id]).then(rows =>
         [rows.sort((a, b) => b.delta_pct - a.delta_pct)[0]]),
-      run(log, 'Signal 3 — best 3-hour posting window (EXTRACT hour)', `
-        WITH posts AS (
-          SELECT (FLOOR(EXTRACT(HOUR FROM posted_at) / 3) * 3)::int AS slot, views
-            FROM view_top_content_by_engagement WHERE creator_id = $1
-        )
-        SELECT slot, COUNT(*)::int AS posts, ROUND(AVG(views))::int AS avg_views,
-               (SELECT ROUND(AVG(views)) FROM posts)::int AS overall_views
-          FROM posts
-         GROUP BY slot
-         ORDER BY avg_views DESC
-         LIMIT 1`, [id]),
+      heatmap(log, id),
+      heatmap(log, null),
+      forecastAccounts(log, id),
       run(log, 'How many insights exist (to rotate the insight type)', `
         SELECT COUNT(*)::int AS generated FROM ai_insights WHERE creator_id = $1`, [id]),
     ])
@@ -95,14 +90,30 @@ export async function POST() {
         text: `@${account.username} on ${account.platform} is your fastest-growing account: +${fmt(account.delta)} followers (+${account.delta_pct}%) in the latest month. If that pace holds it reaches about ${fmt(projected)} followers next month.`,
       })
     }
-    if (slot && slot.overall_views > 0) {
-      const lift = Math.round(100 * (slot.avg_views / slot.overall_views - 1))
-      const pad = (h: number) => String(h % 24).padStart(2, '0')
+    // Signal 3 — best weekday × 4-hour slot (IST). Fall back to the platform-wide pattern if I have few posts.
+    const myPosts = cellsMine.reduce((n, c) => n + c.posts, 0)
+    const useMine = myPosts >= 4
+    const cells = useMine ? cellsMine : cellsAll
+    const slot = bestCell(cells, useMine ? 1 : 2) || bestCell(cells)
+    if (slot) {
+      const posts = cells.reduce((n, c) => n + c.posts, 0)
+      const avg = cells.reduce((sum, c) => sum + c.avg_rate * c.posts, 0) / Math.max(1, posts)
+      const lift = avg > 0 ? Math.round(100 * (slot.avg_rate / avg - 1)) : 0
       candidates.push({
         type: 'Posting Schedule',
-        text: `Posts published between ${pad(slot.slot)}:00 and ${pad(slot.slot + 3)}:00 UTC average ${fmt(slot.avg_views)} views${lift > 0 ? ` — ${lift}% above your overall average of ${fmt(slot.overall_views)}` : ''}. Schedule your next upload in that window.`,
+        text: `${useMine ? 'Your' : 'Across the platform,'} posts published on ${DAYS_LONG[slot.dow]}s between ${blockLabel(slot.block)} IST average ${slot.avg_rate}% engagement${lift > 0 ? ` — ${lift}% above the ${avg.toFixed(1)}% average` : ''} (${slot.posts} post${slot.posts === 1 ? '' : 's'} in that slot). Schedule your next upload for ${DAYS_LONG[slot.dow]} at ${blockLabel(slot.block).slice(0, 5)}.`,
       })
     }
+
+    // Signal 4 — next follower milestone from the regr_slope forecast.
+    const next = forecast.filter(f => f.eta_days != null && f.eta_days > 0).sort((a, b) => (a.eta_days as number) - (b.eta_days as number))[0]
+    if (next && next.milestone) {
+      candidates.push({
+        type: 'Growth Forecast',
+        text: `At ${fmt(next.per_day || 0)} new followers a day, @${next.username} on ${next.platform} should cross ${fmt(next.milestone)} followers in about ${next.eta_days} days (around ${new Date(`${next.eta_date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}).${next.accelerating ? ` Growth is accelerating — last month ran at ${fmt(next.per_day_recent || 0)}/day, so it may arrive sooner.` : ''} The trend fits with R² = ${next.r2.toFixed(2)}.`,
+      })
+    }
+
     if (!candidates.length) {
       return NextResponse.json({ error: 'Not enough data yet — publish a few posts first' }, { status: 422 })
     }

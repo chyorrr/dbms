@@ -197,15 +197,22 @@ const posts = [
   [16, 'Short', 'Types of people in a group project', 19, 510000, .107, .0090, .0520, .010, ['#Comedy', '#StudentLife']],
   [17, 'Reel', 'DBMS viva in 30 seconds 💀', 5, 260000, .112, .0110, .0610, .014, ['#Comedy', '#StudentLife', '#Database']],
   [17, 'Reel', 'POV: the WiFi dies during your project demo', 2, 96000, .098, .0090, .0430, .008, ['#Comedy', '#StudentLife']],
+
+  // Scheduled (future) posts — negative daysAgo, no metrics until they go live
+  [2, 'Carousel', 'ACID properties explained with a bank transfer — save for exams', -2, 0, 0, 0, 0, 0, ['#Database', '#StudentLife']],
+  [1, 'Video', 'I built a Notion clone with PostgreSQL row-level security', -5, 0, 0, 0, 0, 0, ['#PostgreSQL', '#WebDev']],
+  [5, 'Short', 'Flipping a Bollywood sample live — part 2', -1, 0, 0, 0, 0, 0, ['#BeatMaking']],
+  [6, 'Reel', 'Redesigning the college ERP portal in 60 seconds', -3, 0, 0, 0, 0, 0, ['#UIUXDesign', '#Figma']],
 ]
 
-w(`-- 7. CONTENT  (${posts.length} posts)
+w(`-- 7. CONTENT  (${posts.length} posts, ${posts.filter(p => p[3] < 0).length} of them scheduled for the future)
 INSERT INTO content (content_id, account_id, content_type, caption, posted_at, source_post_id) VALUES`)
 const prefix = { YouTube: 'yt', Instagram: 'ig', TikTok: 'tt' }
 w(posts.map(([acc, type, cap, days], i) => {
   const platform = accounts.find(a => a[0] === acc)[2]
   const hour = 9 + ((i * 5) % 12)
-  return `(${i + 1}, ${acc}, ${q(type)}, ${q(cap)}, NOW() - INTERVAL '${days} days ${hour} hours', ${q(`${prefix[platform]}_${1000 + i * 37}`)})${i < posts.length - 1 ? ',' : ';'}`
+  const when = days >= 0 ? `NOW() - INTERVAL '${days} days ${hour} hours'` : `(date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata') + INTERVAL '${-days} days ${17 + (i % 3)} hours 30 minutes') AT TIME ZONE 'Asia/Kolkata'`
+  return `(${i + 1}, ${acc}, ${q(type)}, ${q(cap)}, ${when}, ${q(`${prefix[platform]}_${1000 + i * 37}`)})${i < posts.length - 1 ? ',' : ';'}`
 }).join('\n'))
 w(`SELECT setval('content_content_id_seq', ${posts.length});
 `)
@@ -214,6 +221,7 @@ w(`-- 8. ENGAGEMENT METRICS  (snapshots: day 1 ≈ 35%, day 7 ≈ 80%, latest = 
 INSERT INTO engagement_metrics (content_id, views, likes, comments, shares, saves, recorded_at) VALUES`)
 const metrics = []
 posts.forEach(([, , , days, views, lr, cr, sr, svr], i) => {
+  if (days < 0) return
   const snaps = []
   if (days >= 1) snaps.push([0.35, `NOW() - INTERVAL '${days - 1} days'`])
   if (days >= 7) snaps.push([0.8, `NOW() - INTERVAL '${days - 7} days'`])
@@ -263,6 +271,8 @@ INSERT INTO campaigns (campaign_id, brand_id, name, start_date, end_date) VALUES
 (5, 5, 'Figma Config Creator Program',         CURRENT_DATE - 5,  CURRENT_DATE + 60),  -- Active
 (6, 2, 'Spotify Wrapped Creator Push',         CURRENT_DATE - 10, CURRENT_DATE + 25);  -- Active
 SELECT setval('campaigns_campaign_id_seq', 6);
+-- campaigns are set up ~12 days before they start
+UPDATE campaigns SET created_at = (start_date - 12)::timestamptz;
 
 -- participates_in (M:N with attribute "status")
 INSERT INTO campaign_creators (campaign_id, creator_id, status, joined_at) VALUES

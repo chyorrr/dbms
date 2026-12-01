@@ -1,13 +1,16 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Users, TrendingUp, CalendarRange, Zap, DatabaseZap } from 'lucide-react'
+import { Users, TrendingUp, CalendarRange, Zap, DatabaseZap, Telescope, Flag, Rocket } from 'lucide-react'
 import { useApi } from '@/lib/useApi'
 import { formatNum, formatFull, formatPct, formatDate } from '@/lib/format'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
 import StatCard from '@/components/StatCard'
-import GrowthChart, { ChartLegend } from '@/components/GrowthChart'
+import { ChartLegend } from '@/components/GrowthChart'
+import ExportButton from '@/components/ExportButton'
+import ForecastChart from './_components/ForecastChart'
+import { MilestoneRow, confidence, type Forecast } from './_components/Milestones'
 import PlatformBadge from '@/components/PlatformBadge'
 import { ErrorState, SkeletonRows } from '@/components/States'
 
@@ -30,6 +33,10 @@ export default function GrowthPage() {
   const platforms: string[] = Array.from(new Set(history.map(h => h.platform)))
   const visible = platform === 'All' ? history : history.filter(h => h.platform === platform)
 
+  const forecast: Forecast[] = (data?.forecast || []).filter((f: Forecast) => platform === 'All' || f.platform === platform)
+  const projection: any[] = (data?.projection || []).filter((p: any) => platform === 'All' || p.platform === platform)
+  const trend = data?.trend
+
   const { chartRows, series } = useMemo(() => {
     // latest snapshot per account per month label, summed per platform (stacked)
     const byLabel = new Map<string, { order: string; perAccount: Map<number, HistoryRow> }>()
@@ -47,8 +54,20 @@ export default function GrowthPage() {
         perAccount.forEach(h => { row[h.platform] = (row[h.platform] || 0) + h.follower_count })
         return row
       })
-    return { chartRows: rows, series: Array.from(new Set(visible.map(h => h.platform))) }
-  }, [visible])
+    const names = Array.from(new Set(visible.map(h => h.platform)))
+    // Dashed continuation: the last real point starts the forecast line so they join up.
+    const last = rows[rows.length - 1]
+    if (last) names.forEach(n => { if (last[n] != null) last[`${n}__f`] = last[n] })
+    const future = new Map<string, Record<string, any>>()
+    for (const p of projection) {
+      const key = `${p.label} →`
+      const row = future.get(key) || { label: key }
+      row[`${p.platform}__f`] = (row[`${p.platform}__f`] || 0) + p.projected
+      future.set(key, row)
+    }
+    return { chartRows: [...rows, ...Array.from(future.values())], series: names }
+  }, [visible, projection])
+  const todayLabel = chartRows.filter(r => !String(r.label).includes('→')).slice(-1)[0]?.label ?? null
 
   const table = [...visible].sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))
   const t = data?.totals
@@ -63,7 +82,7 @@ export default function GrowthPage() {
         title="Every follower,"
         highlight="on the record"
         subtitle="Month-over-month change per account, calculated with the LAG() window function over the weak entity account_growth_history."
-        actions={<SqlPeek queries={queries} />}
+        actions={<><ExportButton dataset="growth" /><SqlPeek queries={queries} /></>}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 stagger">
@@ -76,8 +95,10 @@ export default function GrowthPage() {
       <section className="card p-5 sm:p-6 mt-5 animate-fade-up">
         <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div>
-            <h2 className="h-display text-xl">Total audience, stacked by platform</h2>
-            <p className="text-xs text-ink-muted font-semibold mt-0.5">One point per monthly snapshot</p>
+            <h2 className="h-display text-xl flex items-center gap-2">Audience trend <span className="sticker bg-lavender !text-[10px] -rotate-2"><Telescope size={11} />+ 3-month forecast</span></h2>
+            <p className="text-xs text-ink-muted font-semibold mt-0.5">
+              Solid = monthly snapshots · dashed = linear regression (<code className="font-mono text-ink">regr_slope</code>) projected forward
+            </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {['All', ...platforms].map(p => (
@@ -88,9 +109,52 @@ export default function GrowthPage() {
             ))}
           </div>
         </div>
-        {loading ? <div className="skeleton h-[300px]" /> : <GrowthChart data={chartRows} series={series} height={300} stacked />}
+        {loading ? <div className="skeleton h-[320px]" /> : <ForecastChart data={chartRows} series={series} todayLabel={todayLabel} />}
         <div className="mt-3"><ChartLegend series={series} /></div>
       </section>
+
+      {trend && !loading && (
+        <section className="grid grid-cols-1 lg:grid-cols-5 gap-5 mt-5">
+          <div className="lg:col-span-2 card bg-ink text-white p-5 sm:p-6 relative overflow-hidden animate-fade-up">
+            <div className="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-lavender/30" />
+            <p className="eyebrow !text-white/60 flex items-center gap-1.5"><Telescope size={12} />Forecast · {platform === 'All' ? 'whole audience' : platform}</p>
+            <p className="font-display font-extrabold text-4xl text-lime mt-2 tabular-nums">
+              +{formatFull(platform === 'All' ? trend.per_day : forecast.reduce((s, f) => s + (f.per_day || 0), 0))}
+              <span className="text-base text-white/70 font-bold"> followers / day</span>
+            </p>
+            <div className="grid grid-cols-3 gap-2 mt-5">
+              {(['proj_30', 'proj_60', 'proj_90'] as const).map((k, i) => (
+                <div key={k} className="rounded-xl border-2 border-white/20 bg-white/5 p-2.5">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-white/60">in {(i + 1) * 30} days</p>
+                  <p className="font-display font-extrabold text-xl tabular-nums">{formatNum(forecast.reduce((s, f) => s + (f[k] || 0), 0))}</p>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5 mt-4">
+              {forecast.length > 0 && (() => {
+                const r2 = Math.min(...forecast.map(f => f.r2))
+                const c = confidence(r2)
+                return <span className={`chip ${c.cls} !text-ink`}>{c.label} · R² {r2.toFixed(2)}</span>
+              })()}
+              {forecast.some(f => f.accelerating) && <span className="chip bg-pink text-white"><Rocket size={10} />growth is accelerating</span>}
+            </div>
+            <p className="text-[11px] text-white/50 font-medium mt-4 leading-relaxed">
+              Fitted in PostgreSQL with <span className="font-mono text-yellow">regr_slope(follower_count, days)</span> over the last 3 months of the weak entity.
+              “Accelerating” = last month&apos;s slope beats the 3-month slope by 15%+.
+            </p>
+          </div>
+
+          <div className="lg:col-span-3 card p-5 sm:p-6 animate-fade-up">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h2 className="h-display text-xl flex items-center gap-2"><Flag size={18} />Milestones</h2>
+              <span className="text-[11px] font-bold text-ink-muted">ETA = (milestone − followers) ÷ slope</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {forecast.map(f => <MilestoneRow key={f.account_id} f={f} />)}
+            </div>
+          </div>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-5">
         <section className="xl:col-span-1 space-y-4">

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { LogOut, Plus, Save, Trash2, CalendarDays, Mail, ShieldCheck, Users, Megaphone } from 'lucide-react'
+import { LogOut, Plus, Save, Trash2, CalendarDays, Mail, ShieldCheck, Users, Megaphone, BadgeCheck, ArrowUpRight, Link2 } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
 import Avatar from '@/components/Avatar'
@@ -11,7 +11,7 @@ import PlatformBadge from '@/components/PlatformBadge'
 import { ErrorState, SkeletonRows } from '@/components/States'
 import { toast } from '@/components/Toaster'
 import { useApi, send } from '@/lib/useApi'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatDate, formatFull, creatorSlug } from '@/lib/format'
 
 export default function ProfilePage() {
   const router = useRouter()
@@ -109,6 +109,7 @@ export default function ProfilePage() {
           </aside>
 
           <div className="space-y-6 min-w-0">
+            {isCreator && <MediaKitCard path={`/c/${creatorSlug(profile.creator_id, profile.name)}`} />}
             <section className="card p-5 sm:p-6">
               <h2 className="h-display text-xl mb-4">Edit details</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -186,5 +187,41 @@ function Row({ icon: Icon, label, value }: { icon: any; label: string; value: st
       <span className="font-semibold text-ink-muted">{label}</span>
       <span className="font-bold ml-auto truncate">{value}</span>
     </div>
+  )
+}
+
+function MediaKitCard({ path }: { path: string }) {
+  const [origin, setOrigin] = useState('')
+  useEffect(() => setOrigin(window.location.origin), [])
+
+  async function copy() {
+    const url = window.location.origin + path
+    try {
+      await navigator.clipboard.writeText(url)
+      toast('Media kit link copied', { detail: url })
+    } catch {
+      toast('Could not copy the link', { kind: 'error' })
+    }
+  }
+
+  return (
+    <section className="card p-5 sm:p-6 bg-yellow relative overflow-hidden">
+      <div className="absolute inset-0 bg-dots opacity-10" />
+      <div className="relative flex flex-col sm:flex-row sm:items-center gap-4">
+        <span className="w-12 h-12 rounded-xl bg-ink text-yellow border-2 border-ink flex items-center justify-center shrink-0 -rotate-3">
+          <BadgeCheck size={22} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow !text-ink">Public · no login needed</p>
+          <h2 className="h-display text-xl">Your media kit</h2>
+          <p className="text-sm font-medium mt-0.5">A live, shareable page with your audience, growth and best posts — send it to brands.</p>
+          <p className="font-mono text-xs font-semibold mt-2 truncate bg-paper border-2 border-ink rounded-lg px-2.5 py-1.5">{origin}{path}</p>
+        </div>
+        <div className="flex sm:flex-col gap-2 shrink-0">
+          <a href={path} target="_blank" rel="noreferrer" className="btn btn-primary btn-sm">Open<ArrowUpRight size={14} /></a>
+          <button onClick={copy} className="btn btn-ghost btn-sm"><Link2 size={14} />Copy link</button>
+        </div>
+      </div>
+    </section>
   )
 }

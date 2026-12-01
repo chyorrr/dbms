@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
   const log: QueryLog = []
 
   try {
-    const [posts, accounts, totals] = await Promise.all([
+    const [posts, accounts, totals, scheduled] = await Promise.all([
       run(log, 'My posts (view_top_content_by_engagement + tags)', `
         SELECT v.content_id, v.account_id, v.platform, v.username, v.content_type, v.caption, v.posted_at,
                v.views, v.likes, v.comments, v.shares, v.saves,
@@ -59,8 +59,14 @@ export async function GET(request: NextRequest) {
                COALESCE(ROUND(AVG(engagement_rate), 2), 0)::float8 AS avg_rate
           FROM view_top_content_by_engagement
          WHERE creator_id = $1`, [session.creatorId]),
+      run(log, 'My scheduled posts (posted_at in the future)', `
+        SELECT ct.content_id, ct.account_id, sa.platform, sa.username, ct.content_type, ct.caption, ct.posted_at
+          FROM content ct
+          JOIN social_accounts sa ON sa.account_id = ct.account_id
+         WHERE sa.creator_id = $1 AND ct.posted_at > NOW()
+         ORDER BY ct.posted_at`, [session.creatorId]),
     ])
-    return NextResponse.json({ posts, accounts, totals: totals[0], _queries: log })
+    return NextResponse.json({ posts, accounts, totals: totals[0], scheduled, _queries: log })
   } catch (err) {
     return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
@@ -68,7 +74,7 @@ export async function GET(request: NextRequest) {
 
 const INSERT_CONTENT = `
 INSERT INTO content (account_id, content_type, caption, posted_at, source_post_id)
-SELECT sa.account_id, $2, $3, NOW(), 'manual_' || floor(extract(epoch FROM NOW()) * 1000)::bigint
+SELECT sa.account_id, $2, $3, COALESCE($5::timestamptz, NOW()), 'manual_' || floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint
   FROM social_accounts sa
  WHERE sa.account_id = $1 AND sa.creator_id = $4
 RETURNING content_id, account_id, content_type, caption, posted_at`
@@ -91,10 +97,19 @@ export async function POST(request: NextRequest) {
   if (session instanceof NextResponse) return session
   if (!session.creatorId) return NextResponse.json({ error: 'Only creators can publish posts' }, { status: 403 })
 
-  const { accountId, contentType, caption } = await request.json().catch(() => ({}))
+  const { accountId, contentType, caption, scheduledAt } = await request.json().catch(() => ({}))
   const text = String(caption || '').trim()
   if (!text) return NextResponse.json({ error: 'Write a caption first' }, { status: 400 })
   if (!TYPES.includes(contentType)) return NextResponse.json({ error: 'Pick a valid content type' }, { status: 400 })
+
+  let when: string | null = null
+  if (scheduledAt) {
+    const d = new Date(scheduledAt)
+    if (Number.isNaN(d.getTime())) return NextResponse.json({ error: 'That schedule time is not a valid date' }, { status: 400 })
+    if (d.getTime() <= Date.now() + 60_000) return NextResponse.json({ error: 'Pick a time in the future to schedule' }, { status: 400 })
+    if (d.getTime() > Date.now() + 365 * 86_400_000) return NextResponse.json({ error: 'You can schedule at most a year ahead' }, { status: 400 })
+    when = d.toISOString()
+  }
 
   const tags = Array.from(new Set((text.match(/#[\p{L}\p{N}_]+/gu) || []).map(t => t.slice(0, 100))))
   const log: QueryLog = []
@@ -108,9 +123,10 @@ export async function POST(request: NextRequest) {
         return res.rows
       }
       log.push({ label: 'Start transaction', sql: 'BEGIN', ms: 0, rows: 0 })
-      const [post] = await time('Insert post (only into an account you own)', INSERT_CONTENT, [Number(accountId), contentType, text, session.creatorId])
+      const [post] = await time(when ? 'Schedule post (posted_at in the future)' : 'Insert post (only into an account you own)', INSERT_CONTENT, [Number(accountId), contentType, text, session.creatorId, when])
       if (!post) throw Object.assign(new Error('That account is not yours'), { status: 403 })
-      await time('Initial zero metrics snapshot', INSERT_SNAPSHOT, [post.content_id])
+      // Scheduled posts get their first snapshot when they go live (Planner → Publish now)
+      if (!when) await time('Initial zero metrics snapshot', INSERT_SNAPSHOT, [post.content_id])
       for (const tag of tags) {
         const [kw] = await time(`Upsert keyword ${tag}`, UPSERT_KEYWORD, [tag])
         await time(`Tag post with ${tag} (M:N)`, INSERT_TAG, [post.content_id, kw.keyword_id])
@@ -118,7 +134,7 @@ export async function POST(request: NextRequest) {
       log.push({ label: 'Commit', sql: 'COMMIT', ms: 0, rows: 0 })
       return post
     })
-    return NextResponse.json({ success: true, post: result, tags, _queries: log })
+    return NextResponse.json({ success: true, scheduled: !!when, post: result, tags, _queries: log })
   } catch (err: any) {
     if (err?.status === 403) return NextResponse.json({ error: err.message }, { status: 403 })
     return friendly(err)

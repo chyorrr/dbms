@@ -2,15 +2,18 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Eye, Heart, MessageCircle, Bookmark, Send, Hash, Trophy, Sparkles, ArrowUpRight, FileText } from 'lucide-react'
+import { Eye, Heart, MessageCircle, Bookmark, Send, Hash, Trophy, Sparkles, ArrowUpRight, FileText, CalendarClock, Zap } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
 import StatCard from '@/components/StatCard'
 import PlatformBadge from '@/components/PlatformBadge'
 import { ErrorState, EmptyState } from '@/components/States'
 import { toast } from '@/components/Toaster'
+import ExportButton from '@/components/ExportButton'
+import HashtagSuggestions from './_components/HashtagSuggestions'
+import { appendTag, defaultSlot, fromLocalInput } from './_components/schedule'
 import { useApi, send } from '@/lib/useApi'
-import { formatNum, timeAgo } from '@/lib/format'
+import { formatDate, formatNum, timeAgo } from '@/lib/format'
 
 const TYPES = ['Video', 'Short', 'Reel', 'Post', 'Carousel']
 const PLATFORMS = ['Instagram', 'YouTube', 'TikTok']
@@ -35,6 +38,7 @@ export default function ContentPage() {
 
   const posts: any[] = data?.posts || []
   const accounts: any[] = data?.accounts || []
+  const scheduled: any[] = data?.scheduled || []
 
   return (
     <div>
@@ -43,7 +47,7 @@ export default function ContentPage() {
         title="Everything you"
         highlight="posted."
         subtitle="Each card reads the latest metrics snapshot via view_latest_metrics (DISTINCT ON) and is ranked with DENSE_RANK()."
-        actions={<SqlPeek queries={queries} />}
+        actions={<><ExportButton dataset="content" /><SqlPeek queries={queries} /></>}
       />
 
       {error && <ErrorState message={error} onRetry={reload} />}
@@ -60,6 +64,7 @@ export default function ContentPage() {
         <Composer accounts={accounts} onPosted={reload} />
 
         <section className="min-w-0">
+          {scheduled.length > 0 && <ScheduledStrip posts={scheduled} />}
           <div className="card-flat p-3 sm:p-4 mb-4 flex flex-col md:flex-row md:items-center gap-3 bg-paper">
             <div className="flex flex-wrap gap-1.5">
               <FilterChip active={!platform} onClick={() => setPlatform('')}>All platforms</FilterChip>
@@ -91,6 +96,22 @@ export default function ContentPage() {
         </section>
       </div>
     </div>
+  )
+}
+
+function ScheduledStrip({ posts }: { posts: any[] }) {
+  return (
+    <Link href="/planner" className="card card-hover bg-lavender p-4 mb-4 flex flex-col sm:flex-row sm:items-center gap-3 group">
+      <span className="sticker bg-paper shrink-0"><CalendarClock size={12} strokeWidth={3} />Scheduled ({posts.length})</span>
+      <div className="flex-1 min-w-0 flex flex-wrap gap-x-4 gap-y-1">
+        {posts.slice(0, 3).map(p => (
+          <span key={p.content_id} className="text-xs font-bold truncate max-w-[260px]">
+            <span className="font-mono">{formatDate(p.posted_at, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span> · {p.caption}
+          </span>
+        ))}
+      </div>
+      <span className="text-xs font-extrabold flex items-center gap-1 shrink-0 group-hover:underline">Open planner <ArrowUpRight size={14} /></span>
+    </Link>
   )
 }
 
@@ -157,6 +178,8 @@ function Composer({ accounts, onPosted }: { accounts: any[]; onPosted: () => voi
   const [contentType, setContentType] = useState('Reel')
   const [caption, setCaption] = useState('')
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState<'now' | 'schedule'>('now')
+  const [when, setWhen] = useState(defaultSlot)
   const tags = useMemo(() => hashtags(caption), [caption])
   const selected = accountId ?? accounts[0]?.account_id ?? null
 
@@ -164,10 +187,11 @@ function Composer({ accounts, onPosted }: { accounts: any[]; onPosted: () => voi
     if (!selected) return
     setBusy(true)
     try {
-      const res = await send('/api/content', 'POST', { accountId: selected, contentType, caption })
-      toast('Post published', {
+      const scheduledAt = mode === 'schedule' ? fromLocalInput(when) : undefined
+      const res = await send('/api/content', 'POST', { accountId: selected, contentType, caption, scheduledAt })
+      toast(res.scheduled ? `Scheduled for ${formatDate(res.post.posted_at, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Post published', {
         kind: 'sql',
-        detail: `INSERT INTO content → content_id ${res.post.content_id}${res.tags.length ? ` · ${res.tags.length} tag${res.tags.length > 1 ? 's' : ''} linked via content_keywords` : ''}`,
+        detail: `INSERT INTO content${res.scheduled ? ' (posted_at in the future)' : ''} → content_id ${res.post.content_id}${res.tags.length ? ` · ${res.tags.length} tag${res.tags.length > 1 ? 's' : ''} linked via content_keywords` : ''}`,
       })
       setCaption('')
       onPosted()
@@ -182,7 +206,7 @@ function Composer({ accounts, onPosted }: { accounts: any[]; onPosted: () => voi
     <section className="card p-5 xl:sticky xl:top-6 bg-paper">
       <div className="flex items-center justify-between mb-4">
         <h2 className="h-display text-xl">New post</h2>
-        <span className="sticker bg-pink text-white -rotate-3">Live INSERT</span>
+        <span className="sticker bg-pink text-white -rotate-3">{mode === 'schedule' ? 'Scheduled INSERT' : 'Live INSERT'}</span>
       </div>
 
       <label className="label">Account</label>
@@ -233,10 +257,23 @@ function Composer({ accounts, onPosted }: { accounts: any[]; onPosted: () => voi
         </div>
         <span className="text-[11px] font-semibold text-ink-muted shrink-0">{caption.length}/500</span>
       </div>
+      <HashtagSuggestions caption={caption} accountId={selected} onPick={t => setCaption(c => appendTag(c, t).slice(0, 500))} />
 
-      <button onClick={publish} disabled={busy || !caption.trim() || !selected} className="btn btn-primary w-full mt-4">
-        <Send size={15} />
-        {busy ? 'Writing to PostgreSQL…' : 'Publish'}
+      <div className="grid grid-cols-2 gap-1 p-1 mt-4 rounded-xl border-2 border-ink bg-cream">
+        <button type="button" onClick={() => setMode('now')} className={`text-xs font-extrabold py-1.5 rounded-lg flex items-center justify-center gap-1.5 ${mode === 'now' ? 'bg-ink text-yellow' : 'text-ink-muted'}`}>
+          <Zap size={13} />Post now
+        </button>
+        <button type="button" onClick={() => setMode('schedule')} className={`text-xs font-extrabold py-1.5 rounded-lg flex items-center justify-center gap-1.5 ${mode === 'schedule' ? 'bg-ink text-yellow' : 'text-ink-muted'}`}>
+          <CalendarClock size={13} />Schedule
+        </button>
+      </div>
+      {mode === 'schedule' && (
+        <input type="datetime-local" value={when} onChange={e => setWhen(e.target.value)} className="input mt-2" aria-label="Publish at" />
+      )}
+
+      <button onClick={publish} disabled={busy || !caption.trim() || !selected || (mode === 'schedule' && !when)} className="btn btn-primary w-full mt-4">
+        {mode === 'schedule' ? <CalendarClock size={15} /> : <Send size={15} />}
+        {busy ? 'Writing to PostgreSQL…' : mode === 'schedule' ? 'Schedule post' : 'Publish'}
       </button>
       <p className="text-[11px] text-ink-muted font-medium mt-3 leading-relaxed">
         One transaction: <span className="font-mono">INSERT content</span> → zero <span className="font-mono">engagement_metrics</span> snapshot →

@@ -350,7 +350,8 @@ SELECT ct.content_id,
   JOIN social_accounts sa ON sa.account_id = ct.account_id
   JOIN creators c         ON c.creator_id = sa.creator_id
   JOIN users u            ON u.user_id = c.user_id
-  LEFT JOIN view_latest_metrics lm ON lm.content_id = ct.content_id;
+  LEFT JOIN view_latest_metrics lm ON lm.content_id = ct.content_id
+ WHERE ct.posted_at <= NOW();   -- scheduled (future) posts are not ranked yet
 
 -- V3: one row per creator. Followers and post metrics are aggregated in separate
 --     CTEs first — joining them directly would multiply followers by #posts (fan-out).
@@ -377,6 +378,7 @@ WITH acc AS (
       FROM content ct
       JOIN social_accounts sa ON sa.account_id = ct.account_id
       LEFT JOIN view_latest_metrics lm ON lm.content_id = ct.content_id
+     WHERE ct.posted_at <= NOW()
      GROUP BY sa.creator_id
 )
 SELECT c.creator_id,
@@ -418,6 +420,7 @@ WITH aud AS (
       FROM content ct
       JOIN social_accounts sa ON sa.account_id = ct.account_id
       LEFT JOIN view_latest_metrics lm ON lm.content_id = ct.content_id
+     WHERE ct.posted_at <= NOW()
      GROUP BY sa.platform
 )
 SELECT aud.platform,
@@ -554,23 +557,23 @@ INSERT INTO brands (brand_id, name, industry) VALUES
 
 -- 3. USERS  (bcrypt hash of "password123")
 INSERT INTO users (user_id, name, email, password_hash, role_id, brand_id, created_at) VALUES
-(1, 'Admin System', 'admin@post.io', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 1, NULL, NOW() - INTERVAL '200 days'),  -- Administrator
-(2, 'Alex Rivera', 'alex.rivera@creatornexus.com', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 3, NULL, NOW() - INTERVAL '197 days'),  -- Manager
-(3, 'Jordan Vance', 'jordan.vance@talenthub.io', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 3, NULL, NOW() - INTERVAL '194 days'),  -- Manager
-(4, 'Maya Chen', 'maya.chen@sonymusic.com', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 4, 3, NOW() - INTERVAL '191 days'),  -- A&R at Sony Music (works_for brand 3)
-(5, 'Liam Gallagher', 'liam.g@radarartists.co', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 4, NULL, NOW() - INTERVAL '188 days'),  -- Independent A&R
-(6, 'Sarah Jenkins', 'sarah.jenkins@nike.com', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 5, 1, NOW() - INTERVAL '185 days'),  -- Nike
-(7, 'Marcus Aurel', 'marcus.aurel@spotify.com', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 5, 2, NOW() - INTERVAL '182 days'),  -- Spotify
-(8, 'Elena Rostova', 'elena.r@razer.com', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 5, 4, NOW() - INTERVAL '179 days'),  -- Razer
-(9, 'Naik Harsh', 'harsh.naik@creators.net', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 2, NULL, NOW() - INTERVAL '176 days'),  -- Creator
-(10, 'Johniton Mascarenhas', 'johniton.m@creators.net', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 2, NULL, NOW() - INTERVAL '173 days'),  -- Creator
-(11, 'Shreya Upadhayay', 'shreya.u@creators.net', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 2, NULL, NOW() - INTERVAL '170 days'),  -- Creator
-(12, 'Devon Thorne', 'devon.thorne@creators.net', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 2, NULL, NOW() - INTERVAL '167 days'),  -- Creator
-(13, 'Aria Brooks', 'aria.brooks@creators.net', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 2, NULL, NOW() - INTERVAL '164 days'),  -- Creator
-(14, 'Kabir Desai', 'kabir.desai@creators.net', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 2, NULL, NOW() - INTERVAL '161 days'),  -- Creator — unsigned breakout
-(15, 'Mira Fernandes', 'mira.f@creators.net', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 2, NULL, NOW() - INTERVAL '158 days'),  -- Creator — unsigned
-(16, 'Leo Park', 'leo.park@creators.net', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 2, NULL, NOW() - INTERVAL '155 days'),  -- Creator — unsigned
-(17, 'Nina Patel', 'nina.patel@figma.com', '$2a$10$JcN6BxxX9RA1ARFSRr5VAeXHtb/5/NvkIt5iX51j6CdcxOZ1hR9R.', 5, 5, NOW() - INTERVAL '152 days');  -- Figma
+(1, 'Admin System', 'admin@post.io', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 1, NULL, NOW() - INTERVAL '200 days'),  -- Administrator
+(2, 'Alex Rivera', 'alex.rivera@creatornexus.com', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 3, NULL, NOW() - INTERVAL '197 days'),  -- Manager
+(3, 'Jordan Vance', 'jordan.vance@talenthub.io', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 3, NULL, NOW() - INTERVAL '194 days'),  -- Manager
+(4, 'Maya Chen', 'maya.chen@sonymusic.com', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 4, 3, NOW() - INTERVAL '191 days'),  -- A&R at Sony Music (works_for brand 3)
+(5, 'Liam Gallagher', 'liam.g@radarartists.co', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 4, NULL, NOW() - INTERVAL '188 days'),  -- Independent A&R
+(6, 'Sarah Jenkins', 'sarah.jenkins@nike.com', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 5, 1, NOW() - INTERVAL '185 days'),  -- Nike
+(7, 'Marcus Aurel', 'marcus.aurel@spotify.com', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 5, 2, NOW() - INTERVAL '182 days'),  -- Spotify
+(8, 'Elena Rostova', 'elena.r@razer.com', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 5, 4, NOW() - INTERVAL '179 days'),  -- Razer
+(9, 'Naik Harsh', 'harsh.naik@creators.net', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 2, NULL, NOW() - INTERVAL '176 days'),  -- Creator
+(10, 'Johniton Mascarenhas', 'johniton.m@creators.net', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 2, NULL, NOW() - INTERVAL '173 days'),  -- Creator
+(11, 'Shreya Upadhayay', 'shreya.u@creators.net', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 2, NULL, NOW() - INTERVAL '170 days'),  -- Creator
+(12, 'Devon Thorne', 'devon.thorne@creators.net', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 2, NULL, NOW() - INTERVAL '167 days'),  -- Creator
+(13, 'Aria Brooks', 'aria.brooks@creators.net', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 2, NULL, NOW() - INTERVAL '164 days'),  -- Creator
+(14, 'Kabir Desai', 'kabir.desai@creators.net', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 2, NULL, NOW() - INTERVAL '161 days'),  -- Creator — unsigned breakout
+(15, 'Mira Fernandes', 'mira.f@creators.net', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 2, NULL, NOW() - INTERVAL '158 days'),  -- Creator — unsigned
+(16, 'Leo Park', 'leo.park@creators.net', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 2, NULL, NOW() - INTERVAL '155 days'),  -- Creator — unsigned
+(17, 'Nina Patel', 'nina.patel@figma.com', '$2a$10$k0gIlxHfqshZzvk5wjdAauSSWchGCFlTOrWdSqRwdcioVU92ucFRK', 5, 5, NOW() - INTERVAL '152 days');  -- Figma
 SELECT setval('users_user_id_seq', (SELECT MAX(user_id) FROM users));
 
 -- 4. PROFILE SPECIALISATIONS (1:1 with users)
@@ -755,7 +758,7 @@ INSERT INTO account_growth_history (account_id, recorded_at, follower_count) VAL
 (17, date_trunc('month', NOW()) - INTERVAL '1 months', 49200),
 (17, date_trunc('month', NOW()) - INTERVAL '0 months', 52000);
 
--- 7. CONTENT  (33 posts)
+-- 7. CONTENT  (37 posts, 4 of them scheduled for the future)
 INSERT INTO content (content_id, account_id, content_type, caption, posted_at, source_post_id) VALUES
 (1, 1, 'Video', 'Building a Full-Stack AI Agent with PostgreSQL and Next.js from Scratch', NOW() - INTERVAL '48 days 9 hours', 'yt_1000'),
 (2, 1, 'Short', 'How BCNF normalization makes your queries 10x faster', NOW() - INTERVAL '40 days 14 hours', 'yt_1037'),
@@ -789,8 +792,12 @@ INSERT INTO content (content_id, account_id, content_type, caption, posted_at, s
 (30, 16, 'Short', 'When the professor says ''this won''t be on the exam''', NOW() - INTERVAL '36 days 10 hours', 'tt_2073'),
 (31, 16, 'Short', 'Types of people in a group project', NOW() - INTERVAL '19 days 15 hours', 'tt_2110'),
 (32, 17, 'Reel', 'DBMS viva in 30 seconds 💀', NOW() - INTERVAL '5 days 20 hours', 'ig_2147'),
-(33, 17, 'Reel', 'POV: the WiFi dies during your project demo', NOW() - INTERVAL '2 days 13 hours', 'ig_2184');
-SELECT setval('content_content_id_seq', 33);
+(33, 17, 'Reel', 'POV: the WiFi dies during your project demo', NOW() - INTERVAL '2 days 13 hours', 'ig_2184'),
+(34, 2, 'Carousel', 'ACID properties explained with a bank transfer — save for exams', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata') + INTERVAL '2 days 17 hours 30 minutes') AT TIME ZONE 'Asia/Kolkata', 'ig_2221'),
+(35, 1, 'Video', 'I built a Notion clone with PostgreSQL row-level security', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata') + INTERVAL '5 days 18 hours 30 minutes') AT TIME ZONE 'Asia/Kolkata', 'yt_2258'),
+(36, 5, 'Short', 'Flipping a Bollywood sample live — part 2', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata') + INTERVAL '1 days 19 hours 30 minutes') AT TIME ZONE 'Asia/Kolkata', 'tt_2295'),
+(37, 6, 'Reel', 'Redesigning the college ERP portal in 60 seconds', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Kolkata') + INTERVAL '3 days 17 hours 30 minutes') AT TIME ZONE 'Asia/Kolkata', 'ig_2332');
+SELECT setval('content_content_id_seq', 37);
 
 -- 8. ENGAGEMENT METRICS  (snapshots: day 1 ≈ 35%, day 7 ≈ 80%, latest = 100%)
 INSERT INTO engagement_metrics (content_id, views, likes, comments, shares, saves, recorded_at) VALUES
@@ -913,7 +920,7 @@ INSERT INTO keywords (keyword_id, keyword, category) VALUES
 SELECT setval('keywords_keyword_id_seq', 19);
 
 INSERT INTO content_keywords (content_id, keyword_id) VALUES
-(1, 1), (1, 2), (1, 3), (2, 4), (2, 3), (3, 2), (3, 9), (4, 4), (4, 3), (5, 4), (5, 19), (6, 5), (6, 6), (7, 5), (7, 6), (8, 6), (9, 5), (9, 6), (10, 5), (11, 9), (12, 9), (12, 10), (13, 10), (13, 9), (14, 9), (15, 13), (15, 11), (16, 11), (16, 13), (17, 12), (17, 11), (18, 12), (19, 14), (20, 15), (20, 14), (21, 14), (22, 14), (23, 8), (23, 7), (24, 7), (25, 7), (26, 7), (26, 8), (27, 16), (28, 16), (28, 17), (29, 17), (29, 16), (30, 18), (30, 19), (31, 18), (31, 19), (32, 18), (32, 19), (32, 4), (33, 18), (33, 19);
+(1, 1), (1, 2), (1, 3), (2, 4), (2, 3), (3, 2), (3, 9), (4, 4), (4, 3), (5, 4), (5, 19), (6, 5), (6, 6), (7, 5), (7, 6), (8, 6), (9, 5), (9, 6), (10, 5), (11, 9), (12, 9), (12, 10), (13, 10), (13, 9), (14, 9), (15, 13), (15, 11), (16, 11), (16, 13), (17, 12), (17, 11), (18, 12), (19, 14), (20, 15), (20, 14), (21, 14), (22, 14), (23, 8), (23, 7), (24, 7), (25, 7), (26, 7), (26, 8), (27, 16), (28, 16), (28, 17), (29, 17), (29, 16), (30, 18), (30, 19), (31, 18), (31, 19), (32, 18), (32, 19), (32, 4), (33, 18), (33, 19), (34, 4), (34, 19), (35, 3), (35, 2), (36, 6), (37, 9), (37, 10);
 
 -- 10. MANAGER ⇄ CREATOR (M:N "handles"). Kabir, Mira & Leo are unsigned.
 INSERT INTO manager_creators (manager_id, creator_id, assigned_at) VALUES
@@ -933,6 +940,8 @@ INSERT INTO campaigns (campaign_id, brand_id, name, start_date, end_date) VALUES
 (5, 5, 'Figma Config Creator Program',         CURRENT_DATE - 5,  CURRENT_DATE + 60),  -- Active
 (6, 2, 'Spotify Wrapped Creator Push',         CURRENT_DATE - 10, CURRENT_DATE + 25);  -- Active
 SELECT setval('campaigns_campaign_id_seq', 6);
+-- campaigns are set up ~12 days before they start
+UPDATE campaigns SET created_at = (start_date - 12)::timestamptz;
 
 -- participates_in (M:N with attribute "status")
 INSERT INTO campaign_creators (campaign_id, creator_id, status, joined_at) VALUES
