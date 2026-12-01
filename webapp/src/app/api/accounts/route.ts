@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { run, transaction, dbErrorMessage, type QueryLog } from '@/lib/db'
 import { requireSession } from '@/lib/session'
+import { fetchChannel, normalizeHandle, youtubeEnabled, YouTubeError } from '@/lib/youtube'
 
 export const dynamic = 'force-dynamic'
 const PLATFORMS = ['Instagram', 'YouTube', 'TikTok']
@@ -26,12 +27,26 @@ export async function POST(request: NextRequest) {
   if (!session.creatorId) return NextResponse.json({ error: 'Only creators can link accounts' }, { status: 403 })
 
   const { platform, username, followers } = await request.json().catch(() => ({}))
-  const handle = String(username || '').trim().replace(/^@+/, '')
-  const count = Math.max(0, Math.floor(Number(followers) || 0))
+  let handle = normalizeHandle(String(username || ''))
+  let count = Math.max(0, Math.floor(Number(followers) || 0))
   if (!PLATFORMS.includes(platform)) return NextResponse.json({ error: 'Pick Instagram, YouTube or TikTok' }, { status: 400 })
-  if (!/^[\w.]{2,100}$/.test(handle)) return NextResponse.json({ error: 'Usernames use letters, numbers, dots and underscores' }, { status: 400 })
+  if (!/^[\w.-]{2,100}$/.test(handle)) return NextResponse.json({ error: 'Usernames use letters, numbers, dots, dashes and underscores' }, { status: 400 })
 
   const log: QueryLog = []
+
+  // With an API key, YouTube handles are verified and the REAL subscriber count is stored.
+  if (platform === 'YouTube' && youtubeEnabled()) {
+    try {
+      const t = performance.now()
+      const channel = await fetchChannel(handle)
+      log.push({ label: 'YouTube Data API · channels.list', sql: `-- HTTP GET https://www.googleapis.com/youtube/v3/channels?forHandle=@${handle}\n-- → ${channel ? `"${channel.title}" · ${channel.subscribers ?? 'hidden'} subscribers` : 'no channel found'}`, ms: Math.round(performance.now() - t), rows: channel ? 1 : 0 })
+      if (!channel) return NextResponse.json({ error: `No YouTube channel found for @${handle}` }, { status: 404 })
+      handle = channel.handle
+      if (channel.subscribers != null) count = Math.min(2147483647, channel.subscribers)
+    } catch (err: any) {
+      return NextResponse.json({ error: err.message }, { status: err instanceof YouTubeError ? err.status : 502 })
+    }
+  }
   try {
     const result = await transaction(async client => {
       const insertSql = `INSERT INTO social_accounts (creator_id, platform, username, followers)

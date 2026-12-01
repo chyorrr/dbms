@@ -1,14 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, AtSign, CheckCircle2, Link2, Zap } from 'lucide-react'
+import { ArrowLeft, AtSign, CheckCircle2, Link2, Zap, Radio, Search, XCircle } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
 import { PLATFORM } from '@/components/PlatformBadge'
 import { toast } from '@/components/Toaster'
 import { send } from '@/lib/useApi'
-import { formatDate, formatFull } from '@/lib/format'
+import { formatDate, formatFull, formatNum } from '@/lib/format'
 import type { QueryLog } from '@/lib/db'
 
 const PLATFORMS = [
@@ -24,6 +24,25 @@ export default function AddAccountPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<{ account: any; snapshot: any; _queries: QueryLog } | null>(null)
+  const [yt, setYt] = useState<{ enabled: boolean; loading?: boolean; channel?: any; error?: string } | null>(null)
+
+  // YouTube: look the handle up on the real API as you type (debounced).
+  useEffect(() => {
+    if (platform !== 'YouTube' || username.trim().length < 3) { setYt(y => (y ? { enabled: y.enabled } : null)); return }
+    setYt(y => ({ enabled: y?.enabled ?? true, loading: true }))
+    const t = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/youtube/lookup?handle=${encodeURIComponent(username)}`)
+        const j = await r.json()
+        setYt({ enabled: j.enabled !== false, channel: j.channel, error: j.error })
+        if (j.channel?.subscribers != null) setFollowers(String(j.channel.subscribers))
+      } catch {
+        setYt({ enabled: true, error: 'Lookup failed' })
+      }
+    }, 500)
+    return () => clearTimeout(t)
+  }, [platform, username])
+  const ytLive = platform === 'YouTube' && yt?.enabled !== false
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -96,12 +115,12 @@ export default function AddAccountPage() {
                 className="input !pl-9"
                 placeholder="your_handle"
                 value={username}
-                onChange={e => setUsername(e.target.value.replace(/^@+/, ''))}
+                onChange={e => setUsername(e.target.value.replace(/^.*youtube\.com\//i, '').replace(/^@+/, ''))}
                 required
                 minLength={2}
                 maxLength={100}
-                pattern="[A-Za-z0-9_.]+"
-                title="Letters, numbers, dots and underscores"
+                pattern="[A-Za-z0-9_.\-]+"
+                title="Letters, numbers, dots, dashes and underscores"
               />
             </div>
           </div>
@@ -115,10 +134,35 @@ export default function AddAccountPage() {
               placeholder="0"
               value={followers}
               onChange={e => setFollowers(e.target.value)}
+              readOnly={ytLive && !!yt?.channel}
             />
-            <p className="text-[11px] font-semibold text-ink-muted mt-1">CHECK (followers &gt;= 0)</p>
+            <p className="text-[11px] font-semibold text-ink-muted mt-1">
+              {ytLive ? 'Filled from the YouTube Data API' : 'CHECK (followers >= 0)'}
+            </p>
           </div>
         </div>
+
+        {platform === 'YouTube' && username.trim().length >= 3 && yt && (
+          yt.loading ? (
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink-muted"><Search size={15} className="animate-pulse" />Looking up @{username} on YouTube…</div>
+          ) : yt.channel ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-ink bg-[#FDE3DF] px-4 py-3 shadow-brutal-sm">
+              {yt.channel.thumbnail && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={yt.channel.thumbnail} alt="" className="w-12 h-12 rounded-full border-2 border-ink" />
+              )}
+              <div className="min-w-0">
+                <p className="font-display font-extrabold text-lg leading-tight truncate">{yt.channel.title}</p>
+                <p className="text-xs font-semibold">
+                  @{yt.channel.handle} · <b>{yt.channel.subscribers == null ? 'hidden' : formatNum(yt.channel.subscribers)}</b> subscribers · {formatFull(yt.channel.videoCount)} videos
+                </p>
+              </div>
+              <span className="chip bg-coral text-white ml-auto"><Radio size={11} className="animate-pulse" />real channel</span>
+            </div>
+          ) : yt.enabled ? (
+            <div className="flex items-center gap-2 text-sm font-bold text-coral"><XCircle size={15} />{yt.error || `No YouTube channel @${username}`}</div>
+          ) : null
+        )}
 
         {error && <p className="text-sm font-bold text-coral bg-pink-soft border-2 border-ink rounded-xl px-3 py-2">{error}</p>}
 

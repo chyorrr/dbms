@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { RefreshCw, Download, Database, Zap, Layers, CheckCircle2, Clock, Plus } from 'lucide-react'
+import { RefreshCw, Download, Database, Zap, Layers, CheckCircle2, Clock, Plus, Youtube, Radio, Info, ThumbsUp, MessageCircle, Eye } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
 import SqlCode from '@/components/SqlCode'
@@ -14,19 +14,32 @@ import { formatDate, formatFull, formatNum, formatPct, timeAgo } from '@/lib/for
 import type { QueryLog } from '@/lib/db'
 
 interface SyncResult {
+  mode: 'youtube' | 'simulated'
   account: any
   before: number
   after: number
   gained: number
-  pct: number
-  lastMonthPct: number
+  pct?: number
+  lastMonthPct?: number
+  fallbackReason?: string | null
+  channel?: { title: string; handle: string; thumbnail: string | null; subscribers: number | null; totalViews: number; videoCount: number }
+  videos?: { title: string; views: number; likes: number; comments: number; publishedAt: string }[]
+  inserted?: number
+  updated?: number
   triggerRow: { account_id: number; recorded_at: string; follower_count: number }
   snapshots: number
   _queries: QueryLog
 }
 
+const YT_STEPS = [
+  { icon: Youtube, title: 'YouTube Data API', bg: '#FDE3DF' },
+  { icon: Database, title: 'UPDATE real subscribers', bg: '#E9FF52' },
+  { icon: Zap, title: 'TRIGGER fired', bg: '#FF6B8A' },
+  { icon: Layers, title: 'Upsert videos + snapshots', bg: '#ABFF57' },
+]
+
 const STEPS = [
-  { icon: Download, title: 'Fetch from platform', bg: '#9ED8FF' },
+  { icon: Download, title: 'Simulated platform fetch', bg: '#9ED8FF' },
   { icon: Database, title: 'UPDATE social_accounts', bg: '#E9FF52' },
   { icon: Zap, title: 'TRIGGER fired', bg: '#FF6B8A' },
   { icon: Layers, title: 'INSERT metric snapshots', bg: '#ABFF57' },
@@ -62,9 +75,11 @@ export default function SyncPage() {
     try {
       const res = await send('/api/import', 'POST', { accountId: account.account_id })
       setResult({ ...res, account })
-      toast(`@${account.username} synced`, {
+      toast(res.mode === 'youtube' ? `Live data pulled from YouTube for @${account.username}` : `@${account.username} synced (simulated)`, {
         kind: 'sql',
-        detail: `UPDATE social_accounts → +${formatFull(res.gained)} followers · trigger logged history · ${res.snapshots} snapshot${res.snapshots === 1 ? '' : 's'} inserted`,
+        detail: res.mode === 'youtube'
+          ? `${formatFull(res.channel?.subscribers)} real subscribers · ${res.inserted} new + ${res.updated} updated videos · ${res.snapshots} snapshots`
+          : `UPDATE social_accounts → +${formatFull(res.gained)} followers · trigger logged history · ${res.snapshots} snapshot${res.snapshots === 1 ? '' : 's'} inserted`,
       })
       reload()
     } catch (e: any) {
@@ -77,6 +92,9 @@ export default function SyncPage() {
   const accounts: any[] = data?.accounts || []
   const history: any[] = data?.history || []
   const log = result?._queries || []
+  const youtubeLive = !!data?.youtubeLive
+  const live = result?.mode === 'youtube'
+  const steps = live ? YT_STEPS : STEPS
 
   return (
     <div>
@@ -84,7 +102,7 @@ export default function SyncPage() {
         eyebrow="Data pipeline · triggers in action"
         title="Sync your"
         highlight="accounts."
-        subtitle="A sync updates your follower count. The database itself — not the app — notices and writes the history row, thanks to a trigger."
+        subtitle={<>A sync updates your follower count. The database itself — not the app — notices and writes the history row, thanks to a trigger. {youtubeLive ? <b>YouTube accounts pull real numbers from the YouTube Data API.</b> : 'All platforms are simulated until a YouTube API key is configured.'}</>}
         actions={<SqlPeek queries={result ? [...log, ...queries] : queries} />}
       />
 
@@ -108,9 +126,16 @@ export default function SyncPage() {
                   <p className="font-display font-extrabold text-lg truncate">@{a.username}</p>
                   <p className="text-xs font-semibold text-ink-muted">{a.platform}</p>
                 </div>
-                {a.last_delta_pct != null && (
-                  <span className={`chip ml-auto ${a.last_delta_pct >= 0 ? 'bg-lime' : 'bg-pink text-white'}`}>{formatPct(a.last_delta_pct)} last month</span>
-                )}
+                <div className="ml-auto flex flex-col items-end gap-1">
+                  {a.platform === 'YouTube' && youtubeLive ? (
+                    <span className="chip bg-coral text-white"><Radio size={11} className="animate-pulse" />LIVE API</span>
+                  ) : (
+                    <span className="chip bg-cream">simulated</span>
+                  )}
+                  {a.last_delta_pct != null && (
+                    <span className={`chip ${a.last_delta_pct >= 0 ? 'bg-lime' : 'bg-pink text-white'}`}>{formatPct(a.last_delta_pct)} last month</span>
+                  )}
+                </div>
               </div>
               <div className="flex items-end justify-between">
                 <div>
@@ -137,18 +162,45 @@ export default function SyncPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
               <p className="eyebrow">Sync of @{result.account.username}</p>
-              <h2 className="h-display text-2xl">One transaction, four steps</h2>
+              <h2 className="h-display text-2xl">{live ? 'Real YouTube data → one transaction' : 'One transaction, four steps'}</h2>
             </div>
-            <span className="sticker bg-lime rotate-2">+{formatFull(result.gained)} followers</span>
+            <span className={`sticker rotate-2 ${result.gained >= 0 ? 'bg-lime' : 'bg-pink text-white'}`}>{result.gained >= 0 ? '+' : ''}{formatFull(result.gained)} followers</span>
           </div>
 
+          {result.fallbackReason && (
+            <div className="mb-5 flex items-start gap-2.5 rounded-xl border-2 border-ink bg-yellow px-4 py-3 text-sm font-semibold">
+              <Info size={16} className="mt-0.5 shrink-0" />{result.fallbackReason}
+            </div>
+          )}
+
+          {live && result.channel && (
+            <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border-2 border-ink bg-paper px-4 py-3">
+              {result.channel.thumbnail && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={result.channel.thumbnail} alt="" className="w-11 h-11 rounded-full border-2 border-ink" />
+              )}
+              <div className="min-w-0">
+                <p className="font-display font-extrabold text-lg leading-tight truncate">{result.channel.title}</p>
+                <p className="text-xs font-semibold text-ink-muted">@{result.channel.handle} · {formatNum(result.channel.totalViews)} lifetime views · {formatFull(result.channel.videoCount)} videos</p>
+              </div>
+              <span className="chip bg-coral text-white ml-auto"><Youtube size={11} />from youtube.googleapis.com</span>
+            </div>
+          )}
+
           <ol className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            {STEPS.map((s, i) => {
+            {steps.map((s, i) => {
               const done = step > i
               const active = step === i
               const Icon = s.icon
-              const detail = [
-                <>Was <b>{formatFull(result.before)}</b>, last month grew {formatPct(result.lastMonthPct)} → this sync +{result.pct.toFixed(2)}%</>,
+              const detail = live ? [
+                <>channels + videos endpoints → <b>{result.channel?.subscribers == null ? 'hidden' : formatFull(result.channel.subscribers)}</b> subscribers, <b>{result.videos?.length ?? 0}</b> latest videos</>,
+                <>followers <b>{formatFull(result.before)}</b> → <b>{formatFull(result.after)}</b></>,
+                result.gained !== 0
+                  ? <>account_growth_history ← ({result.triggerRow?.account_id}, {formatDate(result.triggerRow?.recorded_at, { hour: '2-digit', minute: '2-digit' })}, <b>{formatFull(result.triggerRow?.follower_count)}</b>)</>
+                  : <>Count unchanged → the trigger skipped (<span className="font-mono">IS NOT DISTINCT FROM</span>) — no duplicate history row</>,
+                <><b>{result.inserted}</b> new + <b>{result.updated}</b> existing videos (ON CONFLICT) · <b>{result.snapshots}</b> real snapshots</>,
+              ][i] : [
+                <>Was <b>{formatFull(result.before)}</b>, last month grew {formatPct(result.lastMonthPct)} → this sync +{(result.pct ?? 0).toFixed(2)}%</>,
                 <>followers = <b>{formatFull(result.after)}</b> · 1 row updated</>,
                 <>account_growth_history ← ({result.triggerRow?.account_id}, {formatDate(result.triggerRow?.recorded_at, { hour: '2-digit', minute: '2-digit' })}, <b>{formatFull(result.triggerRow?.follower_count)}</b>)</>,
                 <><b>{result.snapshots}</b> new engagement_metrics row{result.snapshots === 1 ? '' : 's'} via INSERT … SELECT</>,
@@ -174,6 +226,26 @@ export default function SyncPage() {
               )
             })}
           </ol>
+
+          {live && !!result.videos?.length && step >= 4 && (
+            <div className="mt-6 animate-fade-up">
+              <p className="eyebrow mb-2">Latest videos · real numbers from YouTube</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {result.videos.slice(0, 6).map(v => (
+                  <div key={v.title + v.publishedAt} className="rounded-xl border-2 border-ink bg-paper px-3.5 py-2.5">
+                    <p className="font-bold text-sm line-clamp-1">{v.title}</p>
+                    <div className="flex flex-wrap items-center gap-3 mt-1 text-[11px] font-bold text-ink-muted tabular-nums">
+                      <span className="flex items-center gap-1"><Eye size={12} />{formatNum(v.views)}</span>
+                      <span className="flex items-center gap-1"><ThumbsUp size={12} />{formatNum(v.likes)}</span>
+                      <span className="flex items-center gap-1"><MessageCircle size={12} />{formatNum(v.comments)}</span>
+                      <span className="ml-auto">{timeAgo(v.publishedAt)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <Link href="/content" className="btn btn-ghost btn-sm mt-3">See them in Content →</Link>
+            </div>
+          )}
         </section>
       )}
 
