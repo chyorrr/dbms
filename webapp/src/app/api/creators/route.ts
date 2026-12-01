@@ -1,115 +1,65 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { query } from '@/lib/db'
+import { run, dbErrorMessage, type QueryLog } from '@/lib/db'
+import { requireSession } from '@/lib/session'
+import { viewerContext, MONTHLY_SERIES_SQL, DISCOVERY_COLUMNS } from './viewer'
 
-// Fallback matches seed.sql exactly (computed from actual follower/metric data)
-const FALLBACK_CREATORS = [
-  {
-    creator_id: 4,
-    name: 'Devon Thorne',
-    email: 'devon.thorne@creators.net',
-    category: 'Esports & Gaming Strategy',
-    bio: 'Competitive FPS player, strategy breakdowns, and PC gaming hardware benchmarks.',
-    total_followers: 550000,
-    platforms_count: 2,
-    platforms: 'YouTube, TikTok',
-    avg_likes: 14200,
-    avg_views: 168000,
-  },
-  {
-    creator_id: 2,
-    name: 'Johniton Mascarenhas',
-    email: 'johniton.m@creators.net',
-    category: 'Music Production & Beats',
-    bio: 'Producer and sound designer creating retro-synthwave, trap beats, and Ableton workflows.',
-    total_followers: 400000,
-    platforms_count: 3,
-    platforms: 'YouTube, Instagram, TikTok',
-    avg_likes: 16950,
-    avg_views: 194000,
-  },
-  {
-    creator_id: 5,
-    name: 'Aria Brooks',
-    email: 'aria.brooks@creators.net',
-    category: 'Fitness & Calisthenics',
-    bio: 'Functional fitness workouts, endurance training, and athletic nutritional guidance.',
-    total_followers: 193000,
-    platforms_count: 2,
-    platforms: 'Instagram, YouTube',
-    avg_likes: 8100,
-    avg_views: 92000,
-  },
-  {
-    creator_id: 3,
-    name: 'Shreya Upadhayay',
-    email: 'shreya.u@creators.net',
-    category: 'UI/UX & Product Design',
-    bio: 'Designing intuitive user interfaces, design systems in Figma, and frontend web animations.',
-    total_followers: 102000,
-    platforms_count: 2,
-    platforms: 'Instagram, YouTube',
-    avg_likes: 6000,
-    avg_views: 70000,
-  },
-  {
-    creator_id: 1,
-    name: 'Naik Harsh',
-    email: 'harsh.naik@creators.net',
-    category: 'Tech & AI Engineering',
-    bio: 'Building autonomous agents, full-stack architectures, and exploring frontier AI algorithms.',
-    total_followers: 127000,
-    platforms_count: 2,
-    platforms: 'YouTube, Instagram',
-    avg_likes: 6083,
-    avg_views: 79400,
-  },
-]
+export const dynamic = 'force-dynamic'
 
-export async function GET(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url)
-    const category = searchParams.get('category')
-    const search = searchParams.get('search')
-
-    const rows = await query(
-      `SELECT
-         c.creator_id,
-         u.name,
-         u.email,
-         c.category,
-         c.bio,
-         COALESCE((SELECT SUM(sa2.followers) FROM social_accounts sa2 WHERE sa2.creator_id = c.creator_id), 0)::int AS total_followers,
-         (SELECT COUNT(DISTINCT sa2.platform) FROM social_accounts sa2 WHERE sa2.creator_id = c.creator_id)::int AS platforms_count,
-         (SELECT STRING_AGG(DISTINCT sa2.platform, ', ') FROM social_accounts sa2 WHERE sa2.creator_id = c.creator_id) AS platforms,
-         COALESCE(ROUND(AVG(em.likes)), 0)::int AS avg_likes,
-         COALESCE(ROUND(AVG(em.views)), 0)::int AS avg_views
-       FROM creators c
-       JOIN users u ON c.user_id = u.user_id
-       LEFT JOIN social_accounts sa ON c.creator_id = sa.creator_id
-       LEFT JOIN content ct ON sa.account_id = ct.account_id
-       LEFT JOIN engagement_metrics em ON ct.content_id = em.content_id
-       GROUP BY c.creator_id, u.name, u.email, c.category, c.bio
-       ORDER BY total_followers DESC`
-    ).catch(() => [])
-
-    let data = rows.length > 0 ? rows : FALLBACK_CREATORS
-
-    if (category && category !== 'All') {
-      data = data.filter((c: any) =>
-        c.category.toLowerCase().includes(category.toLowerCase())
-      )
-    }
-
-    if (search) {
-      data = data.filter((c: any) =>
-        c.name.toLowerCase().includes(search.toLowerCase()) ||
-        c.category.toLowerCase().includes(search.toLowerCase())
-      )
-    }
-
-    return NextResponse.json(data)
-  } catch {
-    return NextResponse.json(FALLBACK_CREATORS)
-  }
+const SORTS: Record<string, string> = {
+  growth: 'd.growth_90d_pct DESC',
+  growth30: 'd.growth_30d_pct DESC',
+  followers: 'd.total_network_followers DESC',
+  engagement: 'd.avg_engagement_rate DESC',
+  views: 'd.avg_views DESC',
 }
 
+export async function GET(request: NextRequest) {
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
+
+  const sp = request.nextUrl.searchParams
+  const where: string[] = []
+  const params: any[] = []
+  const add = (clause: string, value: any) => { params.push(value); where.push(clause.replace('?', `$${params.length}`)) }
+
+  const ids = (sp.get('ids') || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0)
+  if (ids.length) add('d.creator_id = ANY(?::int[])', ids)
+  if (sp.get('search')) add('(d.creator_name ILIKE ? OR d.category ILIKE $' + (params.length + 1) + ')', `%${sp.get('search')}%`)
+  if (sp.get('category')) add('d.category = ?', sp.get('category'))
+  if (sp.get('platform')) add('EXISTS (SELECT 1 FROM social_accounts sa WHERE sa.creator_id = d.creator_id AND sa.platform = ?)', sp.get('platform'))
+  if (sp.get('unsigned') === '1') where.push('NOT d.is_managed')
+  if (sp.get('minGrowth')) add('d.growth_90d_pct >= ?', Number(sp.get('minGrowth')) || 0)
+  const orderBy = SORTS[sp.get('sort') || 'growth'] || SORTS.growth
+
+  const log: QueryLog = []
+  try {
+    const creators = await run(log, 'Talent discovery (view_creator_discovery + filters)', `
+      SELECT ${DISCOVERY_COLUMNS},
+             s.total_views::int AS total_views
+        FROM view_creator_discovery d
+        JOIN view_creator_content_summary s ON s.creator_id = d.creator_id
+       ${where.length ? 'WHERE ' + where.join('\n         AND ') : ''}
+       ORDER BY ${orderBy}`, params)
+
+    const [series, categories, viewer] = await Promise.all([
+      creators.length
+        ? run(log, 'Monthly audience per creator (DISTINCT ON + GROUP BY)', MONTHLY_SERIES_SQL, [creators.map(c => c.creator_id)])
+        : Promise.resolve([] as any[]),
+      run(log, 'Categories for the filter', `SELECT DISTINCT category FROM creators WHERE category IS NOT NULL ORDER BY category`),
+      viewerContext(log, session),
+    ])
+
+    const byCreator: Record<number, { month: string; label: string; followers: number }[]> = {}
+    for (const s of series) (byCreator[s.creator_id] ||= []).push({ month: s.month, label: s.label, followers: s.followers })
+
+    return NextResponse.json({
+      creators: creators.map(c => ({ ...c, series: byCreator[c.creator_id] || [], in_my_crew: viewer.crewIds.includes(c.creator_id) })),
+      categories: categories.map(c => c.category),
+      platforms: ['Instagram', 'YouTube', 'TikTok'],
+      viewer,
+      _queries: log,
+    })
+  } catch (err) {
+    return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
+  }
+}

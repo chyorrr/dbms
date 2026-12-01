@@ -2,252 +2,256 @@
 
 import Link from 'next/link'
 import {
-  TrendingUp,
-  Sparkles,
-  Layers,
-  ArrowRight,
-  ShieldCheck,
-  CheckCircle2,
-  Users,
-  BarChart3,
-  Search,
+  ArrowRight, ArrowUpRight, TrendingUp, FileText, Search, Megaphone, Sparkles, DatabaseZap,
+  Flame, Table2, Eye, Zap, Layers, ShieldCheck, Github,
 } from 'lucide-react'
+import { useApi } from '@/lib/useApi'
+import { formatNum, formatPct } from '@/lib/format'
+import CountUp from '@/components/CountUp'
+import SqlCode from '@/components/SqlCode'
+import SqlPeek from '@/components/SqlPeek'
+import Avatar from '@/components/Avatar'
+import LiveTicker from './_landing/LiveTicker'
+import CreatorMarquee from './_landing/CreatorMarquee'
+import RoleCards from './_landing/RoleCards'
+
+const VIEW_SNIPPET = `-- newest metric snapshot per post — no double counting
+CREATE VIEW view_latest_metrics AS
+SELECT DISTINCT ON (em.content_id)
+       em.content_id, em.views, em.likes, em.saves,
+       fn_engagement_score(em.likes, em.comments,
+                           em.shares, em.saves) AS engagement_score
+  FROM engagement_metrics em
+ ORDER BY em.content_id, em.recorded_at DESC;`
+
+const FEATURES = [
+  { icon: TrendingUp, bg: '#ABFF57', title: 'Growth tracking', text: 'Follower snapshots in a weak entity, month-over-month deltas with the LAG() window function.' },
+  { icon: FileText, bg: '#E9FF52', title: 'Content analytics', text: 'Every post ranked by a weighted engagement score with DENSE_RANK() — globally and per creator.' },
+  { icon: Search, bg: '#C9B6FF', title: 'Talent discovery', text: 'A&R scouts find unsigned creators sorted by 90-day growth from a stored function.' },
+  { icon: Megaphone, bg: '#FF6B8A', title: 'Brand campaigns', text: 'Campaign status is derived from dates. A trigger blocks joining a campaign that has ended.' },
+  { icon: Sparkles, bg: '#9ED8FF', title: 'AI insights', text: 'Recommendations generated from aggregate queries over your own posts and growth history.' },
+  { icon: DatabaseZap, bg: '#2EB8A0', title: 'SQL transparency', text: 'Hit “SQL” on any page to see the exact queries that produced it — with real timings.' },
+]
 
 export default function HomePage() {
+  const { data, error, queries } = useApi<any>('/api/public/stats')
+  const schema = data?.schema
+  const breakout = data?.breakout
+
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1A17] flex flex-col">
-      {/* ── REAL SAAS NAVBAR ─────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E8E4DC]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <span className="bg-[#FF6B8A] text-white text-[11px] sm:text-xs font-black px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full shadow-sm">
-              Post.
-            </span>
-            <span className="font-black text-sm sm:text-lg tracking-tight text-[#1C1A17]">
-              Growth Analytics
-            </span>
-            <span className="hidden sm:inline-block text-[11px] font-bold bg-[#E9FF52] text-[#1C1A17] px-2 py-0.5 rounded-full border border-[#1C1A17]/10">
-              DBMS 2026
-            </span>
+    <div className="min-h-screen bg-cream text-ink overflow-x-hidden">
+      {/* ── NAV ─────────────────────────────────────────── */}
+      <header className="sticky top-0 z-50 bg-cream/90 backdrop-blur border-b-2 border-ink">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2 group">
+            <span className="font-display font-extrabold text-xl bg-pink text-white px-3.5 py-0.5 rounded-full border-2 border-ink shadow-brutal-sm group-hover:-rotate-3 transition-transform">Post.</span>
+            <span className="hidden sm:inline font-display font-bold">Growth OS</span>
           </Link>
-
-          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#6B6560]">
-            <Link href="#features" className="hover:text-[#1C1A17] transition-colors">
-              Features
-            </Link>
-            <Link href="/dashboard" className="hover:text-[#1C1A17] transition-colors">
-              Creator Studio
-            </Link>
-            <Link href="/discover" className="hover:text-[#1C1A17] transition-colors">
-              Talent Scout
-            </Link>
-            <Link href="/campaigns" className="hover:text-[#1C1A17] transition-colors">
-              Campaigns
-            </Link>
+          <nav className="hidden md:flex items-center gap-7 text-sm font-bold">
+            <a href="#roles" className="hover:underline decoration-4 decoration-yellow underline-offset-4">Demo roles</a>
+            <a href="#sql" className="hover:underline decoration-4 decoration-yellow underline-offset-4">The database</a>
+            <a href="#features" className="hover:underline decoration-4 decoration-yellow underline-offset-4">Features</a>
+            <Link href="/under-the-hood" className="hover:underline decoration-4 decoration-yellow underline-offset-4">Under the hood</Link>
           </nav>
-
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            <Link
-              href="/login"
-              className="text-xs sm:text-sm font-bold text-[#1C1A17] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full hover:bg-[#EAE4D4] transition-colors"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/signup"
-              className="bg-[#1C1A17] text-[#EDE7D6] text-xs sm:text-sm font-black px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-full hover:bg-black shadow-sm transition-all"
-            >
-              Sign Up
-            </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/login" className="btn btn-ghost btn-sm">Log in</Link>
+            <a href="#roles" className="btn btn-primary btn-sm">Try the demo <ArrowRight size={14} /></a>
           </div>
         </div>
       </header>
 
-      {/* ── HERO SECTION ─────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden pt-12 pb-16 md:pt-20 md:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-        <div className="text-center max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 bg-white border border-[#E0D9C8] rounded-full px-4 py-1.5 text-xs font-bold text-[#1C1A17] shadow-sm mb-6">
-            <Sparkles size={14} className="text-[#2EB8A0]" />
-            <span>Centralized Multi-Platform Social Media Intelligence</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-[#1C1A17] leading-[1.1] tracking-tight">
-            All your socials. <br />
-            One happy little{' '}
-            <span className="bg-[#E9FF52] rounded-2xl px-3 py-0.5 inline-block border border-[#1C1A17]/10 shadow-sm">
-              place.
+      {/* ── HERO ────────────────────────────────────────── */}
+      <section className="relative bg-grid">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-24 grid lg:grid-cols-[1.15fr_1fr] gap-12 items-center">
+          <div className="relative animate-fade-up">
+            <span className="sticker bg-yellow mb-6 -rotate-2">
+              <span className="w-2 h-2 rounded-full bg-ink animate-pulse" /> DBMS Mini Project · 2026
             </span>
-          </h1>
-
-          <p className="mt-6 text-base sm:text-lg text-[#6B6560] leading-relaxed max-w-2xl mx-auto font-medium">
-            Stop checking 4 different analytics apps. Bring your YouTube, Instagram, and TikTok data into a single high-performance PostgreSQL database with automated growth tracking and AI intelligence.
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link
-              href="/signup"
-              className="w-full sm:w-auto bg-[#1C1A17] text-[#EDE7D6] font-black text-sm px-8 py-4 rounded-full shadow-md hover:bg-black hover:shadow-lg transition-all flex items-center justify-center gap-2"
-            >
-              <span>Get Started Free</span>
-              <ArrowRight size={16} />
-            </Link>
-            <Link
-              href="/dashboard"
-              className="w-full sm:w-auto bg-white border-2 border-[#1C1A17] text-[#1C1A17] font-black text-sm px-8 py-3.5 rounded-full hover:bg-[#FAF8F5] transition-all text-center"
-            >
-              Live Demo Dashboard
-            </Link>
-          </div>
-
-          <div className="mt-6 flex items-center justify-center gap-6 text-xs text-[#6B6560] font-semibold">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 size={14} className="text-[#2EB8A0]" /> No credit card needed
-            </span>
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck size={14} className="text-[#2EB8A0]" /> 3NF &amp; BCNF Normalized
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Users size={14} className="text-[#2EB8A0]" /> 5 Role RBAC
-            </span>
-          </div>
-        </div>
-
-        {/* ── LIVE INTERACTIVE DASHBOARD PREVIEW CARD ───────────────── */}
-        <div className="mt-14 max-w-4xl mx-auto bg-white rounded-3xl border border-[#E0D9C8] shadow-2xl p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-[#F0EDE8] gap-4">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#6B6560]">
-                Live Platform Snapshot
-              </span>
-              <div className="flex items-baseline gap-3 mt-1">
-                <p className="text-4xl sm:text-5xl font-black text-[#1C1A17] tracking-tight">
-                  248,600
-                </p>
-                <span className="bg-[#ABFF57] text-[#1C1A17] text-xs font-black px-2.5 py-1 rounded-full">
-                  ↑ 18.4% this month
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="bg-[#FFE0E8] text-[#FF6B8A] text-xs font-bold px-3 py-1.5 rounded-full">
-                📸 Instagram (162.4K)
-              </span>
-              <span className="bg-[#FDECEA] text-[#E85546] text-xs font-bold px-3 py-1.5 rounded-full">
-                ▶️ YouTube (74.9K)
-              </span>
-              <span className="bg-[#1C1A17] text-white text-xs font-bold px-3 py-1.5 rounded-full">
-                ♪ TikTok (11.3K)
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 text-center">
-            <div className="bg-[#FAF8F5] rounded-2xl p-4 border border-[#E8E4DC]">
-              <p className="text-xs text-[#6B6560] font-semibold uppercase">Total Views</p>
-              <p className="text-2xl font-black text-[#1C1A17] mt-1">1,240,000</p>
-              <p className="text-[11px] text-[#2EB8A0] font-bold mt-1">↑ +34.1K weekly</p>
-            </div>
-            <div className="bg-[#FAF8F5] rounded-2xl p-4 border border-[#E8E4DC]">
-              <p className="text-xs text-[#6B6560] font-semibold uppercase">Average Likes</p>
-              <p className="text-2xl font-black text-[#1C1A17] mt-1">48,200</p>
-              <p className="text-[11px] text-[#2EB8A0] font-bold mt-1">↑ 4.8% engagement</p>
-            </div>
-            <div className="bg-[#FAF8F5] rounded-2xl p-4 border border-[#E8E4DC]">
-              <p className="text-xs text-[#6B6560] font-semibold uppercase">Active Brand Deals</p>
-              <p className="text-2xl font-black text-[#1C1A17] mt-1">2.6M Reach</p>
-              <p className="text-[11px] text-[#FF6B8A] font-bold mt-1">Spotify &amp; Nike</p>
-            </div>
-          </div>
-
-          {/* AI Insight Highlight Banner */}
-          <div className="mt-6 bg-[#E9FF52] rounded-2xl p-4 border border-[#1C1A17]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
-            <div className="flex items-center gap-3">
-              <span className="text-2xl">💡</span>
-              <div>
-                <p className="text-xs font-black text-[#1C1A17]">AI Content Recommendation</p>
-                <p className="text-xs text-[#1C1A17]/80 mt-0.5">
-                  Reels posted Thursdays at 18:00 GMT drive 34% higher share velocity. Pitching to Spotify Radar recommended.
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/insights"
-              className="text-xs font-black text-[#1C1A17] underline hover:opacity-75 whitespace-nowrap"
-            >
-              View all insights →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── FEATURES SECTION ─────────────────────────────────────────── */}
-      <section id="features" className="py-16 bg-[#EDE7D6] border-y border-[#E0D9C8]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-3xl font-black text-[#1C1A17] tracking-tight">
-              Built for Creators, Managers &amp; Brands
-            </h2>
-            <p className="text-sm text-[#6B6560] mt-2 font-medium">
-              A comprehensive relational DBMS architecture engineered according to academic specifications.
+            <h1 className="h-display text-[3.2rem] leading-[0.95] sm:text-7xl lg:text-[5.6rem]">
+              Every platform.
+              <br />
+              One <span className="highlight">database.</span>
+            </h1>
+            <p className="mt-6 text-lg sm:text-xl font-medium text-ink-muted max-w-xl leading-relaxed">
+              Instagram, YouTube and TikTok analytics for creators, managers, talent scouts and brands —
+              built on a <b className="text-ink">BCNF-normalized PostgreSQL</b> schema with views, triggers and window functions doing the real work.
             </p>
+            <div className="mt-8 flex flex-col sm:flex-row gap-3">
+              <a href="#roles" className="btn btn-primary text-base px-6 py-3.5">Pick a role &amp; explore <ArrowRight size={18} /></a>
+              <Link href="/under-the-hood" className="btn btn-yellow text-base px-6 py-3.5"><DatabaseZap size={18} /> See the SQL</Link>
+            </div>
+            <div className="mt-8 flex flex-wrap gap-2">
+              <span className="chip bg-paper"><Table2 size={12} /> {schema?.tables ?? '—'} tables</span>
+              <span className="chip bg-paper"><Eye size={12} /> {schema?.views ?? '—'} views</span>
+              <span className="chip bg-paper"><Zap size={12} /> {schema?.triggers ?? '—'} triggers</span>
+              <span className="chip bg-paper"><Layers size={12} /> {schema?.functions ?? '—'} functions</span>
+              <span className="chip bg-lime"><ShieldCheck size={12} /> BCNF</span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-white rounded-3xl p-6 border border-[#E0D9C8] shadow-sm">
-              <div className="w-12 h-12 rounded-2xl bg-[#FFE0E8] flex items-center justify-center text-xl mb-4">
-                <Layers className="text-[#FF6B8A]" size={24} />
-              </div>
-              <h3 className="font-black text-lg text-[#1C1A17]">Multi-Channel Feed</h3>
-              <p className="text-xs text-[#6B6560] leading-relaxed mt-2">
-                Unify YouTube videos, Instagram reels, and TikTok posts with normalized engagement metrics in one relational schema.
+          <div className="relative">
+            <span className="hidden sm:inline-flex sticker bg-lime absolute -top-5 -left-6 z-10 animate-float [--r:-8deg]">real data</span>
+            <span className="hidden sm:inline-flex sticker bg-pink text-white absolute -bottom-5 -right-3 z-10 animate-float [--r:6deg] [animation-delay:1.5s]">no fake numbers</span>
+            <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-2xl bg-yellow border-2 border-ink" aria-hidden />
+            <div className="relative"><LiveTicker stats={data} error={error} /></div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── MARQUEE ─────────────────────────────────────── */}
+      <CreatorMarquee creators={data?.creators || []} />
+
+      {/* ── ROLES ───────────────────────────────────────── */}
+      <section id="roles" className="max-w-7xl mx-auto px-4 sm:px-6 py-20 scroll-mt-20">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div>
+            <p className="eyebrow mb-2">One click · no signup</p>
+            <h2 className="h-display text-4xl sm:text-5xl leading-tight">
+              Pick a role, see a <span className="highlight">different app.</span>
+            </h2>
+          </div>
+          <p className="text-sm font-semibold text-ink-muted max-w-sm">
+            Five roles share one schema. Each login runs a JOIN across <code className="font-mono text-ink">users ⋈ roles ⋈ creators / managers / a_r_professionals</code> to decide what you can see.
+          </p>
+        </div>
+        <RoleCards />
+        <p className="mt-12 text-center text-sm font-semibold text-ink-muted">
+          Want more accounts? <Link href="/login" className="underline decoration-2 text-ink">All demo logins</Link> · password <code className="font-mono bg-yellow px-1.5 rounded border border-ink">password123</code>
+        </p>
+      </section>
+
+      {/* ── BREAKOUT ────────────────────────────────────── */}
+      {breakout && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-20">
+          <div className="card bg-ink text-white p-6 sm:p-10 grid md:grid-cols-[auto_1fr_auto] gap-6 md:gap-10 items-center relative overflow-hidden">
+            <div className="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-pink/30 blur-3xl" aria-hidden />
+            <div className="relative">
+              <Avatar name={breakout.creator_name} id={breakout.creator_id} size={96} />
+              <span className="sticker bg-pink text-white absolute -bottom-3 -right-6 -rotate-6"><Flame size={12} />Breakout</span>
+            </div>
+            <div className="relative">
+              <p className="eyebrow text-white/60">Detected by fn_creator_growth_pct()</p>
+              <h3 className="font-display font-extrabold text-3xl sm:text-4xl mt-1">
+                {breakout.creator_name} is the fastest-growing creator on Post.
+              </h3>
+              <p className="text-white/70 font-medium mt-2">
+                {breakout.category} · {breakout.is_managed ? 'signed to a manager' : <b className="text-yellow">still unsigned</b>} · {formatPct(breakout.engagement_rate, false)} engagement rate.
+                {' '}From {formatNum(breakout.first_snapshot)} to {formatNum(breakout.followers)} followers.
               </p>
             </div>
-
-            <div className="bg-white rounded-3xl p-6 border border-[#E0D9C8] shadow-sm">
-              <div className="w-12 h-12 rounded-2xl bg-[#E8FFD4] flex items-center justify-center text-xl mb-4">
-                <TrendingUp className="text-[#4B7B1E]" size={24} />
+            <div className="relative grid grid-cols-2 md:grid-cols-1 gap-3">
+              <div className="rounded-xl border-2 border-white/20 px-4 py-3">
+                <p className="font-display font-extrabold text-4xl text-lime"><CountUp value={breakout.growth_90d_pct} format={n => `+${Math.round(n)}%`} /></p>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-white/60">90-day growth</p>
               </div>
-              <h3 className="font-black text-lg text-[#1C1A17]">Growth Trajectories</h3>
-              <p className="text-xs text-[#6B6560] leading-relaxed mt-2">
-                Keep historical follower snapshots over time with SQL window functions calculating exact delta velocity.
-              </p>
+              <div className="rounded-xl border-2 border-white/20 px-4 py-3">
+                <p className="font-display font-extrabold text-4xl text-yellow"><CountUp value={breakout.growth_30d_pct} format={n => `+${Math.round(n)}%`} /></p>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-white/60">last 30 days</p>
+              </div>
             </div>
+          </div>
+        </section>
+      )}
 
-            <div className="bg-white rounded-3xl p-6 border border-[#E0D9C8] shadow-sm">
-              <div className="w-12 h-12 rounded-2xl bg-[#E0F7F3] flex items-center justify-center text-xl mb-4">
-                <Search className="text-[#2EB8A0]" size={24} />
-              </div>
-              <h3 className="font-black text-lg text-[#1C1A17]">Head-to-Head Compare</h3>
-              <p className="text-xs text-[#6B6560] leading-relaxed mt-2">
-                Scout creators across genres and compare engagement, reach, and active channels in a side-by-side matrix.
-              </p>
+      {/* ── SQL ─────────────────────────────────────────── */}
+      <section id="sql" className="bg-yellow border-y-2 border-ink scroll-mt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-20 grid lg:grid-cols-2 gap-12 items-center">
+          <div>
+            <p className="eyebrow text-ink mb-2">Built on real SQL</p>
+            <h2 className="h-display text-4xl sm:text-5xl leading-tight">The database is the product.</h2>
+            <p className="mt-4 font-medium text-lg leading-relaxed">
+              13 ER entities and 3 many-to-many bridges become 16 tables in BCNF. Analytics run inside PostgreSQL as views,
+              stored functions and triggers — the app just asks questions.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-8 stagger">
+              {[
+                ['Tables', schema?.tables, Table2],
+                ['Views', schema?.views, Eye],
+                ['Triggers', schema?.triggers, Zap],
+                ['Functions', schema?.functions, Layers],
+              ].map(([label, v, Icon]: any) => (
+                <div key={label} className="card p-4">
+                  <Icon size={18} />
+                  <p className="font-display font-extrabold text-4xl mt-2 leading-none">{v ?? '—'}</p>
+                  <p className="text-[11px] font-extrabold uppercase tracking-wide text-ink-muted mt-1">{label}</p>
+                </div>
+              ))}
             </div>
-
-            <div className="bg-white rounded-3xl p-6 border border-[#E0D9C8] shadow-sm">
-              <div className="w-12 h-12 rounded-2xl bg-[#FFF9C4] flex items-center justify-center text-xl mb-4">
-                <Sparkles className="text-[#B5991A]" size={24} />
+            <div className="flex flex-wrap gap-3 mt-8">
+              <Link href="/under-the-hood" className="btn btn-primary">Open the live DB console <ArrowUpRight size={16} /></Link>
+              <SqlPeek queries={queries} label="SQL for this page" />
+            </div>
+          </div>
+          <div className="relative">
+            <span className="sticker bg-pink text-white absolute -top-4 right-6 z-10 rotate-3">view_latest_metrics</span>
+            <div className="border-2 border-ink rounded-2xl shadow-brutal-lg overflow-hidden">
+              <div className="bg-ink flex items-center gap-1.5 px-4 py-2.5 border-b border-white/10">
+                <span className="w-3 h-3 rounded-full bg-pink" /><span className="w-3 h-3 rounded-full bg-yellow" /><span className="w-3 h-3 rounded-full bg-lime" />
+                <span className="ml-3 text-[11px] font-mono text-white/50">schema.sql</span>
               </div>
-              <h3 className="font-black text-lg text-[#1C1A17]">AI Insights Engine</h3>
-              <p className="text-xs text-[#6B6560] leading-relaxed mt-2">
-                Transform complex database aggregations into clear recommendations on posting times, hashtags, and sponsorships.
-              </p>
+              <SqlCode sql={VIEW_SNIPPET} className="rounded-none text-[13px] p-5" />
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── FOOTER ───────────────────────────────────────────────────── */}
-      <footer className="mt-auto bg-[#1C1A17] text-white py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-white/60">
+      {/* ── FEATURES ────────────────────────────────────── */}
+      <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 py-20 scroll-mt-20">
+        <p className="eyebrow mb-2">What it does</p>
+        <h2 className="h-display text-4xl sm:text-5xl mb-10">Six features, <span className="highlight">one schema.</span></h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 stagger">
+          {FEATURES.map(f => (
+            <div key={f.title} className="card card-hover p-6">
+              <span className="w-12 h-12 rounded-xl border-2 border-ink flex items-center justify-center shadow-brutal-sm" style={{ background: f.bg }}>
+                <f.icon size={22} strokeWidth={2.5} />
+              </span>
+              <h3 className="font-display font-extrabold text-xl mt-4">{f.title}</h3>
+              <p className="text-sm font-medium text-ink-muted mt-2 leading-relaxed">{f.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── CTA ─────────────────────────────────────────── */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-20">
+        <div className="card bg-pink p-8 sm:p-12 text-center relative overflow-hidden">
+          <div className="absolute inset-0 bg-dots opacity-10" aria-hidden />
+          <h2 className="relative h-display text-4xl sm:text-6xl text-white [text-shadow:3px_3px_0_#1C1A17]">Go on. Poke the database.</h2>
+          <p className="relative text-white font-semibold mt-3 text-lg">Every click is a real query against PostgreSQL.</p>
+          <div className="relative mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+            <a href="#roles" className="btn btn-yellow text-base px-6 py-3.5">Try a demo role <ArrowRight size={18} /></a>
+            <Link href="/signup" className="btn btn-ghost text-base px-6 py-3.5">Create an account</Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FOOTER ──────────────────────────────────────── */}
+      <footer className="bg-ink text-white border-t-2 border-ink">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-[1fr_auto] gap-8 items-end">
           <div>
-            <p className="text-white font-bold text-sm">Social Media Intelligence &amp; Growth Analytics Platform</p>
-            <p className="mt-1">DBMS Mini Project 2026 • Normalized in BCNF / 3NF</p>
+            <span className="font-display font-extrabold text-2xl bg-pink text-white px-4 py-1 rounded-full border-2 border-white/20">Post.</span>
+            <p className="mt-4 font-display font-bold text-lg">Social Media Intelligence &amp; Growth Analytics Platform</p>
+            <p className="text-white/60 text-sm font-medium mt-1">DBMS Mini Project 2026 · PostgreSQL · Next.js · Supabase</p>
           </div>
-          <div className="text-center md:text-right">
-            <p className="text-white/80 font-medium">Team Members:</p>
-            <p className="mt-0.5">Naik Harsh (24B-CO-038) • Johniton Mascarenhas (24B-CO-027) • Shreya Upadhayay (24B-CO-060)</p>
+          <div>
+            <p className="eyebrow text-white/50 mb-3">Built by</p>
+            <ul className="space-y-2">
+              {[
+                ['Johniton Mascarenhas', '24B-CO-027'],
+                ['Naik Harsh', '24B-CO-038'],
+                ['Shreya Upadhayay', '24B-CO-060'],
+              ].map(([n, roll]) => (
+                <li key={roll} className="flex items-center gap-3">
+                  <Avatar name={n} size={30} />
+                  <span className="font-bold text-sm">{n}</span>
+                  <span className="font-mono text-xs text-yellow">{roll}</span>
+                </li>
+              ))}
+            </ul>
           </div>
+        </div>
+        <div className="border-t border-white/10 py-4 text-center text-xs text-white/40 font-semibold flex items-center justify-center gap-2">
+          <Github size={12} /> 16 tables · {data?.totals ? `${formatNum(data.totals.metric_snapshots + data.totals.growth_snapshots)} time-series rows` : 'live data'} · made for the project expo
         </div>
       </footer>
     </div>

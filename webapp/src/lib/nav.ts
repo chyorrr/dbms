@@ -1,0 +1,59 @@
+import {
+  LayoutDashboard, FileText, TrendingUp, Sparkles, BarChart3, UserRound, UploadCloud,
+  Users, Search, GitCompareArrows, Megaphone, DatabaseZap, ShieldCheck,
+} from 'lucide-react'
+
+export interface NavItem { href: string; label: string; icon: any }
+
+const HOOD: NavItem = { href: '/under-the-hood', label: 'Under the Hood', icon: DatabaseZap }
+
+export const NAV: Record<string, NavItem[]> = {
+  'Creator': [
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/content', label: 'Content', icon: FileText },
+    { href: '/growth', label: 'Growth', icon: TrendingUp },
+    { href: '/insights', label: 'AI Insights', icon: Sparkles },
+    { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
+    { href: '/reports', label: 'Reports', icon: BarChart3 },
+    { href: '/import', label: 'Sync Data', icon: UploadCloud },
+    { href: '/profile', label: 'Profile', icon: UserRound },
+    HOOD,
+  ],
+  'Manager': [
+    { href: '/crew', label: 'My Crew', icon: Users },
+    { href: '/discover', label: 'Talent Discovery', icon: Search },
+    { href: '/compare', label: 'Compare', icon: GitCompareArrows },
+    { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
+    { href: '/reports', label: 'Reports', icon: BarChart3 },
+    HOOD,
+  ],
+  'A&R / Talent Scout': [
+    { href: '/discover', label: 'Talent Discovery', icon: Search },
+    { href: '/compare', label: 'Compare', icon: GitCompareArrows },
+    { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
+    { href: '/reports', label: 'Reports', icon: BarChart3 },
+    HOOD,
+  ],
+  'Brand / Marketing Professional': [
+    { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
+    { href: '/discover', label: 'Find Creators', icon: Search },
+    { href: '/compare', label: 'Compare', icon: GitCompareArrows },
+    { href: '/reports', label: 'Reports', icon: BarChart3 },
+    HOOD,
+  ],
+  'Administrator': [
+    HOOD,
+    { href: '/users', label: 'Users & Roles', icon: ShieldCheck },
+    { href: '/discover', label: 'Creators', icon: Search },
+    { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
+    { href: '/reports', label: 'Reports', icon: BarChart3 },
+  ],
+}
+
+export function navFor(role: string) {
+  return NAV[role] || NAV['Creator']
+}
+
+export function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(href + '/')
+}

@@ -1,26 +1,28 @@
-const PLATFORM_CONFIG: Record<string, { emoji: string; bg: string; text: string }> = {
-  Instagram: { emoji: '📸', bg: '#FFE0E8', text: '#FF6B8A' },
-  YouTube: { emoji: '▶️', bg: '#FDECEA', text: '#E85546' },
-  TikTok: { emoji: '♪', bg: '#1C1A17', text: '#ffffff' },
+import { Instagram, Youtube, Music2, Globe } from 'lucide-react'
+
+export const PLATFORM: Record<string, { color: string; bg: string; text: string; icon: any }> = {
+  Instagram: { color: '#FF6B8A', bg: '#FFE0E8', text: '#C2264B', icon: Instagram },
+  YouTube: { color: '#E85546', bg: '#FDE3DF', text: '#B3261A', icon: Youtube },
+  TikTok: { color: '#1C1A17', bg: '#1C1A17', text: '#E9FF52', icon: Music2 },
 }
 
-interface PlatformBadgeProps {
-  platform: string
-  size?: 'sm' | 'md'
-}
-
-export default function PlatformBadge({ platform, size = 'sm' }: PlatformBadgeProps) {
-  const config = PLATFORM_CONFIG[platform] || { emoji: '🌐', bg: '#EDE7D6', text: '#1C1A17' }
+export default function PlatformBadge({ platform, size = 'sm', iconOnly = false }: { platform: string; size?: 'sm' | 'md'; iconOnly?: boolean }) {
+  const cfg = PLATFORM[platform] || { color: '#6B6560', bg: '#EDE7D6', text: '#1C1A17', icon: Globe }
+  const Icon = cfg.icon
+  if (iconOnly) {
+    return (
+      <span className="inline-flex w-7 h-7 rounded-lg border-2 border-ink items-center justify-center shrink-0" style={{ background: cfg.bg, color: cfg.text }} title={platform}>
+        <Icon size={14} strokeWidth={2.5} />
+      </span>
+    )
+  }
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full font-medium ${
-        size === 'sm' ? 'text-xs px-2 py-0.5' : 'text-sm px-3 py-1'
-      }`}
-      style={{ background: config.bg, color: config.text }}
+      className={`inline-flex items-center gap-1 rounded-full border-2 border-ink font-bold whitespace-nowrap ${size === 'sm' ? 'text-[11px] px-2 py-0.5' : 'text-xs px-3 py-1'}`}
+      style={{ background: cfg.bg, color: cfg.text }}
     >
-      <span style={{ fontSize: size === 'sm' ? 10 : 12 }}>{config.emoji}</span>
+      <Icon size={size === 'sm' ? 11 : 13} strokeWidth={2.5} />
       {platform}
     </span>
   )
 }
-

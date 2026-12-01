@@ -1,61 +1,88 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { query } from '@/lib/db'
+import { run, transaction, dbErrorMessage, type QueryLog } from '@/lib/db'
+import { requireSession } from '@/lib/session'
 
-export async function GET(request: NextRequest) {
+export const dynamic = 'force-dynamic'
+const PLATFORMS = ['Instagram', 'YouTube', 'TikTok']
+
+export async function GET() {
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
+  if (!session.creatorId) return NextResponse.json({ error: 'Only creators have social accounts' }, { status: 403 })
+  const log: QueryLog = []
   try {
-    const rows = await query(
-      `SELECT sa.*, c.category
-       FROM social_accounts sa
-       JOIN creators c ON sa.creator_id = c.creator_id
-       ORDER BY sa.followers DESC`
-    ).catch(() => [])
-
-    if (rows.length > 0) return NextResponse.json(rows)
-
-    // Fallback: show the most prominent accounts from seed.sql
-    return NextResponse.json([
-      { account_id: 9,  creator_id: 4, platform: 'TikTok',   username: 'devonclips',     followers: 340000, category: 'Esports & Gaming Strategy' },
-      { account_id: 5,  creator_id: 2, platform: 'TikTok',   username: 'johniton.wav',   followers: 185000, category: 'Music Production & Beats' },
-      { account_id: 10, creator_id: 5, platform: 'Instagram', username: 'aria_athletics', followers: 115000, category: 'Fitness & Calisthenics' },
-      { account_id: 3,  creator_id: 2, platform: 'YouTube',   username: 'johniton_beats', followers: 120000, category: 'Music Production & Beats' },
-      { account_id: 4,  creator_id: 2, platform: 'Instagram', username: 'johniton_music', followers: 95000,  category: 'Music Production & Beats' },
-      { account_id: 1,  creator_id: 1, platform: 'YouTube',   username: 'harsh_ai_dev',   followers: 85000,  category: 'Tech & AI Engineering' },
-      { account_id: 11, creator_id: 5, platform: 'YouTube',   username: 'aria_fits',      followers: 78000,  category: 'Fitness & Calisthenics' },
-      { account_id: 6,  creator_id: 3, platform: 'Instagram', username: 'shreya.designs', followers: 68000,  category: 'UI/UX & Product Design' },
-      { account_id: 2,  creator_id: 1, platform: 'Instagram', username: 'harsh.builds',   followers: 42000,  category: 'Tech & AI Engineering' },
-      { account_id: 7,  creator_id: 3, platform: 'YouTube',   username: 'shreya_uiux',    followers: 34000,  category: 'UI/UX & Product Design' },
-      { account_id: 8,  creator_id: 4, platform: 'YouTube',   username: 'devon_fragz',    followers: 210000, category: 'Esports & Gaming Strategy' },
-    ])
-  } catch {
-    return NextResponse.json([])
+    const accounts = await run(log, 'My social accounts', `
+      SELECT account_id, platform, username, followers, created_at
+        FROM social_accounts WHERE creator_id = $1 ORDER BY followers DESC`, [session.creatorId])
+    return NextResponse.json({ accounts, _queries: log })
+  } catch (err) {
+    return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
 }
 
 export async function POST(request: NextRequest) {
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
+  if (!session.creatorId) return NextResponse.json({ error: 'Only creators can link accounts' }, { status: 403 })
+
+  const { platform, username, followers } = await request.json().catch(() => ({}))
+  const handle = String(username || '').trim().replace(/^@+/, '')
+  const count = Math.max(0, Math.floor(Number(followers) || 0))
+  if (!PLATFORMS.includes(platform)) return NextResponse.json({ error: 'Pick Instagram, YouTube or TikTok' }, { status: 400 })
+  if (!/^[\w.]{2,100}$/.test(handle)) return NextResponse.json({ error: 'Usernames use letters, numbers, dots and underscores' }, { status: 400 })
+
+  const log: QueryLog = []
   try {
-    const { platform, username } = await request.json()
-    if (!platform || !username) {
-      return NextResponse.json({ error: 'Platform and username are required' }, { status: 400 })
-    }
-
-    const cleanUsername = username.replace(/^@/, '').trim()
-
-    const inserted = await query(
-      `INSERT INTO social_accounts (creator_id, platform, username, followers)
-       VALUES (1, $1, $2, 0)
-       RETURNING *`,
-      [platform, cleanUsername]
-    ).catch(() => [{
-      account_id: Date.now(),
-      creator_id: 1,
-      platform,
-      username: cleanUsername,
-      followers: 0,
-    }])
-
-    return NextResponse.json({ success: true, account: inserted[0] })
-  } catch {
-    return NextResponse.json({ error: 'Failed to add account' }, { status: 500 })
+    const result = await transaction(async client => {
+      const insertSql = `INSERT INTO social_accounts (creator_id, platform, username, followers)
+VALUES ($1, $2, $3, $4)
+RETURNING account_id, platform, username, followers, created_at`
+      let t = performance.now()
+      const ins = await client.query(insertSql, [session.creatorId, platform, handle, count])
+      log.push({ label: 'Insert account (fires trg_log_follower_snapshot)', sql: insertSql, ms: Math.round(performance.now() - t), rows: ins.rowCount ?? 0 })
+      const histSql = `SELECT account_id, recorded_at, follower_count
+  FROM account_growth_history
+ WHERE account_id = $1`
+      t = performance.now()
+      const hist = await client.query(histSql, [ins.rows[0].account_id])
+      log.push({ label: 'First growth snapshot — written by the trigger', sql: histSql, ms: Math.round(performance.now() - t), rows: hist.rowCount ?? 0 })
+      return { account: ins.rows[0], snapshot: hist.rows[0] || null }
+    })
+    return NextResponse.json({ success: true, ...result, _queries: log })
+  } catch (err: any) {
+    if (err?.code === '23505') return NextResponse.json({ error: `@${handle} is already linked on ${platform} (UNIQUE platform + username)` }, { status: 409 })
+    if (err?.code === '23514') return NextResponse.json({ error: 'That breaks a CHECK constraint' }, { status: 400 })
+    return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
 }
 
+export async function DELETE(request: NextRequest) {
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
+  const id = Number(new URL(request.url).searchParams.get('id'))
+  if (!Number.isInteger(id)) return NextResponse.json({ error: 'Bad account id' }, { status: 400 })
+  const log: QueryLog = []
+
+  try {
+    const result = await transaction(async client => {
+      const countSql = `SELECT (SELECT COUNT(*)::int FROM content WHERE account_id = $1) AS posts,
+       (SELECT COUNT(*)::int FROM engagement_metrics em JOIN content ct ON ct.content_id = em.content_id WHERE ct.account_id = $1) AS metrics,
+       (SELECT COUNT(*)::int FROM account_growth_history WHERE account_id = $1) AS history`
+      let t = performance.now()
+      const { rows: [counts] } = await client.query(countSql, [id])
+      log.push({ label: 'Count rows that will cascade', sql: countSql, ms: Math.round(performance.now() - t), rows: 1 })
+      const delSql = `DELETE FROM social_accounts
+ WHERE account_id = $1 AND creator_id = $2
+RETURNING platform, username`
+      t = performance.now()
+      const del = await client.query(delSql, [id, session.creatorId])
+      log.push({ label: 'Delete account (ON DELETE CASCADE)', sql: delSql, ms: Math.round(performance.now() - t), rows: del.rowCount ?? 0 })
+      if (!del.rowCount) throw Object.assign(new Error('Account not found or not yours'), { status: 403 })
+      return { deleted: del.rows[0], cascaded: counts }
+    })
+    return NextResponse.json({ success: true, ...result, _queries: log })
+  } catch (err: any) {
+    if (err?.status) return NextResponse.json({ error: err.message }, { status: err.status })
+    return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
+  }
+}

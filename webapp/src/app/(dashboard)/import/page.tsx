@@ -1,225 +1,233 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { RefreshCw, Download, Database, Zap, Layers, CheckCircle2, Clock, Plus } from 'lucide-react'
+import PageHeader from '@/components/PageHeader'
+import SqlPeek from '@/components/SqlPeek'
+import SqlCode from '@/components/SqlCode'
 import PlatformBadge from '@/components/PlatformBadge'
+import { ErrorState, EmptyState, SkeletonRows } from '@/components/States'
+import { toast } from '@/components/Toaster'
+import { useApi, send } from '@/lib/useApi'
+import { formatDate, formatFull, formatNum, formatPct, timeAgo } from '@/lib/format'
+import type { QueryLog } from '@/lib/db'
 
-export default function ImportDataPage() {
-  const [history, setHistory] = useState<any[]>([])
-  const [platform, setPlatform] = useState('Instagram')
-  const [numItems, setNumItems] = useState(22)
-  const [step, setStep] = useState<1 | 2 | 3>(1)
-  const [analyzing, setAnalyzing] = useState(false)
-  const [result, setResult] = useState<any>(null)
-
-  useEffect(() => {
-    fetch('/api/import')
-      .then(r => r.json())
-      .then(d => setHistory(d))
-      .catch(() => {})
-  }, [])
-
-  const handleAnalyze = () => {
-    setAnalyzing(true)
-    setTimeout(() => {
-      setResult({
-        found: numItems,
-        newCount: Math.max(1, numItems - 4),
-        duplicates: 4,
-      })
-      setAnalyzing(false)
-      setStep(2)
-    }, 1200)
-  }
-
-  const handleImport = async () => {
-    setStep(3)
-  }
-
-  // ── DESKTOP ─────────────────────────────────────────────────────────────
-  const Desktop = () => (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1A1A1A]">Import Social Media Data</h1>
-          <p className="text-sm text-[#6B6560] mt-0.5">Automated connector layer for Apify &amp; public social platform endpoints</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-6">
-        {/* Step 1 & 2 */}
-        <div className="bg-white rounded-xl border border-[#E8E4DC] p-6">
-          <h2 className="text-sm font-semibold text-[#1A1A1A] mb-4">1. Choose Platform &amp; Scope</h2>
-          <div className="flex flex-col gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#6B6560] uppercase tracking-wider mb-1">Target Platform</label>
-              <select
-                value={platform}
-                onChange={e => setPlatform(e.target.value)}
-                className="w-full rounded-lg border border-[#E8E4DC] px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2EB8A0]"
-              >
-                <option value="Instagram">Instagram (@riya.live)</option>
-                <option value="YouTube">YouTube (Harsh AI Dev)</option>
-                <option value="TikTok">TikTok (Johniton Music)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#6B6560] uppercase tracking-wider mb-1">Items to Fetch</label>
-              <input
-                type="number"
-                value={numItems}
-                onChange={e => setNumItems(Number(e.target.value))}
-                className="w-full rounded-lg border border-[#E8E4DC] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2EB8A0]"
-              />
-            </div>
-
-            <div className="flex flex-col gap-2 p-3 bg-[#F5F2EC] rounded-xl text-xs text-[#1A1A1A]">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" defaultChecked className="accent-[#2EB8A0]" />
-                Fetch posts and reels published in the last 30 days
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" defaultChecked className="accent-[#2EB8A0]" />
-                Calculate snapshot engagement metrics (likes, views, saves)
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" defaultChecked className="accent-[#2EB8A0]" />
-                Deduplicate posts using source_post_id
-              </label>
-            </div>
-
-            <button
-              onClick={handleAnalyze}
-              disabled={analyzing}
-              className="w-full bg-[#2EB8A0] text-white text-sm font-semibold rounded-lg py-2.5 hover:bg-[#259b86] transition-colors disabled:opacity-50"
-            >
-              {analyzing ? 'Inspecting platform records...' : 'Analyze incoming data'}
-            </button>
-          </div>
-
-          {step >= 2 && (
-            <div className="mt-6 pt-5 border-t border-[#E8E4DC] animate-fadeIn">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6B6560] mb-3">2. Validation Result</h3>
-              <div className="grid grid-cols-3 gap-2 text-center mb-4">
-                <div className="p-2.5 bg-[#E0F7F3] rounded-lg">
-                  <p className="font-bold text-sm text-[#2EB8A0]">{result?.found || 22}</p>
-                  <p className="text-[10px] text-[#6B6560]">found</p>
-                </div>
-                <div className="p-2.5 bg-[#E8FFD4] rounded-lg">
-                  <p className="font-bold text-sm text-[#4B7B1E]">{result?.newCount || 18}</p>
-                  <p className="text-[10px] text-[#6B6560]">new items</p>
-                </div>
-                <div className="p-2.5 bg-[#F5F2EC] rounded-lg">
-                  <p className="font-bold text-sm text-[#6B6560]">{result?.duplicates || 4}</p>
-                  <p className="text-[10px] text-[#6B6560]">duplicates</p>
-                </div>
-              </div>
-              <button
-                onClick={handleImport}
-                className="w-full bg-[#1C1A17] text-[#EDE7D6] text-sm font-bold rounded-lg py-2.5 hover:bg-black transition-colors"
-              >
-                {step === 3 ? '✓ Records successfully imported!' : 'Confirm & store into database'}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* History Table */}
-        <div className="bg-white rounded-xl border border-[#E8E4DC] p-6">
-          <h2 className="text-sm font-semibold text-[#1A1A1A] mb-4">Import History</h2>
-          <table className="w-full text-xs">
-            <thead className="border-b border-[#E8E4DC] text-[#6B6560]">
-              <tr>
-                <th className="text-left py-2">Timestamp</th>
-                <th className="text-left py-2">Platform</th>
-                <th className="text-right py-2">Fetched</th>
-                <th className="text-right py-2">New</th>
-                <th className="text-right py-2">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((h: any) => (
-                <tr key={h.id} className="border-b border-[#F5F2EC]">
-                  <td className="py-2.5 text-[#6B6560]">{h.date}</td>
-                  <td className="py-2.5">
-                    <PlatformBadge platform={h.platform} size="sm" />
-                  </td>
-                  <td className="py-2.5 text-right tabular-nums">{h.found}</td>
-                  <td className="py-2.5 text-right tabular-nums font-semibold text-[#2EB8A0]">{h.newCount}</td>
-                  <td className="py-2.5 text-right font-bold text-[#4B7B1E]">✓ {h.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  )
-
-  // ── MOBILE M09 (Fresh numbers, all done!) ────────────────────────────────
-  const Mobile = () => (
-    <div className="pb-24 px-6 pt-10">
-      {step === 3 ? (
-        <div className="text-center mt-8">
-          <div className="w-20 h-20 rounded-full bg-[#ABFF57] text-[#1C1A17] text-4xl flex items-center justify-center mx-auto shadow-md">
-            ✓
-          </div>
-          <h1 className="text-3xl font-black text-[#1C1A17] mt-6 tracking-tight">
-            Fresh numbers,<br />all done!
-          </h1>
-          <p className="text-sm text-[#6B6560] mt-2">New metrics and growth records stored in PostgreSQL.</p>
-
-          <div className="flex justify-center gap-3 mt-6">
-            <span className="bg-[#E9FF52] text-[#1C1A17] text-xs font-bold px-3 py-1.5 rounded-full">
-              4 platforms
-            </span>
-            <span className="bg-[#E9FF52] text-[#1C1A17] text-xs font-bold px-3 py-1.5 rounded-full">
-              22 new posts
-            </span>
-          </div>
-
-          <div className="mt-8">
-            <button
-              onClick={() => setStep(1)}
-              className="w-full bg-[#1C1A17] text-[#EDE7D6] text-sm font-bold py-4 rounded-full"
-            >
-              Run another sync
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div>
-          <h1 className="text-4xl font-black text-[#1C1A17] tracking-tight">Import data</h1>
-          <p className="text-sm text-[#6B6560] mt-1">Sync latest numbers from your channels</p>
-
-          <div className="bg-white rounded-3xl p-5 mt-6 border border-[#E0D9C8]">
-            <p className="text-xs uppercase tracking-wider text-[#6B6560] font-semibold mb-2">Select Channel</p>
-            <select
-              value={platform}
-              onChange={e => setPlatform(e.target.value)}
-              className="w-full rounded-2xl border border-[#E0D9C8] p-3 text-sm bg-white mb-4"
-            >
-              <option value="Instagram">Instagram (@riya.live)</option>
-              <option value="YouTube">YouTube (Harsh AI Dev)</option>
-              <option value="TikTok">TikTok (Johniton Music)</option>
-            </select>
-
-            <button
-              onClick={handleAnalyze}
-              className="w-full bg-[#1C1A17] text-[#EDE7D6] font-bold py-3.5 rounded-full text-sm"
-            >
-              {analyzing ? 'Checking...' : 'Fetch & Sync Data'}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-
-  return (
-    <>
-      <div className="hidden lg:block"><Desktop /></div>
-      <div className="lg:hidden"><Mobile /></div>
-    </>
-  )
+interface SyncResult {
+  account: any
+  before: number
+  after: number
+  gained: number
+  pct: number
+  lastMonthPct: number
+  triggerRow: { account_id: number; recorded_at: string; follower_count: number }
+  snapshots: number
+  _queries: QueryLog
 }
 
+const STEPS = [
+  { icon: Download, title: 'Fetch from platform', bg: '#9ED8FF' },
+  { icon: Database, title: 'UPDATE social_accounts', bg: '#E9FF52' },
+  { icon: Zap, title: 'TRIGGER fired', bg: '#FF6B8A' },
+  { icon: Layers, title: 'INSERT metric snapshots', bg: '#ABFF57' },
+]
+
+const TRIGGER_SQL = `CREATE TRIGGER trg_log_follower_snapshot
+AFTER INSERT OR UPDATE OF followers ON social_accounts
+FOR EACH ROW EXECUTE FUNCTION fn_log_follower_snapshot();
+
+-- fn_log_follower_snapshot():
+INSERT INTO account_growth_history (account_id, recorded_at, follower_count)
+VALUES (NEW.account_id, date_trunc('minute', NOW()), NEW.followers)
+ON CONFLICT (account_id, recorded_at)
+DO UPDATE SET follower_count = EXCLUDED.follower_count;`
+
+export default function SyncPage() {
+  const { data, error, loading, reload, queries } = useApi<any>('/api/import')
+  const [syncing, setSyncing] = useState<number | null>(null)
+  const [result, setResult] = useState<SyncResult | null>(null)
+  const [step, setStep] = useState(-1)
+
+  useEffect(() => {
+    if (!result) return
+    setStep(0)
+    const timers = [1, 2, 3, 4].map(n => setTimeout(() => setStep(n), n * 550))
+    return () => timers.forEach(clearTimeout)
+  }, [result])
+
+  async function sync(account: any) {
+    setSyncing(account.account_id)
+    setResult(null)
+    setStep(-1)
+    try {
+      const res = await send('/api/import', 'POST', { accountId: account.account_id })
+      setResult({ ...res, account })
+      toast(`@${account.username} synced`, {
+        kind: 'sql',
+        detail: `UPDATE social_accounts → +${formatFull(res.gained)} followers · trigger logged history · ${res.snapshots} snapshot${res.snapshots === 1 ? '' : 's'} inserted`,
+      })
+      reload()
+    } catch (e: any) {
+      toast(e.message, { kind: 'error' })
+    } finally {
+      setSyncing(null)
+    }
+  }
+
+  const accounts: any[] = data?.accounts || []
+  const history: any[] = data?.history || []
+  const log = result?._queries || []
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Data pipeline · triggers in action"
+        title="Sync your"
+        highlight="accounts."
+        subtitle="A sync updates your follower count. The database itself — not the app — notices and writes the history row, thanks to a trigger."
+        actions={<SqlPeek queries={result ? [...log, ...queries] : queries} />}
+      />
+
+      {error && <ErrorState message={error} onRetry={reload} />}
+
+      {loading && !data ? (
+        <SkeletonRows rows={2} className="h-36" />
+      ) : accounts.length === 0 && !error ? (
+        <EmptyState
+          title="No accounts linked"
+          message="Link a social account first — then you can sync it."
+          action={<Link href="/accounts/add" className="btn btn-primary btn-sm"><Plus size={14} />Link an account</Link>}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-8 stagger">
+          {accounts.map(a => (
+            <div key={a.account_id} className="card card-hover p-5 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <PlatformBadge platform={a.platform} iconOnly />
+                <div className="min-w-0">
+                  <p className="font-display font-extrabold text-lg truncate">@{a.username}</p>
+                  <p className="text-xs font-semibold text-ink-muted">{a.platform}</p>
+                </div>
+                {a.last_delta_pct != null && (
+                  <span className={`chip ml-auto ${a.last_delta_pct >= 0 ? 'bg-lime' : 'bg-pink text-white'}`}>{formatPct(a.last_delta_pct)} last month</span>
+                )}
+              </div>
+              <div className="flex items-end justify-between">
+                <div>
+                  <p className="eyebrow">Followers</p>
+                  <p className="font-display font-extrabold text-3xl tabular-nums">{formatFull(a.followers)}</p>
+                </div>
+                <div className="text-right text-[11px] font-semibold text-ink-muted leading-5">
+                  <p>{a.snapshots} history rows</p>
+                  <p>{a.recent_posts} posts in last 30d</p>
+                  <p className="flex items-center gap-1 justify-end"><Clock size={11} />{timeAgo(a.last_snapshot)}</p>
+                </div>
+              </div>
+              <button onClick={() => sync(a)} disabled={syncing !== null} className="btn btn-primary w-full">
+                <RefreshCw size={15} className={syncing === a.account_id ? 'animate-spin' : ''} />
+                {syncing === a.account_id ? 'Syncing…' : 'Sync now'}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {result && (
+        <section className="card p-5 sm:p-7 mb-8 bg-paper animate-fade-up">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <p className="eyebrow">Sync of @{result.account.username}</p>
+              <h2 className="h-display text-2xl">One transaction, four steps</h2>
+            </div>
+            <span className="sticker bg-lime rotate-2">+{formatFull(result.gained)} followers</span>
+          </div>
+
+          <ol className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            {STEPS.map((s, i) => {
+              const done = step > i
+              const active = step === i
+              const Icon = s.icon
+              const detail = [
+                <>Was <b>{formatFull(result.before)}</b>, last month grew {formatPct(result.lastMonthPct)} → this sync +{result.pct.toFixed(2)}%</>,
+                <>followers = <b>{formatFull(result.after)}</b> · 1 row updated</>,
+                <>account_growth_history ← ({result.triggerRow?.account_id}, {formatDate(result.triggerRow?.recorded_at, { hour: '2-digit', minute: '2-digit' })}, <b>{formatFull(result.triggerRow?.follower_count)}</b>)</>,
+                <><b>{result.snapshots}</b> new engagement_metrics row{result.snapshots === 1 ? '' : 's'} via INSERT … SELECT</>,
+              ][i]
+              return (
+                <li
+                  key={s.title}
+                  className={`relative rounded-2xl border-2 border-ink p-4 transition-all duration-300 ${
+                    done ? 'shadow-brutal' : active ? 'shadow-brutal-sm scale-[1.02]' : 'opacity-40'
+                  }`}
+                  style={{ background: done || active ? s.bg : '#FFFDF8' }}
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="w-8 h-8 rounded-lg bg-paper border-2 border-ink flex items-center justify-center">
+                      {done ? <CheckCircle2 size={16} /> : <Icon size={16} className={active ? 'animate-pulse' : ''} />}
+                    </span>
+                    <span className="font-mono text-[11px] font-bold">STEP {i + 1}</span>
+                  </div>
+                  <p className="font-display font-extrabold leading-tight">{s.title}</p>
+                  <p className="text-xs font-medium mt-1.5 leading-relaxed">{detail}</p>
+                  {i === 2 && <p className="text-[10px] font-extrabold uppercase tracking-wider mt-2">No app code wrote this row</p>}
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section className="card p-5 sm:p-6 bg-ink text-white">
+          <div className="flex items-center gap-2 mb-3">
+            <span className="sticker bg-pink text-white"><Zap size={12} strokeWidth={3} />Trigger</span>
+            <span className="text-xs font-semibold text-white/60">defined in schema.sql</span>
+          </div>
+          <h2 className="font-display font-extrabold text-2xl">Why history writes itself</h2>
+          <p className="text-sm text-white/70 font-medium mt-2 mb-4 leading-relaxed">
+            <span className="font-mono text-yellow">account_growth_history</span> is a weak entity — it only exists through its owning account.
+            Instead of trusting every piece of app code to remember to log a snapshot, PostgreSQL does it on every follower change.
+          </p>
+          <SqlCode sql={TRIGGER_SQL} className="!bg-black/40 border border-white/10" />
+        </section>
+
+        <section className="card p-5 sm:p-6 overflow-hidden">
+          <p className="eyebrow">view_account_growth · LAG() window</p>
+          <h2 className="h-display text-xl mb-4">Latest history rows</h2>
+          {history.length === 0 ? (
+            <p className="text-sm text-ink-muted">No history yet.</p>
+          ) : (
+            <div className="overflow-x-auto -mx-2">
+              <table className="table-brutal min-w-[420px]">
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>Account</th>
+                    <th className="!text-right">Followers</th>
+                    <th className="!text-right">Δ vs previous</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.map((h, i) => (
+                    <tr key={`${h.account_id}-${h.recorded_at}`} className={i === 0 && result ? 'bg-yellow/40' : ''}>
+                      <td className="font-semibold whitespace-nowrap text-xs">{formatDate(h.recorded_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+                      <td><span className="flex items-center gap-2"><PlatformBadge platform={h.platform} iconOnly /><span className="text-xs font-bold">@{h.username}</span></span></td>
+                      <td className="text-right tabular-nums font-bold">{formatNum(h.follower_count)}</td>
+                      <td className="text-right">
+                        {h.delta == null ? <span className="text-xs text-ink-muted">first</span> : (
+                          <span className={`chip ${h.delta >= 0 ? 'bg-lime' : 'bg-pink text-white'}`}>
+                            {h.delta >= 0 ? '+' : ''}{formatNum(h.delta)} · {formatPct(h.delta_pct)}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}

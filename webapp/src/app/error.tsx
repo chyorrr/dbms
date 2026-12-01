@@ -1,45 +1,25 @@
 'use client'
 
-import { useEffect } from 'react'
 import Link from 'next/link'
+import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
 
-export default function Error({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string }
-  reset: () => void
-}) {
-  useEffect(() => {
-    console.error('App error caught:', error)
-  }, [error])
-
+export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex flex-col justify-center items-center px-4 text-center">
-      <div className="bg-[#E85546] text-white text-xs font-black px-3 py-1 rounded-full mb-3 shadow-sm">
-        Notice
-      </div>
-      <h1 className="text-2xl font-black text-[#1C1A17] tracking-tight mb-2">
-        Something went wrong
-      </h1>
-      <p className="text-xs text-[#6B6560] max-w-sm mb-6">
-        {error?.message || 'An unexpected error occurred while loading this view.'}
-      </p>
-      <div className="flex gap-3">
-        <button
-          onClick={() => reset()}
-          className="bg-[#1C1A17] text-[#EDE7D6] text-xs font-black px-5 py-2.5 rounded-full hover:bg-black transition-all"
-        >
-          Try Again
-        </button>
-        <Link
-          href="/dashboard"
-          className="bg-white border border-[#E0D9C8] text-[#1C1A17] text-xs font-bold px-5 py-2.5 rounded-full hover:bg-[#FAF8F5] transition-all"
-        >
-          Go to Dashboard
-        </Link>
+    <div className="min-h-[70vh] flex items-center justify-center px-4 py-12">
+      <div className="card bg-paper max-w-lg w-full p-6 sm:p-8">
+        <span className="sticker bg-pink text-white -rotate-2"><AlertTriangle size={12} /> ROLLBACK;</span>
+        <h1 className="h-display text-4xl mt-4 leading-tight">Something broke.</h1>
+        <p className="text-sm font-medium text-ink-muted mt-2">
+          The page threw an error. Like a failed transaction, nothing was half-saved — try again.
+        </p>
+        <pre className="mt-5 bg-ink text-pink font-mono text-xs rounded-xl p-4 overflow-x-auto whitespace-pre-wrap">
+          ERROR: {error.message || 'Unknown error'}{error.digest ? `\n-- digest ${error.digest}` : ''}
+        </pre>
+        <div className="flex flex-col sm:flex-row gap-3 mt-6">
+          <button onClick={reset} className="btn btn-primary"><RefreshCw size={16} /> Try again</button>
+          <Link href="/" className="btn btn-ghost"><Home size={16} /> Home</Link>
+        </div>
       </div>
     </div>
   )
 }
-

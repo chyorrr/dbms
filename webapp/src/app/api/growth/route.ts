@@ -1,67 +1,48 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { query } from '@/lib/db'
+import { NextResponse } from 'next/server'
+import { run, dbErrorMessage, type QueryLog } from '@/lib/db'
+import { requireSession } from '@/lib/session'
 
-// Fallback for Harsh (creator 1): YouTube (acct 1) + Instagram (acct 2) growth history from seed.sql
-const FALLBACK_GROWTH = {
-  totalFollowers: 127000,
-  avgReach: 85000,
-  avgEngagement: 42000,
-  chartData: [
-    { date: 'Aug', YouTube: 60000, Instagram: 25000 },
-    { date: 'Sep', YouTube: 68500, Instagram: 31000 },
-    { date: 'Oct', YouTube: 76000, Instagram: 37000 },
-    { date: 'Nov', YouTube: 85000, Instagram: 42000 },
-  ],
-  platforms: ['YouTube', 'Instagram'],
-  breakdown: [
-    { date: '01 Nov 2026', followers: 42000, growth: '+5,000', change: '+13.5%' },
-    { date: '01 Oct 2026', followers: 37000, growth: '+6,000', change: '+19.4%' },
-    { date: '01 Sep 2026', followers: 31000, growth: '+6,000', change: '+24.0%' },
-    { date: '01 Aug 2026', followers: 25000, growth: '—',      change: '—' },
-  ],
-}
+export const dynamic = 'force-dynamic'
 
-export async function GET(request: NextRequest) {
+export async function GET() {
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
+  if (!session.creatorId) return NextResponse.json({ error: 'Growth history is for creators only' }, { status: 403 })
+
+  const id = session.creatorId
+  const log: QueryLog = []
+
   try {
-    const raw = await query(
-      `SELECT 
-         TO_CHAR(agh.recorded_at, 'Mon') as date,
-         sa.platform,
-         sa.username,
-         agh.follower_count
-       FROM account_growth_history agh
-       JOIN social_accounts sa ON agh.account_id = sa.account_id
-       ORDER BY agh.recorded_at ASC`
-    ).catch(() => [])
+    const [history, accounts, totals] = await Promise.all([
+      run(log, 'Month-over-month growth per account (LAG window function)', `
+        SELECT account_id, platform, username, recorded_at,
+               TO_CHAR(recorded_at, 'Mon YY') AS label,
+               follower_count::int,
+               delta::int,
+               delta_pct::float8
+          FROM view_account_growth
+         WHERE creator_id = $1
+         ORDER BY recorded_at, platform`, [id]),
+      run(log, 'Accounts with 30-day growth', `
+        SELECT sa.account_id, sa.platform, sa.username, sa.followers::int,
+               (SELECT COUNT(*) FROM account_growth_history h WHERE h.account_id = sa.account_id)::int AS snapshots,
+               ROUND(100.0 * (sa.followers - prev.follower_count) / NULLIF(prev.follower_count, 0), 1)::float8 AS growth_30d
+          FROM social_accounts sa
+          LEFT JOIN LATERAL (
+                SELECT h.follower_count FROM account_growth_history h
+                 WHERE h.account_id = sa.account_id AND h.recorded_at <= NOW() - INTERVAL '30 days'
+                 ORDER BY h.recorded_at DESC LIMIT 1) prev ON true
+         WHERE sa.creator_id = $1
+         ORDER BY sa.followers DESC`, [id]),
+      run(log, 'Total audience — 30 & 90 day growth (stored function)', `
+        SELECT fn_creator_growth_pct($1, 30)::float8 AS growth_30d,
+               fn_creator_growth_pct($1, 90)::float8 AS growth_90d,
+               fn_creator_growth_pct($1, 180)::float8 AS growth_180d,
+               (SELECT COALESCE(SUM(followers), 0) FROM social_accounts WHERE creator_id = $1)::int AS total_followers`, [id]),
+    ])
 
-    if (!raw || raw.length === 0) {
-      return NextResponse.json(FALLBACK_GROWTH)
-    }
-
-    const byDate: Record<string, Record<string, number>> = {}
-    const platforms = new Set<string>()
-
-    raw.forEach((r: any) => {
-      platforms.add(r.platform)
-      if (!byDate[r.date]) byDate[r.date] = {}
-      byDate[r.date][r.platform] = r.follower_count
-    })
-
-    const chartData = Object.entries(byDate).map(([date, vals]) => ({
-      date,
-      ...vals,
-    }))
-
-    return NextResponse.json({
-      totalFollowers: 162400,
-      avgReach: 74900,
-      avgEngagement: 11200,
-      chartData,
-      platforms: Array.from(platforms),
-      breakdown: FALLBACK_GROWTH.breakdown,
-    })
-  } catch {
-    return NextResponse.json(FALLBACK_GROWTH)
+    return NextResponse.json({ history, accounts, totals: totals[0], _queries: log })
+  } catch (err) {
+    return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
 }
-

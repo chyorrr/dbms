@@ -2,10 +2,10 @@
   "name": "Post. Growth Analytics",
   "short_name": "Growth Analytics",
   "description": "Centralized Social Media Intelligence & Creator Growth Analytics Platform",
-  "start_url": "/dashboard",
+  "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAF8F5",
-  "theme_color": "#FAF8F5",
+  "background_color": "#F5F2EC",
+  "theme_color": "#F5F2EC",
   "orientation": "portrait",
   "icons": [
     {

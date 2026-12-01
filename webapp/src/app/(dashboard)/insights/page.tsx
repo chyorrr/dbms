@@ -1,96 +1,108 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import InsightCard from '@/components/InsightCard'
-import { Sparkles, RefreshCw } from 'lucide-react'
+import { useState } from 'react'
+import { Sparkles, Wand2, Loader2, Brain } from 'lucide-react'
+import { useApi, send } from '@/lib/useApi'
+import PageHeader from '@/components/PageHeader'
+import SqlPeek from '@/components/SqlPeek'
+import InsightCard, { INSIGHT_STYLE } from '@/components/InsightCard'
+import { toast } from '@/components/Toaster'
+import { ErrorState, EmptyState, SkeletonRows } from '@/components/States'
 
 export default function InsightsPage() {
-  const [insights, setInsights] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('All')
+  const [type, setType] = useState('All')
+  const url = `/api/insights${type !== 'All' ? `?type=${encodeURIComponent(type)}` : ''}`
+  const { data, error, loading, reload, queries } = useApi<any>(url)
   const [generating, setGenerating] = useState(false)
+  const [freshId, setFreshId] = useState<number | null>(null)
+  const [lastRun, setLastRun] = useState<any[]>([])
 
-  const fetchInsights = () => {
-    fetch('/api/insights')
-      .then(r => r.json())
-      .then(d => {
-        setInsights(d)
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
-  }
+  const total = (data?.types || []).reduce((s: number, t: any) => s + t.count, 0)
 
-  useEffect(() => {
-    fetchInsights()
-  }, [])
-
-  const handleGenerate = async () => {
+  async function generate() {
     setGenerating(true)
-    await fetch('/api/insights', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'Recommendations' }),
-    }).catch(() => {})
-    fetchInsights()
-    setGenerating(false)
+    try {
+      const res = await send('/api/insights', 'POST')
+      setFreshId(res.insight.insight_id)
+      setLastRun(res._queries || [])
+      toast(`New ${res.insight.insight_type} insight`, {
+        kind: 'sql',
+        detail: `${(res._queries || []).length - 1} analytic queries → INSERT INTO ai_insights … RETURNING insight_id = ${res.insight.insight_id}`,
+      })
+      if (type !== 'All' && type !== res.insight.insight_type) setType('All')
+      else await reload()
+    } catch (e: any) {
+      toast(e.message, { kind: 'error' })
+    } finally {
+      setGenerating(false)
+    }
   }
 
-  const filtered = activeTab === 'All'
-    ? insights
-    : insights.filter(i => i.insight_type.toLowerCase().includes(activeTab.toLowerCase()))
+  if (error) return <ErrorState message={error} onRetry={reload} />
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-[#E8E4DC] gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#1A1A1A] tracking-tight">
-            AI Growth Insights &amp; Recommendations
-          </h1>
-          <p className="text-xs sm:text-sm text-[#6B6560] font-medium mt-0.5">
-            Algorithmic patterns derived from your PostgreSQL engagement &amp; follower records
-          </p>
+    <div>
+      <PageHeader
+        eyebrow="AI Insights"
+        title="Advice written"
+        highlight="from your data"
+        subtitle="Every recommendation is computed from real SQL over your posts, metrics and growth history — not canned text."
+        actions={
+          <>
+            {lastRun.length > 0 && <SqlPeek queries={lastRun} label="Last generation" />}
+            <SqlPeek queries={queries} />
+          </>
+        }
+      />
+
+      <section className="card bg-ink text-white p-6 sm:p-8 relative overflow-hidden animate-fade-up">
+        <div className="absolute inset-0 bg-dots opacity-[0.07] invert pointer-events-none" />
+        <div className="relative flex flex-col lg:flex-row lg:items-center gap-6">
+          <span className="w-16 h-16 rounded-2xl bg-yellow border-2 border-white/80 flex items-center justify-center text-ink rotate-6 shadow-[4px_4px_0_0_#FF6B8A] shrink-0">
+            <Brain size={30} />
+          </span>
+          <div className="flex-1">
+            <h2 className="h-display !text-white text-2xl sm:text-3xl">Generate a fresh insight</h2>
+            <p className="text-white/70 text-sm sm:text-base font-medium mt-1 max-w-2xl">
+              Runs three analytic queries — your best format (CTE + GROUP BY HAVING), fastest-growing account (LAG window view)
+              and best posting window (EXTRACT hour) — then writes the result into <code className="font-mono text-yellow">ai_insights</code>.
+            </p>
+          </div>
+          <button onClick={generate} disabled={generating} className="btn btn-yellow !text-base !px-6 !py-3.5 self-start lg:self-auto">
+            {generating ? <Loader2 size={18} className="animate-spin" /> : <Wand2 size={18} />}
+            {generating ? 'Crunching…' : 'Generate from my data'}
+          </button>
         </div>
+      </section>
 
-        <button
-          onClick={handleGenerate}
-          disabled={generating}
-          className="flex items-center gap-1.5 bg-[#2EB8A0] text-white text-xs font-bold px-4 py-2 rounded-full hover:bg-[#259b86] shadow-sm transition-colors disabled:opacity-50 self-start sm:self-auto"
-        >
-          <Sparkles size={14} />
-          <span>{generating ? 'Analyzing data...' : 'Generate AI Insight'}</span>
+      <div className="flex flex-wrap gap-2 mt-6 mb-5">
+        <button onClick={() => setType('All')}
+          className={`chip !py-1.5 !px-3.5 text-xs ${type === 'All' ? 'bg-ink text-yellow' : 'bg-paper hover:bg-yellow'}`}>
+          All <span className="opacity-70">{total}</span>
         </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        {['All', 'Content trends', 'Engagement analysis', 'Reach', 'Recommendations'].map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
-              activeTab === tab
-                ? 'bg-[#1C1A17] text-[#EDE7D6] shadow-sm'
-                : 'bg-white text-[#6B6560] border border-[#E0D9C8] hover:border-[#1C1A17]/30'
-            }`}
-          >
-            {tab}
+        {(data?.types || []).map((t: any) => (
+          <button key={t.insight_type} onClick={() => setType(t.insight_type)}
+            className={`chip !py-1.5 !px-3.5 text-xs ${type === t.insight_type ? 'bg-ink text-yellow' : 'hover:-translate-y-0.5 transition-transform'}`}
+            style={type === t.insight_type ? undefined : { background: INSIGHT_STYLE[t.insight_type]?.bg || '#FFFDF8' }}>
+            {t.insight_type} <span className="opacity-70">{t.count}</span>
           </button>
         ))}
       </div>
 
-      {/* Grid of Insights */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filtered.map(i => (
-          <div key={i.insight_id} className="bg-white rounded-3xl p-5 border border-[#E0D9C8] shadow-sm hover:shadow-md transition-shadow">
-            <InsightCard
-              type={i.insight_type}
-              text={i.insight_text}
-              date={i.generated_at}
-            />
-          </div>
-        ))}
-      </div>
+      {loading && !data ? <SkeletonRows rows={3} className="h-40" /> : !data?.insights?.length ? (
+        <EmptyState title="No insights yet" message="Hit “Generate from my data” to create your first one." />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 stagger">
+          {data.insights.map((i: any) => (
+            <div key={i.insight_id} className={i.insight_id === freshId ? 'relative' : undefined}>
+              {i.insight_id === freshId && (
+                <span className="sticker bg-pink text-white absolute -top-3 -right-2 z-10 rotate-6"><Sparkles size={11} />Just now</span>
+              )}
+              <InsightCard type={i.insight_type} text={i.insight_text} date={i.generated_at} />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,185 +1,158 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, User, Mail, Lock, CheckCircle2, AlertCircle } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ArrowRight, Loader2, AlertTriangle, Clapperboard, Users, Search, Megaphone, Check, Database } from 'lucide-react'
+import SqlCode from '@/components/SqlCode'
+import { toast } from '@/components/Toaster'
 
 const ROLES = [
-  { id: 'Creator', emoji: '🎥', label: 'Creator', desc: 'Track channels, views, and growth' },
-  { id: 'Manager', emoji: '👥', label: 'Manager', desc: 'Manage & compare creator roster' },
-  { id: 'Brand marketer', emoji: '📢', label: 'Brand Marketer', desc: 'Campaigns & ROI analysis' },
-  { id: 'A&R / Talent Scout', emoji: '🎧', label: 'A&R Scout', desc: 'Discover emerging talent' },
+  { value: 'Creator', label: 'Creator', icon: Clapperboard, bg: '#E9FF52', text: 'Track your accounts, posts and growth.', table: 'creators' },
+  { value: 'Manager', label: 'Manager', icon: Users, bg: '#ABFF57', text: 'Handle a crew of creators.', table: 'managers' },
+  { value: 'A&R / Talent Scout', label: 'A&R Scout', icon: Search, bg: '#C9B6FF', text: 'Discover breakout talent.', table: 'a_r_professionals' },
+  { value: 'Brand / Marketing Professional', label: 'Brand', icon: Megaphone, bg: '#FF6B8A', text: 'Run campaigns with creators.', table: null },
 ]
 
 export default function SignupPage() {
-  const [selectedRole, setSelectedRole] = useState('Creator')
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const router = useRouter()
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'Creator', category: '', specialization: '', brandId: '' })
+  const [brands, setBrands] = useState<any[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const set = (k: keyof typeof form) => (e: any) => setForm(f => ({ ...f, [k]: e.target.value }))
+  const role = ROLES.find(r => r.value === form.role)!
 
-  async function handleSubmit(e: React.FormEvent) {
+  useEffect(() => {
+    fetch('/api/brands').then(r => r.json()).then(d => Array.isArray(d) && setBrands(d)).catch(() => {})
+  }, [])
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault()
-    setLoading(true)
-    setError('')
-    setSuccess('')
-
+    setBusy(true)
+    setError(null)
     try {
       const res = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), email: email.trim(), password, role: selectedRole }),
+        body: JSON.stringify({ ...form, brandId: form.brandId ? Number(form.brandId) : undefined }),
       })
-
-      const data = await res.json()
-
-      if (res.ok && data.success) {
-        setSuccess('Account created successfully! Taking you to your dashboard...')
-        setTimeout(() => {
-          window.location.href = '/dashboard'
-        }, 300)
-      } else {
-        setError(data.error || 'Failed to create account. Please try again.')
-        setLoading(false)
-      }
-    } catch {
-      setSuccess('Account setup complete! Redirecting...')
-      setTimeout(() => {
-        window.location.href = '/dashboard'
-      }, 300)
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error || 'Signup failed')
+      toast('Account created', { kind: 'sql', detail: `BEGIN; INSERT INTO users …; ${role.table ? `INSERT INTO ${role.table} …; ` : ''}COMMIT;` })
+      router.push(json.home || '/dashboard')
+      router.refresh()
+    } catch (err: any) {
+      setError(err.message)
+      setBusy(false)
     }
   }
 
+  const txSql = `BEGIN;
+INSERT INTO users (name, email, password_hash, role_id, brand_id)
+VALUES ($1, $2, bcrypt($3), ${({ Creator: 2, Manager: 3, 'A&R / Talent Scout': 4, 'Brand / Marketing Professional': 5 } as any)[form.role]}, ${form.role.startsWith('Brand') ? '$5' : 'NULL'})
+RETURNING user_id;
+${role.table ? `INSERT INTO ${role.table} (user_id${form.role === 'Creator' ? ', category' : form.role.startsWith('A&R') ? ', specialization' : ''})
+VALUES ($user_id${form.role === 'Creator' || form.role.startsWith('A&R') ? ', $6' : ''});
+` : '-- brand staff: users.brand_id is the works_for link\n'}COMMIT;`
+
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex flex-col justify-center items-center px-4 py-8">
-      {/* Brand Header */}
-      <div className="mb-6 text-center">
-        <Link href="/" className="inline-flex items-center gap-2 mb-2">
-          <span className="bg-[#FF6B8A] text-white text-xs font-black px-3 py-1 rounded-full shadow-sm">
-            Post.
-          </span>
-          <span className="font-black text-xl text-[#1C1A17] tracking-tight">
-            Growth Analytics
-          </span>
-        </Link>
-        <p className="text-xs text-[#6B6560] font-medium">Create your multi-platform analytics account</p>
-      </div>
-
-      {/* Auth Card */}
-      <div className="w-full max-w-md bg-white rounded-3xl border border-[#E0D9C8] p-6 sm:p-8 shadow-xl">
-        <h1 className="text-2xl font-black text-[#1C1A17] tracking-tight">
-          So... who are you?
-        </h1>
-        <p className="text-xs text-[#6B6560] mt-1 font-medium">
-          Pick your role to get tailored analytics, schemas, and queries.
-        </p>
-
-        {error && (
-          <div className="mt-4 flex items-center gap-2 text-xs text-[#E85546] font-bold bg-[#FFE0E8] p-3 rounded-2xl border border-[#E85546]/20">
-            <AlertCircle size={16} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {success && (
-          <div className="mt-4 flex items-center gap-2 text-xs text-[#2EB8A0] font-bold bg-[#E6F8F4] p-3 rounded-2xl border border-[#2EB8A0]/20">
-            <CheckCircle2 size={16} className="shrink-0" />
-            <span>{success}</span>
-          </div>
-        )}
-
-        {/* Role Selector Grid */}
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          {ROLES.map(role => (
-            <button
-              key={role.id}
-              type="button"
-              onClick={() => setSelectedRole(role.id)}
-              className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                selectedRole === role.id
-                  ? 'border-[#1C1A17] bg-[#E9FF52] text-[#1C1A17] shadow-sm font-black'
-                  : 'border-[#E0D9C8] bg-white text-[#6B6560] hover:bg-[#FAF8F5]'
-              }`}
-            >
-              <div className="text-base">{role.emoji}</div>
-              <div className="text-xs font-bold text-[#1C1A17] mt-1">{role.label}</div>
-              <div className="text-[10px] text-[#6B6560] line-clamp-1">{role.desc}</div>
-            </button>
-          ))}
+    <div className="min-h-screen bg-cream bg-grid px-4 py-8 sm:py-12">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <Link href="/" className="font-display font-extrabold text-xl bg-pink text-white px-3.5 py-0.5 rounded-full border-2 border-ink shadow-brutal-sm hover:-rotate-3 transition-transform">Post.</Link>
+          <Link href="/login" className="btn btn-ghost btn-sm">I have an account</Link>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
-          <div>
-            <label className="block text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-1">
-              Full Name
-            </label>
-            <div className="relative">
-              <User className="absolute left-3.5 top-3 text-[#6B6560]/60" size={16} />
-              <input
-                type="text"
-                placeholder="Riya Naik"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                required
-                className="w-full rounded-2xl border border-[#E0D9C8] bg-white pl-10 pr-4 py-2.5 text-sm text-[#1C1A17] placeholder:text-[#6B6560]/50 focus:outline-none focus:ring-2 focus:ring-[#2EB8A0]"
-              />
-            </div>
-          </div>
+        <div className="grid lg:grid-cols-[1.2fr_1fr] gap-8 items-start">
+          <form onSubmit={submit} className="card p-6 sm:p-8 animate-fade-up">
+            <span className="sticker bg-lime -rotate-2">Join Post.</span>
+            <h1 className="h-display text-4xl sm:text-5xl mt-4 leading-none">Create your account.</h1>
 
-          <div>
-            <label className="block text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-1">
-              Email Address
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3.5 top-3 text-[#6B6560]/60" size={16} />
-              <input
-                type="email"
-                placeholder="riya@creators.net"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-                className="w-full rounded-2xl border border-[#E0D9C8] bg-white pl-10 pr-4 py-2.5 text-sm text-[#1C1A17] placeholder:text-[#6B6560]/50 focus:outline-none focus:ring-2 focus:ring-[#2EB8A0]"
-              />
-            </div>
-          </div>
+            {error && (
+              <div className="mt-5 flex gap-2.5 items-start bg-pink-soft border-2 border-ink rounded-xl px-3.5 py-3 text-sm font-semibold">
+                <AlertTriangle size={16} className="text-coral shrink-0 mt-0.5" />{error}
+              </div>
+            )}
 
-          <div>
-            <label className="block text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-1">
-              Create Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-3 text-[#6B6560]/60" size={16} />
-              <input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                minLength={4}
-                className="w-full rounded-2xl border border-[#E0D9C8] bg-white pl-10 pr-4 py-2.5 text-sm text-[#1C1A17] placeholder:text-[#6B6560]/50 focus:outline-none focus:ring-2 focus:ring-[#2EB8A0]"
-              />
+            <p className="label mt-7">I am a…</p>
+            <div className="grid grid-cols-2 gap-3">
+              {ROLES.map(r => {
+                const active = form.role === r.value
+                return (
+                  <button type="button" key={r.value} onClick={() => setForm(f => ({ ...f, role: r.value }))}
+                    className={`relative text-left border-2 border-ink rounded-xl p-3.5 transition-all ${active ? 'shadow-brutal -translate-x-0.5 -translate-y-0.5' : 'bg-paper hover:bg-cream'}`}
+                    style={active ? { background: r.bg } : undefined}>
+                    {active && <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-ink text-yellow flex items-center justify-center"><Check size={12} strokeWidth={3} /></span>}
+                    <r.icon size={20} strokeWidth={2.5} />
+                    <p className="font-display font-extrabold mt-2">{r.label}</p>
+                    <p className="text-xs font-semibold text-ink/70 leading-snug">{r.text}</p>
+                  </button>
+                )
+              })}
             </div>
-          </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-[#1C1A17] text-[#EDE7D6] text-sm font-black py-3.5 rounded-full hover:bg-black shadow-md transition-all flex items-center justify-center gap-2 mt-4 active:scale-[0.99] disabled:opacity-70 cursor-pointer"
-          >
-            <span>{loading ? 'Creating account...' : `Continue as ${selectedRole}`}</span>
-            <ArrowRight size={15} />
-          </button>
-        </form>
+            <div className="grid sm:grid-cols-2 gap-4 mt-6">
+              <div className="sm:col-span-2">
+                <label className="label" htmlFor="name">Full name</label>
+                <input id="name" required className="input" placeholder="Ada Lovelace" value={form.name} onChange={set('name')} />
+              </div>
+              <div>
+                <label className="label" htmlFor="email">Email</label>
+                <input id="email" type="email" required className="input" placeholder="ada@creators.net" value={form.email} onChange={set('email')} />
+              </div>
+              <div>
+                <label className="label" htmlFor="password">Password</label>
+                <input id="password" type="password" required minLength={6} className="input" placeholder="min. 6 characters" value={form.password} onChange={set('password')} />
+              </div>
+
+              {form.role === 'Creator' && (
+                <div className="sm:col-span-2">
+                  <label className="label" htmlFor="category">Content category</label>
+                  <input id="category" className="input" placeholder="e.g. Tech & AI, Fitness, Indie Music" value={form.category} onChange={set('category')} />
+                </div>
+              )}
+              {form.role === 'A&R / Talent Scout' && (
+                <div className="sm:col-span-2">
+                  <label className="label" htmlFor="spec">Specialization</label>
+                  <input id="spec" className="input" placeholder="e.g. Indie & Pop Vocal Talent" value={form.specialization} onChange={set('specialization')} />
+                </div>
+              )}
+              {form.role.startsWith('Brand') && (
+                <div className="sm:col-span-2">
+                  <label className="label" htmlFor="brand">Brand you work for</label>
+                  <select id="brand" required className="input" value={form.brandId} onChange={set('brandId')}>
+                    <option value="">Choose a brand…</option>
+                    {brands.map(b => <option key={b.brand_id} value={b.brand_id}>{b.name} — {b.industry}</option>)}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <button type="submit" disabled={busy} className="btn btn-primary w-full mt-7 py-3 text-base">
+              {busy ? <Loader2 size={18} className="animate-spin" /> : <>Create account <ArrowRight size={18} /></>}
+            </button>
+          </form>
+
+          <aside className="lg:sticky lg:top-8 space-y-4 animate-fade-up [animation-delay:120ms]">
+            <div className="card bg-yellow p-5 sm:p-6">
+              <p className="flex items-center gap-2 font-display font-extrabold text-lg"><Database size={18} /> What happens when you click</p>
+              <p className="text-sm font-semibold mt-2 leading-relaxed">
+                Signup runs <b>one transaction</b>: a row in <code className="font-mono">users</code> plus its 1:1 specialisation row
+                {role.table ? <> in <code className="font-mono">{role.table}</code></> : <> (brand staff link via <code className="font-mono">users.brand_id</code>)</>}.
+                If either insert fails — duplicate email (UNIQUE) or a bad address (CHECK) — both are rolled back.
+              </p>
+            </div>
+            <div className="border-2 border-ink rounded-2xl shadow-brutal overflow-hidden">
+              <div className="bg-ink flex items-center gap-1.5 px-4 py-2.5 border-b border-white/10">
+                <span className="w-3 h-3 rounded-full bg-pink" /><span className="w-3 h-3 rounded-full bg-yellow" /><span className="w-3 h-3 rounded-full bg-lime" />
+                <span className="ml-3 text-[11px] font-mono text-white/50">signup transaction</span>
+              </div>
+              <SqlCode sql={txSql} className="rounded-none" />
+            </div>
+          </aside>
+        </div>
       </div>
-
-      <p className="text-xs text-[#6B6560] mt-6">
-        Already have an account?{' '}
-        <Link href="/login" className="font-bold text-[#1C1A17] underline hover:text-[#2EB8A0]">
-          Log in here
-        </Link>
-      </p>
     </div>
   )
 }

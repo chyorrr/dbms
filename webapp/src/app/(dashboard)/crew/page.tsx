@@ -1,111 +1,174 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useState } from 'react'
+import { Users, Radio, TrendingUp, Heart, Search, UserMinus, ArrowUpRight, Megaphone, Loader2 } from 'lucide-react'
+import PageHeader from '@/components/PageHeader'
+import SqlPeek from '@/components/SqlPeek'
+import StatCard from '@/components/StatCard'
+import Avatar from '@/components/Avatar'
 import PlatformBadge from '@/components/PlatformBadge'
-import { Users, Search, ArrowUpRight } from 'lucide-react'
+import { ErrorState, EmptyState } from '@/components/States'
+import { toast } from '@/components/Toaster'
+import { useApi, send } from '@/lib/useApi'
+import { formatNum, formatPct, formatDate } from '@/lib/format'
 
-function formatNum(n: number) {
-  if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M'
-  if (n >= 1000) return (n / 1000).toFixed(1) + 'K'
-  return String(n)
+interface CrewMember {
+  creator_id: number
+  name: string
+  category: string
+  bio: string
+  followers: number
+  platforms: string | null
+  posts: number
+  avg_views: number
+  engagement_rate: number
+  growth_30d: number
+  growth_90d: number
+  assigned_at: string
+  co_managers: string | null
+  active_campaigns: number
+}
+
+interface CrewResponse {
+  crew: CrewMember[]
+  totals: { crew_size: number; combined_reach: number; avg_growth_30d: number; avg_engagement: number }
 }
 
 export default function CrewPage() {
-  const [creators, setCreators] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const { data, error, loading, reload, queries } = useApi<CrewResponse>('/api/crew')
+  const [releasing, setReleasing] = useState<number | null>(null)
 
-  useEffect(() => {
-    fetch('/api/creators')
-      .then(r => r.json())
-      .then(d => {
-        setCreators(d)
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
-  }, [])
+  async function release(m: CrewMember) {
+    if (!confirm(`Release ${m.name} from your crew?`)) return
+    setReleasing(m.creator_id)
+    try {
+      await send(`/api/crew?creatorId=${m.creator_id}`, 'DELETE')
+      toast(`${m.name} released`, { kind: 'sql', detail: `DELETE FROM manager_creators WHERE creator_id = ${m.creator_id}` })
+      reload()
+    } catch (e: any) {
+      toast(e.message, { kind: 'error' })
+    } finally {
+      setReleasing(null)
+    }
+  }
+
+  const crew = data?.crew || []
+  const t = data?.totals
+  const star = crew[0]
 
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-[#E8E4DC] gap-3">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-black text-[#1A1A1A] tracking-tight">
-              Your Managed Creator Crew
-            </h1>
-            <span className="bg-[#E9FF52] text-[#1C1A17] text-xs font-black px-3 py-0.5 rounded-full border border-[#1C1A17]/10">
-              {creators.length} Creators
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-[#6B6560] font-medium mt-0.5">
-            Manager RBAC access view (FR9: Manager-Creator assignments in PostgreSQL)
-          </p>
-        </div>
+    <div>
+      <PageHeader
+        eyebrow="Manager HQ · manager_creators (M:N)"
+        title="Your"
+        highlight="crew"
+        subtitle="Every creator you handle, ranked by 90-day growth. Shared creators show their co-managers — the many-to-many relationship in action."
+        actions={<>
+          <SqlPeek queries={queries} />
+          <Link href="/discover" className="btn btn-primary btn-sm"><Search size={14} />Scout talent</Link>
+        </>}
+      />
 
-        <Link
-          href="/discover"
-          className="flex items-center gap-1.5 bg-[#2EB8A0] text-white text-xs font-bold px-4 py-2 rounded-full hover:bg-[#259b86] shadow-sm self-start sm:self-auto"
-        >
-          <Search size={14} />
-          <span>Scout Talent</span>
-        </Link>
+      {error && <ErrorState message={error} onRetry={reload} />}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 stagger">
+        <StatCard label="Crew size" value={t?.crew_size} format={n => String(Math.round(n))} icon={Users} accent="#E9FF52" loading={loading && !data} hint="creators handled" />
+        <StatCard label="Combined reach" value={t?.combined_reach} icon={Radio} accent="#FF6B8A" loading={loading && !data} hint="followers across all accounts" />
+        <StatCard label="Avg 30-day growth" value={t?.avg_growth_30d} format={n => formatPct(n)} icon={TrendingUp} accent="#ABFF57" loading={loading && !data} hint="fn_creator_growth_pct()" />
+        <StatCard label="Avg engagement" value={t?.avg_engagement} format={n => `${n.toFixed(1)}%`} icon={Heart} accent="#C9B6FF" loading={loading && !data} hint="per post, latest snapshot" />
       </div>
 
-      {/* Creators Table / Cards */}
-      <div className="bg-white rounded-3xl border border-[#E8E4DC] overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="bg-[#F5F2EC] border-b border-[#E8E4DC] text-[#6B6560]">
-              <tr>
-                <th className="text-left py-3.5 px-4 font-bold uppercase tracking-wider">Creator</th>
-                <th className="text-left py-3.5 px-4 font-bold uppercase tracking-wider">Genre / Niche</th>
-                <th className="text-left py-3.5 px-4 font-bold uppercase tracking-wider">Channels</th>
-                <th className="text-right py-3.5 px-4 font-bold uppercase tracking-wider">Total Followers</th>
-                <th className="text-right py-3.5 px-4 font-bold uppercase tracking-wider">Avg Post Views</th>
-                <th className="text-right py-3.5 px-4 font-bold uppercase tracking-wider">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F5F2EC]">
-              {creators.map((c: any) => (
-                <tr key={c.creator_id} className="hover:bg-[#FAF8F5] transition-colors">
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-2xl bg-[#E9FF52] text-[#1C1A17] font-black text-xs flex items-center justify-center flex-shrink-0 shadow-sm">
-                        {c.name.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <p className="font-bold text-sm text-[#1A1A1A]">{c.name}</p>
-                        <p className="text-[10px] text-[#6B6560]">{c.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <span className="font-semibold text-xs text-[#1A1A1A]">{c.category}</span>
-                  </td>
-                  <td className="py-3 px-4 text-xs font-semibold text-[#6B6560]">
-                    {c.platforms || 'Instagram, YouTube'}
-                  </td>
-                  <td className="py-3 px-4 text-right font-black tabular-nums text-sm text-[#1A1A1A]">
-                    {formatNum(c.total_followers)}
-                  </td>
-                  <td className="py-3 px-4 text-right font-bold tabular-nums text-xs text-[#2EB8A0]">
-                    {formatNum(c.avg_views)}
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <Link
-                      href={`/discover/${c.creator_id}`}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#2EB8A0] hover:underline"
-                    >
-                      <span>Analytics</span>
-                      <ArrowUpRight size={13} />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {star && (
+        <div className="card bg-forest text-white p-5 sm:p-6 mb-8 flex flex-col md:flex-row md:items-center gap-5 relative overflow-hidden animate-fade-up">
+          <div className="absolute inset-0 bg-dots opacity-[0.07]" />
+          <span className="sticker bg-yellow text-ink self-start relative -rotate-2">⭐ Fastest in your crew</span>
+          <div className="flex items-center gap-4 relative flex-1 min-w-0">
+            <Avatar name={star.name} id={star.creator_id} size={56} />
+            <div className="min-w-0">
+              <p className="font-display font-extrabold text-2xl truncate">{star.name}</p>
+              <p className="text-sm text-white/70 font-semibold">{star.category}</p>
+            </div>
+          </div>
+          <div className="relative flex gap-6">
+            <div>
+              <p className="font-display font-extrabold text-4xl text-lime leading-none">{formatPct(star.growth_90d)}</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-white/60 mt-1">90-day growth</p>
+            </div>
+            <div>
+              <p className="font-display font-extrabold text-4xl leading-none">{formatNum(star.followers)}</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-white/60 mt-1">followers</p>
+            </div>
+          </div>
         </div>
+      )}
+
+      {loading && !data && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {[0, 1, 2].map(i => <div key={i} className="skeleton h-72 rounded-2xl" />)}
+        </div>
+      )}
+
+      {data && crew.length === 0 && (
+        <EmptyState
+          title="No creators in your crew yet"
+          message="Head to Talent Discovery and sign someone — it inserts a row into manager_creators."
+          action={<Link href="/discover" className="btn btn-yellow btn-sm"><Search size={14} />Find creators</Link>}
+        />
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 stagger">
+        {crew.map((m, idx) => (
+          <article key={m.creator_id} className="card card-hover p-5 flex flex-col">
+            <div className="flex items-start gap-3">
+              <Avatar name={m.name} id={m.creator_id} size={48} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <Link href={`/discover/${m.creator_id}`} className="font-display font-extrabold text-lg leading-tight hover:underline truncate">{m.name}</Link>
+                  <span className="text-[10px] font-extrabold text-ink-muted">#{idx + 1}</span>
+                </div>
+                <p className="text-xs font-semibold text-ink-muted truncate">{m.category}</p>
+              </div>
+              {m.co_managers && (
+                <span className="sticker bg-lavender rotate-3 text-[10px] !px-2" title={`Also managed by ${m.co_managers}`}>Co-managed</span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 mt-5">
+              <div className="rounded-xl border-2 border-ink bg-cream p-3">
+                <p className="eyebrow !text-[10px]">Followers</p>
+                <p className="font-display font-extrabold text-2xl leading-none mt-1">{formatNum(m.followers)}</p>
+              </div>
+              <div className="rounded-xl border-2 border-ink bg-lime p-3">
+                <p className="eyebrow !text-[10px] !text-ink">90-day</p>
+                <p className="font-display font-extrabold text-2xl leading-none mt-1">{formatPct(m.growth_90d)}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 mt-4">
+              <span className={`chip ${m.growth_30d >= 0 ? 'bg-yellow' : 'bg-pink text-white'}`}>30d {formatPct(m.growth_30d)}</span>
+              <span className="chip bg-paper">♥ {m.engagement_rate.toFixed(1)}% eng.</span>
+              <span className="chip bg-paper">{m.posts} posts</span>
+              {m.active_campaigns > 0 && <span className="chip bg-teal text-white"><Megaphone size={10} />{m.active_campaigns} live deal{m.active_campaigns > 1 ? 's' : ''}</span>}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {(m.platforms || '').split(', ').filter(Boolean).map(p => <PlatformBadge key={p} platform={p} />)}
+            </div>
+
+            {m.co_managers && <p className="text-[11px] font-semibold text-ink-muted mt-3">Shared with <b className="text-ink">{m.co_managers}</b></p>}
+
+            <div className="mt-auto pt-5 flex items-center justify-between gap-2 border-t-2 border-dashed border-line mt-5">
+              <span className="text-[11px] font-semibold text-ink-muted">Signed {formatDate(m.assigned_at, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              <div className="flex gap-1.5">
+                <button onClick={() => release(m)} disabled={releasing === m.creator_id} className="btn btn-sm btn-ghost !px-2.5" title="Release from crew">
+                  {releasing === m.creator_id ? <Loader2 size={13} className="animate-spin" /> : <UserMinus size={13} />}
+                </button>
+                <Link href={`/discover/${m.creator_id}`} className="btn btn-sm btn-primary">Profile <ArrowUpRight size={13} /></Link>
+              </div>
+            </div>
+          </article>
+        ))}
       </div>
     </div>
   )

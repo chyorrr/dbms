@@ -1,96 +1,93 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { query } from '@/lib/db'
+import { run, dbErrorMessage, type QueryLog } from '@/lib/db'
+import { requireSession } from '@/lib/session'
+import { CAMPAIGN_COLUMNS, ROSTER_PREVIEW, STATUS_ORDER } from './shared'
 
-const FALLBACK_CAMPAIGNS = [
-  {
-    campaign_id: 1,
-    name: 'Monsoon Refresh',
-    brand_name: 'Spotify Music',
-    brand_id: 2,
-    start_date: '2026-09-15',
-    end_date: '2026-12-15',
-    status: 'Active',
-    creator_count: 4,
-    total_reach: '2.6M',
-  },
-  {
-    campaign_id: 2,
-    name: 'Nike Air Velocity Fall Showcase',
-    brand_name: 'Nike Sportswear',
-    brand_id: 1,
-    start_date: '2026-10-01',
-    end_date: '2026-11-30',
-    status: 'Active',
-    creator_count: 3,
-    total_reach: '1.8M',
-  },
-  {
-    campaign_id: 3,
-    name: 'Razer Viper V3 Pro Launch',
-    brand_name: 'Razer Gaming',
-    brand_id: 4,
-    start_date: '2026-10-05',
-    end_date: '2026-11-25',
-    status: 'Completed',
-    creator_count: 2,
-    total_reach: '950K',
-  },
-]
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  try {
-    const rows = await query(
-      `SELECT
-         cmp.campaign_id,
-         cmp.name,
-         cmp.start_date,
-         cmp.end_date,
-         b.name AS brand_name,
-         b.brand_id,
-         COUNT(DISTINCT cc.creator_id)::int AS creator_count,
-         CASE
-           WHEN cmp.end_date < CURRENT_DATE THEN 'Completed'
-           WHEN cmp.start_date > CURRENT_DATE THEN 'Upcoming'
-           ELSE 'Active'
-         END AS status
-       FROM campaigns cmp
-       JOIN brands b ON cmp.brand_id = b.brand_id
-       LEFT JOIN campaign_creators cc ON cmp.campaign_id = cc.campaign_id
-       GROUP BY cmp.campaign_id, b.name, b.brand_id, cmp.start_date, cmp.end_date
-       ORDER BY cmp.start_date DESC`
-    ).catch(() => [])
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
+  const log: QueryLog = []
 
-    return NextResponse.json(rows.length > 0 ? rows : FALLBACK_CAMPAIGNS)
-  } catch {
-    return NextResponse.json(FALLBACK_CAMPAIGNS)
+  try {
+    let campaigns: any[]
+    let crewIds: number[] = []
+    let scope: string
+
+    if (session.role === 'Brand / Marketing Professional') {
+      scope = `${session.brandName} campaigns`
+      campaigns = await run(log, "My brand's campaigns (view_campaign_overview)", `
+        SELECT ${CAMPAIGN_COLUMNS}, ${ROSTER_PREVIEW}
+          FROM view_campaign_overview v
+         WHERE v.brand_id = $1
+         ORDER BY ${STATUS_ORDER}, v.start_date DESC`, [session.brandId])
+    } else if (session.role === 'Creator') {
+      scope = 'Campaigns you are part of'
+      campaigns = await run(log, 'My campaign invitations & deals (participates_in)', `
+        SELECT ${CAMPAIGN_COLUMNS}, ${ROSTER_PREVIEW},
+               me.status AS my_status, me.joined_at AS my_joined_at
+          FROM view_campaign_overview v
+          JOIN campaign_creators me ON me.campaign_id = v.campaign_id AND me.creator_id = $1
+         ORDER BY CASE me.status WHEN 'Invited' THEN 0 ELSE 1 END, ${STATUS_ORDER}, v.start_date DESC`, [session.creatorId])
+    } else if (session.role === 'Manager') {
+      scope = 'Campaigns your crew is in'
+      campaigns = await run(log, 'Campaigns involving my crew (EXISTS subquery)', `
+        SELECT ${CAMPAIGN_COLUMNS}, ${ROSTER_PREVIEW}
+          FROM view_campaign_overview v
+         WHERE EXISTS (SELECT 1
+                         FROM campaign_creators cc
+                         JOIN manager_creators mc ON mc.creator_id = cc.creator_id
+                        WHERE cc.campaign_id = v.campaign_id AND mc.manager_id = $1)
+         ORDER BY ${STATUS_ORDER}, v.start_date DESC`, [session.managerId])
+      crewIds = (await run(log, 'My crew ids', `SELECT creator_id FROM manager_creators WHERE manager_id = $1`, [session.managerId]))
+        .map(r => r.creator_id)
+    } else {
+      scope = 'Every campaign on the platform'
+      campaigns = await run(log, 'All campaigns (view_campaign_overview)', `
+        SELECT ${CAMPAIGN_COLUMNS}, ${ROSTER_PREVIEW}
+          FROM view_campaign_overview v
+         ORDER BY ${STATUS_ORDER}, v.start_date DESC`)
+    }
+
+    return NextResponse.json({
+      campaigns,
+      crewIds,
+      scope,
+      viewer: { role: session.role, canCreate: session.role === 'Brand / Marketing Professional' && !!session.brandId, brandName: session.brandName },
+      _queries: log,
+    })
+  } catch (err) {
+    return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
 }
 
 export async function POST(request: NextRequest) {
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
+  if (session.role !== 'Brand / Marketing Professional' || !session.brandId) {
+    return NextResponse.json({ error: 'Only brand accounts can create campaigns' }, { status: 403 })
+  }
+
+  const { name, start_date, end_date } = await request.json().catch(() => ({}))
+  const title = String(name || '').trim()
+  if (title.length < 3) return NextResponse.json({ error: 'Give the campaign a name (3+ characters)' }, { status: 400 })
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start_date || '') || !/^\d{4}-\d{2}-\d{2}$/.test(end_date || '')) {
+    return NextResponse.json({ error: 'Pick a start and end date' }, { status: 400 })
+  }
+
+  const log: QueryLog = []
   try {
-    const { name, start_date, end_date } = await request.json()
-    if (!name || !start_date || !end_date) {
-      return NextResponse.json({ error: 'Name and dates are required' }, { status: 400 })
+    const [campaign] = await run(log, 'Create campaign (INSERT … RETURNING)', `
+      INSERT INTO campaigns (brand_id, name, start_date, end_date)
+      VALUES ($1, $2, $3, $4)
+      RETURNING campaign_id, name`, [session.brandId, title.slice(0, 150), start_date, end_date])
+    return NextResponse.json({ success: true, campaign, _queries: log })
+  } catch (err: any) {
+    if (err?.code === '23514') {
+      return NextResponse.json({ error: 'End date must be on or after the start date (CHECK chk_campaign_dates)' }, { status: 400 })
     }
-
-    const inserted = await query(
-      `INSERT INTO campaigns (brand_id, name, start_date, end_date)
-       VALUES (1, $1, $2, $3)
-       RETURNING *`,
-      [name, start_date, end_date]
-    ).catch(() => [{
-      campaign_id: Date.now(),
-      name,
-      start_date,
-      end_date,
-      brand_name: 'Nike Sportswear',
-      creator_count: 0,
-      status: 'Active',
-    }])
-
-    return NextResponse.json({ success: true, campaign: inserted[0] })
-  } catch {
-    return NextResponse.json({ error: 'Failed to create campaign' }, { status: 500 })
+    if (err?.code === '22008' || err?.code === '22007') return NextResponse.json({ error: 'Invalid date' }, { status: 400 })
+    return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
 }
-

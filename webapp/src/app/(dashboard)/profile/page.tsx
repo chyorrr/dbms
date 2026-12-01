@@ -2,183 +2,189 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { LogOut, Plus, Save, Trash2, CalendarDays, Mail, ShieldCheck, Users, Megaphone } from 'lucide-react'
+import PageHeader from '@/components/PageHeader'
+import SqlPeek from '@/components/SqlPeek'
+import Avatar from '@/components/Avatar'
 import PlatformBadge from '@/components/PlatformBadge'
-import { Plus, Check } from 'lucide-react'
-
-function formatNum(n: number) {
-  if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M'
-  if (n >= 1000) return (n / 1000).toFixed(1) + 'K'
-  return String(n)
-}
+import { ErrorState, SkeletonRows } from '@/components/States'
+import { toast } from '@/components/Toaster'
+import { useApi, send } from '@/lib/useApi'
+import { formatDate, formatFull } from '@/lib/format'
 
 export default function ProfilePage() {
-  const [user, setUser] = useState<any>(null)
-  const [accounts, setAccounts] = useState<any[]>([])
-  const [saved, setSaved] = useState(false)
-  const [name, setName] = useState('Harsh Naik')
-  const [category, setCategory] = useState('Tech & AI Engineering')
-  const [bio, setBio] = useState('Building autonomous agents, full-stack DBMS architectures, and exploring frontier AI algorithms.')
+  const router = useRouter()
+  const { data, error, loading, reload, queries } = useApi<any>('/api/profile')
+  const [form, setForm] = useState({ name: '', category: '', bio: '' })
+  const [saving, setSaving] = useState(false)
+  const [removing, setRemoving] = useState<number | null>(null)
+
+  const profile = data?.profile
+  const accounts: any[] = data?.accounts || []
+  const isCreator = !!profile?.creator_id
 
   useEffect(() => {
-    fetch('/api/auth/me')
-      .then(r => r.json())
-      .then(d => {
-        if (d.user) {
-          setUser(d.user)
-          if (d.user.name) setName(d.user.name)
-          if (d.user.category) setCategory(d.user.category)
-          if (d.user.bio) setBio(d.user.bio)
-        }
-      })
-      .catch(() => {})
+    if (profile) setForm({ name: profile.name || '', category: profile.category || '', bio: profile.bio || '' })
+  }, [profile])
 
-    fetch('/api/accounts')
-      .then(r => r.json())
-      .then(d => setAccounts(d))
-      .catch(() => {})
-  }, [])
+  const dirty = profile && (form.name !== (profile.name || '') || form.category !== (profile.category || '') || form.bio !== (profile.bio || ''))
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault()
+  async function save() {
+    setSaving(true)
     try {
-      await fetch('/api/profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, category, bio }),
-      })
-      setSaved(true)
-      setTimeout(() => setSaved(false), 3000)
-    } catch {
-      setSaved(true)
-      setTimeout(() => setSaved(false), 3000)
+      await send('/api/profile', 'PUT', form)
+      toast('Profile saved', { kind: 'sql', detail: `BEGIN · UPDATE users${isCreator ? ' · UPDATE creators' : ''} · COMMIT` })
+      reload()
+      router.refresh()
+    } catch (e: any) {
+      toast(e.message, { kind: 'error' })
+    } finally {
+      setSaving(false)
     }
   }
 
+  async function removeAccount(a: any) {
+    if (removing !== a.account_id) {
+      setRemoving(a.account_id)
+      return
+    }
+    try {
+      const res = await send(`/api/accounts?id=${a.account_id}`, 'DELETE')
+      const c = res.cascaded
+      toast(`@${a.username} unlinked`, { kind: 'sql', detail: `DELETE FROM social_accounts → cascaded ${c.posts} posts, ${c.metrics} snapshots, ${c.history} history rows` })
+      setRemoving(null)
+      reload()
+    } catch (e: any) {
+      toast(e.message, { kind: 'error' })
+    }
+  }
+
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' })
+    router.push('/login')
+    router.refresh()
+  }
+
+  if (error) return <ErrorState message={error} onRetry={reload} />
+
   return (
-    <div className="space-y-6">
-      {/* Top Header */}
-      <div className="pb-2 border-b border-[#E8E4DC]">
-        <h1 className="text-2xl sm:text-3xl font-black text-[#1A1A1A] tracking-tight">
-          Creator Profile &amp; Connected Channels
-        </h1>
-        <p className="text-xs sm:text-sm text-[#6B6560] font-medium mt-0.5">
-          Manage your creator profile and linked social accounts in PostgreSQL
-        </p>
-      </div>
+    <div>
+      <PageHeader
+        eyebrow="users ⋈ roles ⋈ creators"
+        title="Your"
+        highlight="profile."
+        subtitle="Name lives in users, category and bio live in the creators specialisation table — both saved in one transaction."
+        actions={
+          <>
+            <SqlPeek queries={queries} />
+            <button onClick={logout} className="btn btn-pink btn-sm"><LogOut size={14} />Sign out</button>
+          </>
+        }
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Profile Info Form (2 cols on desktop) */}
-        <div className="lg:col-span-2 bg-white rounded-3xl border border-[#E8E4DC] p-6 sm:p-8 shadow-sm">
-          <div className="flex items-center gap-4 mb-6 pb-6 border-b border-[#F5F2EC]">
-            <div className="w-16 h-16 rounded-2xl bg-[#E9FF52] text-[#1C1A17] font-black text-2xl flex items-center justify-center shadow-sm">
-              {name.slice(0, 2).toUpperCase()}
+      {loading && !data ? (
+        <SkeletonRows rows={3} className="h-32" />
+      ) : profile && (
+        <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6 items-start">
+          <aside className="card p-6 bg-paper text-center relative overflow-hidden">
+            <div className="absolute inset-x-0 top-0 h-24 bg-yellow border-b-2 border-ink bg-dots" style={{ backgroundColor: '#E9FF52' }} />
+            <div className="relative pt-8">
+              <div className="inline-block rounded-full shadow-brutal">
+                <Avatar name={profile.name} id={profile.user_id} size={96} />
+              </div>
+              <h2 className="h-display text-2xl mt-4">{profile.name}</h2>
+              <span className="sticker bg-lavender mt-2">{profile.role_name}</span>
+              {profile.category && <p className="text-sm font-bold text-teal mt-3">{profile.category}</p>}
+              {profile.bio && <p className="text-sm text-ink-muted font-medium mt-2 leading-relaxed">{profile.bio}</p>}
             </div>
-            <div>
-              <h2 className="text-xl font-black text-[#1A1A1A]">{name}</h2>
-              <span className="inline-block bg-[#FAF8F5] border border-[#E0D9C8] text-[#1C1A17] text-xs font-bold px-3 py-0.5 rounded-full mt-1">
-                {category}
-              </span>
-            </div>
-          </div>
+            <dl className="relative mt-6 space-y-2 text-left">
+              <Row icon={Mail} label="Email" value={profile.email} />
+              <Row icon={CalendarDays} label="Member since" value={formatDate(profile.created_at)} />
+              <Row icon={ShieldCheck} label="user_id" value={`#${profile.user_id}${profile.creator_id ? ` · creator_id #${profile.creator_id}` : ''}`} />
+              {isCreator && <Row icon={Users} label="Managers" value={String(profile.managers)} />}
+              {isCreator && <Row icon={Megaphone} label="Campaigns" value={String(profile.campaigns)} />}
+            </dl>
+            <button onClick={logout} className="btn btn-ghost w-full mt-6 lg:hidden"><LogOut size={15} />Sign out</button>
+          </aside>
 
-          <form onSubmit={handleSave} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-1.5">
-                Display Name
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                className="w-full rounded-2xl border border-[#E0D9C8] px-4 py-2.5 text-sm text-[#1C1A17] focus:outline-none focus:ring-2 focus:ring-[#2EB8A0]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-1.5">
-                Creator Category
-              </label>
-              <select
-                value={category}
-                onChange={e => setCategory(e.target.value)}
-                className="w-full rounded-2xl border border-[#E0D9C8] px-4 py-2.5 text-sm text-[#1C1A17] focus:outline-none focus:ring-2 focus:ring-[#2EB8A0] bg-white"
-              >
-                <option value="Tech & AI Engineering">Tech &amp; AI Engineering</option>
-                <option value="Music Production & Beats">Music Production &amp; Beats</option>
-                <option value="UI/UX & Product Design">UI/UX &amp; Product Design</option>
-                <option value="Indie Singer-songwriter">Indie Singer-songwriter</option>
-                <option value="Esports & Gaming Strategy">Esports &amp; Gaming Strategy</option>
-                <option value="Fitness & Calisthenics">Fitness &amp; Calisthenics</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#6B6560] uppercase tracking-wider mb-1.5">
-                Bio &amp; Creator Narrative
-              </label>
-              <textarea
-                rows={4}
-                value={bio}
-                onChange={e => setBio(e.target.value)}
-                className="w-full rounded-2xl border border-[#E0D9C8] px-4 py-2.5 text-sm text-[#1C1A17] focus:outline-none focus:ring-2 focus:ring-[#2EB8A0]"
-              />
-            </div>
-
-            <div className="flex items-center justify-between pt-3">
-              <button
-                type="submit"
-                className="bg-[#2EB8A0] text-white text-xs sm:text-sm font-bold px-6 py-2.5 rounded-full hover:bg-[#259b86] shadow-sm transition-colors"
-              >
-                Save Profile Changes
-              </button>
-              {saved && (
-                <span className="flex items-center gap-1.5 text-xs text-[#2EB8A0] font-bold">
-                  <Check size={14} /> Profile updated in DBMS!
-                </span>
-              )}
-            </div>
-          </form>
-        </div>
-
-        {/* Connected Social Channels (1 col on desktop) */}
-        <div className="bg-white rounded-3xl border border-[#E8E4DC] p-6 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-bold text-[#1A1A1A]">Connected Accounts</h2>
-              <Link
-                href="/accounts/add"
-                className="flex items-center gap-1 text-xs text-[#2EB8A0] font-bold hover:underline"
-              >
-                <Plus size={13} />
-                <span>Link Channel</span>
-              </Link>
-            </div>
-
-            <div className="space-y-3">
-              {accounts.map((acc: any) => (
-                <div key={acc.account_id} className="p-3.5 bg-[#FAF8F5] rounded-2xl border border-[#E0D9C8] flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <PlatformBadge platform={acc.platform} size="sm" />
-                    <span className="text-xs font-bold text-[#1C1A17]">@{acc.username}</span>
-                  </div>
-                  <span className="text-xs font-black tabular-nums text-[#1C1A17]">
-                    {formatNum(acc.followers)}
-                  </span>
+          <div className="space-y-6 min-w-0">
+            <section className="card p-5 sm:p-6">
+              <h2 className="h-display text-xl mb-4">Edit details</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="label" htmlFor="name">Display name <span className="normal-case text-ink-muted font-semibold">· users.name</span></label>
+                  <input id="name" className="input" value={form.name} maxLength={100} onChange={e => setForm({ ...form, name: e.target.value })} />
                 </div>
-              ))}
-            </div>
-          </div>
+                {isCreator && (
+                  <div>
+                    <label className="label" htmlFor="category">Category <span className="normal-case text-ink-muted font-semibold">· creators.category</span></label>
+                    <input id="category" className="input" value={form.category} maxLength={100} onChange={e => setForm({ ...form, category: e.target.value })} />
+                  </div>
+                )}
+                {isCreator && (
+                  <div className="sm:col-span-2">
+                    <label className="label" htmlFor="bio">Bio <span className="normal-case text-ink-muted font-semibold">· creators.bio</span></label>
+                    <textarea id="bio" rows={3} className="input resize-none" value={form.bio} onChange={e => setForm({ ...form, bio: e.target.value })} />
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center justify-end gap-3 mt-5">
+                {dirty && <span className="text-xs font-bold text-ink-muted">Unsaved changes</span>}
+                <button onClick={save} disabled={!dirty || saving || !form.name.trim()} className="btn btn-primary">
+                  <Save size={15} />{saving ? 'Saving…' : 'Save changes'}
+                </button>
+              </div>
+            </section>
 
-          <div className="mt-8 pt-4 border-t border-[#F5F2EC]">
-            <Link
-              href="/accounts/add"
-              className="w-full bg-[#1C1A17] text-[#EDE7D6] text-xs font-bold py-3 rounded-full text-center block hover:bg-black transition-colors"
-            >
-              + Plug in another channel
-            </Link>
+            {isCreator && (
+              <section className="card p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <div>
+                    <p className="eyebrow">social_accounts · creator 1 : N accounts</p>
+                    <h2 className="h-display text-xl">Linked accounts</h2>
+                  </div>
+                  <Link href="/accounts/add" className="btn btn-yellow btn-sm"><Plus size={14} />Link account</Link>
+                </div>
+                {accounts.length === 0 ? (
+                  <p className="text-sm text-ink-muted font-medium">No accounts linked yet.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {accounts.map(a => (
+                      <div key={a.account_id} className="flex flex-wrap items-center gap-3 p-3 rounded-xl border-2 border-ink bg-cream">
+                        <PlatformBadge platform={a.platform} iconOnly />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold truncate">@{a.username}</p>
+                          <p className="text-[11px] font-semibold text-ink-muted">{a.posts} posts · linked {formatDate(a.created_at)}</p>
+                        </div>
+                        <p className="font-display font-extrabold text-xl tabular-nums">{formatFull(a.followers)}</p>
+                        <button
+                          onClick={() => removeAccount(a)}
+                          onBlur={() => setRemoving(null)}
+                          className={`btn btn-sm ${removing === a.account_id ? 'btn-pink' : 'btn-ghost'}`}
+                          title="Unlink — cascades to posts, metrics and history"
+                        >
+                          <Trash2 size={13} />{removing === a.account_id ? 'Confirm' : 'Unlink'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
           </div>
         </div>
-      </div>
+      )}
+    </div>
+  )
+}
+
+function Row({ icon: Icon, label, value }: { icon: any; label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-2 text-sm bg-cream border border-line rounded-lg px-3 py-2">
+      <Icon size={14} className="text-ink-muted shrink-0" />
+      <span className="font-semibold text-ink-muted">{label}</span>
+      <span className="font-bold ml-auto truncate">{value}</span>
     </div>
   )
 }

@@ -1,45 +1,37 @@
-const TYPE_COLORS: Record<string, string> = {
-  'Content trends': '#E9FF52',
-  'Engagement analysis': '#2EB8A0',
-  'Reach': '#FF6B8A',
-  'Recommendations': '#ABFF57',
-  'Trend Analysis': '#E9FF52',
-  'Content Optimization': '#2EB8A0',
-  'Growth Forecast': '#ABFF57',
-  'Campaign Readiness': '#FF6B8A',
-  'Posting Schedule': '#E9FF52',
-  default: '#2EB8A0',
+import { Sparkles, Flame, Clock, TrendingUp, Target, Lightbulb } from 'lucide-react'
+import { timeAgo } from '@/lib/format'
+
+export const INSIGHT_STYLE: Record<string, { bg: string; icon: any }> = {
+  'Breakout Alert': { bg: '#FF6B8A', icon: Flame },
+  'Content Optimization': { bg: '#E9FF52', icon: Lightbulb },
+  'Posting Schedule': { bg: '#9ED8FF', icon: Clock },
+  'Trend Analysis': { bg: '#C9B6FF', icon: TrendingUp },
+  'Growth Forecast': { bg: '#ABFF57', icon: TrendingUp },
+  'Campaign Readiness': { bg: '#2EB8A0', icon: Target },
 }
 
 interface InsightCardProps {
   type: string
   text: string
   date: string
+  creatorName?: string
   compact?: boolean
 }
 
-export default function InsightCard({ type, text, date, compact = false }: InsightCardProps) {
-  const color = TYPE_COLORS[type] || TYPE_COLORS.default
-  const textColor = color === '#E9FF52' || color === '#ABFF57' ? '#1C1A17' : '#ffffff'
-
+export default function InsightCard({ type, text, date, creatorName, compact = false }: InsightCardProps) {
+  const style = INSIGHT_STYLE[type] || { bg: '#E9FF52', icon: Sparkles }
+  const Icon = style.icon
   return (
-    <div className={`bg-white rounded-2xl ${compact ? 'p-3' : 'p-4'} border-l-4`} style={{ borderLeftColor: color }}>
-      <span
-        className="inline-block text-xs font-semibold px-2 py-0.5 rounded-full"
-        style={{ background: color + '30', color: '#1C1A17' }}
-      >
-        {type}
-      </span>
-      <p className={`${compact ? 'text-xs' : 'text-sm'} text-[#1C1A17] leading-relaxed mt-2 ${compact ? 'line-clamp-2' : 'line-clamp-4'}`}>
-        {text}
-      </p>
-      <div className="flex items-center justify-between mt-3">
-        <span className="text-xs text-[#6B6560]">
-          {new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+    <article className={`card card-hover ${compact ? 'p-4' : 'p-5'} flex flex-col gap-3`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="sticker" style={{ background: style.bg }}>
+          <Icon size={12} strokeWidth={2.75} />
+          {type}
         </span>
-        <button className="text-xs text-[#2EB8A0] font-semibold">See more →</button>
+        <span className="text-[11px] font-semibold text-ink-muted whitespace-nowrap">{timeAgo(date)}</span>
       </div>
-    </div>
+      <p className={`${compact ? 'text-sm line-clamp-3' : 'text-[15px]'} leading-relaxed text-ink font-medium`}>{text}</p>
+      {creatorName && <p className="text-xs font-bold text-ink-muted mt-auto">for {creatorName}</p>}
+    </article>
   )
 }
-

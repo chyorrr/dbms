@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -H 0.0.0.0 -p 3000",
+    "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "db:reset": "node ../scripts/reset-db.js",
+    "db:seed": "node ../scripts/gen_seed.js"
   },
   "dependencies": {
     "next": "14.2.5",
@@ -33,4 +35,3 @@
     "autoprefixer": "^10.0.1"
   }
 }
-

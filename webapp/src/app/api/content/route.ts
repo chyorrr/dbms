@@ -1,193 +1,126 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { query } from '@/lib/db'
+import { run, transaction, dbErrorMessage, type QueryLog } from '@/lib/db'
+import { requireSession } from '@/lib/session'
 
-const FALLBACK_CONTENT = [
-  {
-    content_id: 1,
-    caption: 'Building a Full-Stack AI Agent with PostgreSQL and Next.js from Scratch',
-    content_type: 'Video',
-    platform: 'YouTube',
-    username: 'harsh_ai_dev',
-    posted_at: '2026-10-15T14:00:00Z',
-    views: 84200,
-    likes: 6200,
-    comments: 480,
-    shares: 890,
-    saves: 2100,
-  },
-  {
-    content_id: 2,
-    caption: 'How BCNF Normalization saves your database queries 10x speed',
-    content_type: 'Short',
-    platform: 'YouTube',
-    username: 'harsh_ai_dev',
-    posted_at: '2026-10-22T17:30:00Z',
-    views: 115000,
-    likes: 8900,
-    comments: 195,
-    shares: 1200,
-    saves: 4300,
-  },
-  {
-    content_id: 3,
-    caption: '3 UI tips to make your dark-mode dashboards pop',
-    content_type: 'Reel',
-    platform: 'Instagram',
-    username: 'harsh.builds',
-    posted_at: '2026-10-25T18:00:00Z',
-    views: 39000,
-    likes: 3150,
-    comments: 142,
-    shares: 410,
-    saves: 1850,
-  },
-  {
-    content_id: 7,
-    caption: 'Micro-interactions in Figma using smart animate',
-    content_type: 'Reel',
-    platform: 'Instagram',
-    username: 'shreya.designs',
-    posted_at: '2026-11-02T18:45:00Z',
-    views: 89000,
-    likes: 7800,
-    comments: 390,
-    shares: 1100,
-    saves: 5600,
-  },
-  {
-    content_id: 5,
-    caption: 'Sample flip that went crazy on Spotify #BeatMaker #Synth',
-    content_type: 'Short',
-    platform: 'TikTok',
-    username: 'johniton.wav',
-    posted_at: '2026-10-28T20:15:00Z',
-    views: 290000,
-    likes: 24500,
-    comments: 1830,
-    shares: 6800,
-    saves: 9400,
-  },
-]
+export const dynamic = 'force-dynamic'
+
+const SORTS: Record<string, string> = {
+  recent: 'v.posted_at DESC',
+  views: 'v.views DESC',
+  score: 'v.engagement_score DESC',
+  engagement: 'v.engagement_rate DESC',
+}
+const TYPES = ['Video', 'Short', 'Reel', 'Post', 'Carousel']
+
+function friendly(err: any) {
+  if (err?.code === '23514') return NextResponse.json({ error: 'That value breaks a CHECK constraint (allowed types: Video, Short, Reel, Post, Carousel)' }, { status: 400 })
+  if (err?.code === '23505') return NextResponse.json({ error: 'Duplicate value — that row already exists' }, { status: 409 })
+  if (err?.code === '23503') return NextResponse.json({ error: 'Referenced row does not exist' }, { status: 400 })
+  return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
+}
 
 export async function GET(request: NextRequest) {
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
+  if (!session.creatorId) return NextResponse.json({ error: 'Only creators have a content library' }, { status: 403 })
+
+  const sp = new URL(request.url).searchParams
+  const platform = sp.get('platform')
+  const type = sp.get('type')
+  const order = SORTS[sp.get('sort') || 'recent'] || SORTS.recent
+  const log: QueryLog = []
+
   try {
-    const rows = await query(
-      `SELECT 
-         ct.content_id,
-         ct.caption,
-         ct.content_type,
-         ct.posted_at,
-         sa.platform,
-         sa.username,
-         COALESCE(em.views, 0) AS views,
-         COALESCE(em.likes, 0) AS likes,
-         COALESCE(em.comments, 0) AS comments,
-         COALESCE(em.shares, 0) AS shares,
-         COALESCE(em.saves, 0) AS saves
-       FROM content ct
-       JOIN social_accounts sa ON ct.account_id = sa.account_id
-       LEFT JOIN LATERAL (
-         SELECT views, likes, comments, shares, saves
-         FROM engagement_metrics
-         WHERE content_id = ct.content_id
-         ORDER BY recorded_at DESC LIMIT 1
-       ) em ON true
-       ORDER BY ct.posted_at DESC`
-    ).catch(() => [])
-
-    const data = rows.length > 0 ? rows : FALLBACK_CONTENT
-
-    return NextResponse.json(data, {
-      headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' },
-    })
-  } catch {
-    return NextResponse.json(FALLBACK_CONTENT, {
-      headers: { 'Cache-Control': 'no-store' },
-    })
+    const [posts, accounts, totals] = await Promise.all([
+      run(log, 'My posts (view_top_content_by_engagement + tags)', `
+        SELECT v.content_id, v.account_id, v.platform, v.username, v.content_type, v.caption, v.posted_at,
+               v.views, v.likes, v.comments, v.shares, v.saves,
+               v.engagement_score::int AS engagement_score,
+               v.engagement_rate::float8 AS engagement_rate,
+               v.creator_rank::int AS creator_rank,
+               v.global_rank::int AS global_rank,
+               (SELECT STRING_AGG(k.keyword, ' ' ORDER BY k.keyword)
+                  FROM content_keywords ck JOIN keywords k ON k.keyword_id = ck.keyword_id
+                 WHERE ck.content_id = v.content_id) AS keywords
+          FROM view_top_content_by_engagement v
+         WHERE v.creator_id = $1
+           AND ($2::text IS NULL OR v.platform = $2)
+           AND ($3::text IS NULL OR v.content_type = $3)
+         ORDER BY ${order}`,
+        [session.creatorId, platform || null, type || null]),
+      run(log, 'My accounts (composer)', `
+        SELECT account_id, platform, username, followers
+          FROM social_accounts
+         WHERE creator_id = $1
+         ORDER BY followers DESC`, [session.creatorId]),
+      run(log, 'Library totals', `
+        SELECT COUNT(*)::int AS posts,
+               COALESCE(SUM(views), 0)::bigint::float8 AS views,
+               COALESCE(ROUND(AVG(engagement_rate), 2), 0)::float8 AS avg_rate
+          FROM view_top_content_by_engagement
+         WHERE creator_id = $1`, [session.creatorId]),
+    ])
+    return NextResponse.json({ posts, accounts, totals: totals[0], _queries: log })
+  } catch (err) {
+    return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
 }
 
+const INSERT_CONTENT = `
+INSERT INTO content (account_id, content_type, caption, posted_at, source_post_id)
+SELECT sa.account_id, $2, $3, NOW(), 'manual_' || floor(extract(epoch FROM NOW()) * 1000)::bigint
+  FROM social_accounts sa
+ WHERE sa.account_id = $1 AND sa.creator_id = $4
+RETURNING content_id, account_id, content_type, caption, posted_at`
+const INSERT_SNAPSHOT = `
+INSERT INTO engagement_metrics (content_id, views, likes, comments, shares, saves, recorded_at)
+VALUES ($1, 0, 0, 0, 0, 0, NOW())
+RETURNING metric_id`
+const UPSERT_KEYWORD = `
+INSERT INTO keywords (keyword, category)
+VALUES ($1, 'User tag')
+ON CONFLICT (keyword) DO UPDATE SET keyword = EXCLUDED.keyword
+RETURNING keyword_id`
+const INSERT_TAG = `
+INSERT INTO content_keywords (content_id, keyword_id)
+VALUES ($1, $2)
+ON CONFLICT DO NOTHING`
+
 export async function POST(request: NextRequest) {
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
+  if (!session.creatorId) return NextResponse.json({ error: 'Only creators can publish posts' }, { status: 403 })
+
+  const { accountId, contentType, caption } = await request.json().catch(() => ({}))
+  const text = String(caption || '').trim()
+  if (!text) return NextResponse.json({ error: 'Write a caption first' }, { status: 400 })
+  if (!TYPES.includes(contentType)) return NextResponse.json({ error: 'Pick a valid content type' }, { status: 400 })
+
+  const tags = Array.from(new Set((text.match(/#[\p{L}\p{N}_]+/gu) || []).map(t => t.slice(0, 100))))
+  const log: QueryLog = []
+
   try {
-    const { caption, content_type = 'Reel', platform = 'Instagram' } = await request.json()
-
-    if (!caption) {
-      return NextResponse.json({ error: 'Caption is required' }, { status: 400 })
-    }
-
-    // Step 1: Find a valid account_id in Supabase that matches the chosen platform
-    // Fall back to any existing account_id if no platform match
-    let account_id = 1
-    try {
-      const accounts = await query<any>(
-        `SELECT account_id FROM social_accounts WHERE LOWER(platform) = LOWER($1) LIMIT 1`,
-        [platform]
-      )
-      if (accounts.length > 0) {
-        account_id = accounts[0].account_id
-      } else {
-        // No account for this platform — grab any valid one
-        const any = await query<any>(`SELECT account_id FROM social_accounts LIMIT 1`)
-        if (any.length > 0) account_id = any[0].account_id
+    const result = await transaction(async client => {
+      const time = async (label: string, sql: string, params: any[]) => {
+        const t = performance.now()
+        const res = await client.query(sql, params)
+        log.push({ label, sql: sql.trim(), ms: Math.round(performance.now() - t), rows: res.rowCount ?? 0 })
+        return res.rows
       }
-    } catch (e) {
-      console.warn('[Content POST] Could not resolve account_id:', e)
-    }
-
-    // Step 2: INSERT with posted_at (required NOT NULL column, no default)
-    const now = new Date().toISOString()
-    const inserted = await query<any>(
-      `INSERT INTO content (account_id, content_type, caption, posted_at)
-       VALUES ($1, $2, $3, $4)
-       RETURNING content_id, account_id, content_type, caption, posted_at`,
-      [account_id, content_type, caption, now]
-    ).catch((e) => {
-      console.error('[Content POST] INSERT failed:', e?.message)
-      return []
+      log.push({ label: 'Start transaction', sql: 'BEGIN', ms: 0, rows: 0 })
+      const [post] = await time('Insert post (only into an account you own)', INSERT_CONTENT, [Number(accountId), contentType, text, session.creatorId])
+      if (!post) throw Object.assign(new Error('That account is not yours'), { status: 403 })
+      await time('Initial zero metrics snapshot', INSERT_SNAPSHOT, [post.content_id])
+      for (const tag of tags) {
+        const [kw] = await time(`Upsert keyword ${tag}`, UPSERT_KEYWORD, [tag])
+        await time(`Tag post with ${tag} (M:N)`, INSERT_TAG, [post.content_id, kw.keyword_id])
+      }
+      log.push({ label: 'Commit', sql: 'COMMIT', ms: 0, rows: 0 })
+      return post
     })
-
-    // Step 3: Build UI-friendly response (join with platform/username for display)
-    const USERNAME_MAP: Record<string, string> = {
-      YouTube: 'harsh_ai_dev',
-      Instagram: 'harsh.builds',
-      TikTok: 'harsh_clips',
-    }
-
-    const dbRow = inserted[0]
-    const post = dbRow
-      ? {
-          content_id: dbRow.content_id,
-          caption: dbRow.caption,
-          content_type: dbRow.content_type,
-          posted_at: dbRow.posted_at,
-          platform,
-          username: USERNAME_MAP[platform] || 'harsh.builds',
-          views: 0,
-          likes: 0,
-          comments: 0,
-          shares: 0,
-          saves: 0,
-        }
-      : {
-          content_id: Date.now(),
-          caption,
-          content_type,
-          platform,
-          username: USERNAME_MAP[platform] || 'harsh.builds',
-          posted_at: now,
-          views: 0,
-          likes: 0,
-          comments: 0,
-          shares: 0,
-          saves: 0,
-        }
-
-    const savedToDb = !!inserted[0]
-    console.log(`[Content POST] ${savedToDb ? 'Saved to Supabase ✓' : 'Supabase failed, using local fallback'} — caption: "${caption}"`)
-
-    return NextResponse.json({ success: true, savedToDb, post })
+    return NextResponse.json({ success: true, post: result, tags, _queries: log })
   } catch (err: any) {
-    console.error('[Content POST] Unexpected error:', err?.message)
-    return NextResponse.json({ error: err?.message || 'Failed to create post' }, { status: 500 })
+    if (err?.status === 403) return NextResponse.json({ error: err.message }, { status: 403 })
+    return friendly(err)
   }
 }

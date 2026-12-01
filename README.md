@@ -1,89 +1,120 @@
-# Social Media Intelligence & Growth Analytics Platform
+# Post. — Social Media Intelligence & Growth Analytics Platform
 
-**DBMS Mini Project - Relational Database Implementation**  
-**Team Members**: Johniton Mascarenhas (24B-CO-027), Naik Harsh (24B-CO-038), Shreya Upadhayay (24B-CO-060)
+**DBMS Mini Project 2026** · Johniton Mascarenhas (24B-CO-027) · Naik Harsh (24B-CO-038) · Shreya Upadhayay (24B-CO-060)
+
+A multi-role analytics platform where **creators** track growth across Instagram, YouTube and TikTok,
+**managers** run their creator rosters, **A&R scouts** discover breakout talent, and **brands** run campaigns —
+all backed by a normalized (BCNF) PostgreSQL database. Every screen has a **SQL** button that shows the
+exact queries that produced it, with live execution times.
+
+Live: https://postdbms.vercel.app
 
 ---
 
-## 1. Project Overview & Relational Architecture
+## Demo logins (password for all: `password123`)
 
-This project implements a centralized relational DBMS (PostgreSQL) in **BCNF (Boyce-Codd Normal Form) / 3NF** for aggregating, tracking, and analyzing social media metrics across creators, accounts, content, campaigns, and AI-driven growth recommendations.
+| Role | Email | Lands on |
+|---|---|---|
+| Creator | `harsh.naik@creators.net` (also `johniton.m@`, `shreya.u@`, `kabir.desai@` …`@creators.net`) | Dashboard |
+| Manager | `alex.rivera@creatornexus.com` · `jordan.vance@talenthub.io` | My Crew |
+| A&R Scout | `maya.chen@sonymusic.com` | Talent Discovery |
+| Brand | `sarah.jenkins@nike.com` · `marcus.aurel@spotify.com` · `elena.r@razer.com` · `nina.patel@figma.com` | Campaigns |
+| Admin | `admin@post.io` | Under the Hood |
 
-### Core Database Entities (16 Tables)
+The login page also has one-click demo buttons for every role.
 
-| # | Entity Name | Type | Primary Key | Description & Relationships |
+---
+
+## Expo demo script (≈ 4 minutes)
+
+1. **Landing page** — every number in the hero is a live query. Point at the PostgreSQL latency badge.
+2. **Log in as Harsh (Creator)** → dashboard. Click **SQL** in the header: the drawer lists every query
+   with timings — views, `fn_creator_growth_pct()`, window functions.
+3. **Sync Data** → "Sync now" on an account. The app only runs `UPDATE social_accounts SET followers …`;
+   the trigger `trg_log_follower_snapshot` writes the growth-history row by itself. The growth chart updates.
+4. **Content** → publish a post with `#hashtags` — one transaction inserts the post, its first metrics
+   snapshot, any new keywords and the M:N tags. Delete it → `ON DELETE CASCADE` removes metrics + tags.
+5. **Log in as Maya (A&R)** → Talent Discovery. Kabir Desai is unsigned and grew **~380% in 90 days** —
+   found by `view_creator_discovery`.
+6. **Log in as Elena (Razer brand)** → try inviting someone to the *completed* Razer campaign → the trigger
+   `trg_guard_campaign_join` rejects it with a Postgres error, shown in the UI.
+7. **Under the Hood** → live schema map with row counts, query lab (joins, `HAVING`, `DISTINCT ON`, `LAG`,
+   `DENSE_RANK`, `INTERSECT`, CTEs), trigger playground (runs inside a rolled-back transaction), BCNF notes.
+
+---
+
+## Database design
+
+**16 tables** = 13 ER entities + 3 many-to-many bridge tables. Every table is in **BCNF**.
+
+| # | Table | Kind | Primary key | Notes |
 |---|---|---|---|---|
-| 1 | `roles` | Master / Strong | `role_id` | User roles: Creator, Manager, A&R / Scout, Brand, Admin |
-| 2 | `brands` | Master / Strong | `brand_id` | Brands/organizations sponsoring campaigns |
-| 3 | `users` | Strong | `user_id` | Core authentication entity (email UNIQUE, password_hash) |
-| 4 | `creators` | Strong (Subtype) | `creator_id` | 1:1 with `users`, stores category and bio |
-| 5 | `managers` | Strong (Subtype) | `manager_id` | 1:1 with `users`, manages multiple creators |
-| 6 | `a_r_professionals`| Strong (Subtype) | `anr_id` | 1:1 with `users`, talent scouts with specialization |
-| 7 | `social_accounts` | Strong | `account_id` | 1:N with `creators`, platform handle & current followers |
-| 8 | `account_growth_history` | **Weak Entity** | `(account_id, recorded_at)` | Follower progression snapshots over time |
-| 9 | `content` | Strong | `content_id` | 1:N with `social_accounts`, posts/reels/videos metadata |
-| 10| `engagement_metrics` | Strong | `metric_id` | 1:N with `content`, time-series likes, comments, shares, views, saves |
-| 11| `keywords` | Master / Strong | `keyword_id` | Reusable hashtags and theme tags |
-| 12| `content_keywords` | M:N Bridge | `(content_id, keyword_id)` | Tags assigned to content items |
-| 13| `manager_creators` | M:N Bridge | `(manager_id, creator_id)` | Manager-to-creator roster management |
-| 14| `campaigns` | Strong | `campaign_id` | 1:N with `brands`, marketing campaign timelines |
-| 15| `campaign_creators`| M:N Bridge + Attr| `(campaign_id, creator_id)` | Creator campaign participation with `status` attribute |
-| 16| `ai_insights` | Strong | `insight_id` | 1:N with `creators`, LLM-generated summaries and advice |
+| 1 | `roles` | Strong | `role_id` | Creator, Manager, A&R, Brand, Admin |
+| 2 | `brands` | Strong | `brand_id` | Nike, Spotify, Sony Music, Razer, Figma |
+| 3 | `users` | Strong | `user_id` | bcrypt `password_hash`, email `CHECK` + `UNIQUE`; `brand_id` = *works_for* |
+| 4 | `creators` | 1:1 specialisation of user | `creator_id` | category, bio |
+| 5 | `managers` | 1:1 specialisation of user | `manager_id` | |
+| 6 | `a_r_professionals` | 1:1 specialisation of user | `anr_id` | specialization |
+| 7 | `social_accounts` | Strong | `account_id` | `UNIQUE(platform, username)`, platform `CHECK` |
+| 8 | `account_growth_history` | **Weak** | `(account_id, recorded_at)` | follower snapshots over time |
+| 9 | `content` | Strong | `content_id` | type `CHECK` |
+| 10 | `engagement_metrics` | Strong | `metric_id` | time-series snapshots per post |
+| 11 | `keywords` | Strong | `keyword_id` | hashtags |
+| 12 | `content_keywords` | M:N bridge (*tagged_with*) | `(content_id, keyword_id)` | |
+| 13 | `manager_creators` | M:N bridge (*handles*) | `(manager_id, creator_id)` | Aria has two managers |
+| 14 | `campaigns` | Strong | `campaign_id` | `CHECK (end_date >= start_date)` |
+| 15 | `campaign_creators` | M:N bridge (*participates_in*) | `(campaign_id, creator_id)` | relationship attribute `status` |
+| 16 | `ai_insights` | Strong | `insight_id` | data-driven recommendations |
+
+### Beyond tables
+
+| Object | What it shows |
+|---|---|
+| `fn_engagement_score()` | Stored function: `likes + 2·comments + 3·shares + 2·saves` |
+| `fn_creator_growth_pct(creator, days)` | Stored function over the weak entity: % follower growth in a window |
+| `trg_log_follower_snapshot` | AFTER trigger — any follower change auto-inserts a growth-history row |
+| `trg_guard_campaign_join` | BEFORE trigger — blocks joining a campaign that already ended |
+| `view_latest_metrics` | `DISTINCT ON` — newest snapshot per post (prevents double counting) |
+| `view_top_content_by_engagement` | `DENSE_RANK()` globally and per creator |
+| `view_creator_content_summary` | CTEs aggregate followers and posts separately (avoids join fan-out) |
+| `view_platform_comparison` | Instagram vs YouTube vs TikTok |
+| `view_campaign_overview` | Campaign status **derived** from dates (Active / Upcoming / Completed) |
+| `view_creator_discovery` | Growth %, engagement rate, signed/unsigned — used by A&R and brands |
+| `view_account_growth` | `LAG()` month-over-month deltas |
+| Row Level Security | Enabled on every table so Supabase's public REST API can't read raw rows |
+
+### Why BCNF
+- Every non-key attribute depends on the whole key and nothing else (no partial or transitive dependencies).
+- Derived values — campaign status, engagement score, growth % — are **computed** in views and functions, never
+  stored, so they can't go stale (no update anomalies).
+- Many-to-many relationships live in bridge tables with composite primary keys; the only relationship attribute
+  (`status`) sits on its bridge table.
 
 ---
 
-## 2. File Structure
+## Files
 
-- `schema.sql`: Full DDL script creating all 16 tables, constraints (PK, FK with CASCADE/SET NULL, UNIQUE, CHECK), performance indexes, and analytical views.
-- `seed.sql`: Rich, realistic seed data covering all 5 roles, test creators, multiple platforms, growth points, content, metrics, campaigns, and AI insights.
-- `queries.sql`: Practical SQL queries demonstrating Joins, Aggregations, Window Functions (LAG, DENSE_RANK), Group By, and Role-Based Filtering.
-- `docker-compose.yml`: One-command PostgreSQL 16 + pgAdmin 4 local environment.
-- `.env.example`: Standard connection strings for backend APIs.
-
----
-
-## 3. How to Set Up & Run the Database
-
-### Option A: Using Docker (Fastest & Easiest)
-Run the following in this folder:
-```bash
-docker compose up -d
 ```
-- PostgreSQL runs at `localhost:5432` (User: `postgres`, Password: `password123`, DB: `social_media_analytics`).
-- `schema.sql` and `seed.sql` will execute automatically on initial boot!
-- pgAdmin web interface runs at `http://localhost:5050` (Email: `admin@analyticsplatform.io`, Password: `admin`).
+schema.sql            DDL: tables, constraints, indexes, functions, triggers, views, RLS
+seed.sql              Story-driven demo data (generated; dates relative to NOW())
+supabase_setup.sql    schema.sql + seed.sql in one file — paste into the Supabase SQL editor
+queries.sql           14 demonstration queries for the report / viva
+scripts/gen_seed.js   Regenerates seed.sql + supabase_setup.sql
+scripts/reset-db.js   Rebuilds the database on DATABASE_URL
+webapp/               Next.js 14 app (App Router, route handlers talk to Postgres via node-postgres)
+```
 
-### Option B: Using Local PostgreSQL (psql / pgAdmin)
-1. Open pgAdmin or your terminal with PostgreSQL installed.
-2. Create the database:
-   ```sql
-   CREATE DATABASE social_media_analytics;
-   ```
-3. Connect to the database and run the schema:
-   ```bash
-   psql -U postgres -d social_media_analytics -f schema.sql
-   ```
-4. Load the seed data:
-   ```bash
-   psql -U postgres -d social_media_analytics -f seed.sql
-   ```
-5. Test the queries:
-   ```bash
-   psql -U postgres -d social_media_analytics -f queries.sql
-   ```
+## Running it
 
-### Option C: Cloud PostgreSQL (Neon / Supabase / Aiven)
-1. Create a free PostgreSQL project on [Neon](https://neon.tech) or [Supabase](https://supabase.com).
-2. Copy the SQL commands from `schema.sql` into the SQL Editor and click **Run**.
-3. Copy the SQL commands from `seed.sql` and click **Run**.
+```bash
+cd webapp
+cp .env.example .env.local      # put your Supabase connection string in DATABASE_URL
+npm install
+npm run db:reset                # creates the schema and loads fresh demo data
+npm run dev                     # http://localhost:3000
+```
 
----
+Run `npm run db:reset` again on the morning of the expo so every "x days ago" is fresh.
 
-## 4. Analytical Views Included
-
-1. `view_creator_content_summary`: Aggregates total posts, total views, likes, comments, shares, saves, and averages per creator.
-2. `view_top_content_by_engagement`: Ranks posts by engagement score formula `likes + 2*comments + 3*shares + 2*saves`.
-3. `view_platform_comparison`: Aggregates performance by platform (YouTube vs Instagram vs TikTok).
-4. `view_campaign_overview`: Monitors active marketing campaigns, participating creators, and statuses.
-5. `view_creator_discovery`: Searchable view for A&R scouts and brands to filter creators by niche and performance.
-
+**Supabase free tier pauses after 7 days of inactivity.** `vercel.json` registers a daily cron that pings
+`/api/health` to keep it awake. If it does pause, open the Supabase dashboard and click *Restore project*.

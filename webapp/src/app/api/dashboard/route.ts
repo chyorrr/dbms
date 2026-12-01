@@ -1,198 +1,100 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { query } from '@/lib/db'
+import { NextResponse } from 'next/server'
+import { run, dbErrorMessage, type QueryLog } from '@/lib/db'
+import { requireSession } from '@/lib/session'
 
-// Fallback for creator 1 (Naik Harsh) — mirrors seed.sql exactly
-// Harsh owns: account 1 (YouTube/85K), account 2 (Instagram/42K) → total 127K followers
-// Content: post 1 (Video/YT), post 2 (Short/YT), post 3 (Reel/IG)
-const FALLBACK_DASHBOARD = {
-  totalFollowers: 127000,
-  avgLikes: 6083,
-  totalViews: 238200,
-  contentCount: 3,
-  growth: [
-    { date: 'Aug', platform: 'YouTube',   follower_count: 60000 },
-    { date: 'Aug', platform: 'Instagram', follower_count: 25000 },
-    { date: 'Sep', platform: 'YouTube',   follower_count: 68500 },
-    { date: 'Sep', platform: 'Instagram', follower_count: 31000 },
-    { date: 'Oct', platform: 'YouTube',   follower_count: 76000 },
-    { date: 'Oct', platform: 'Instagram', follower_count: 37000 },
-    { date: 'Nov', platform: 'YouTube',   follower_count: 85000 },
-    { date: 'Nov', platform: 'Instagram', follower_count: 42000 },
-  ],
-  engagementByType: [
-    { content_type: 'Video', views: 84200,  likes: 6200, comments: 480 },
-    { content_type: 'Short', views: 115000, likes: 8900, comments: 195 },
-    { content_type: 'Reel',  views: 39000,  likes: 3150, comments: 142 },
-  ],
-  topContent: [
-    {
-      content_id: 2,
-      caption: 'How BCNF Normalization saves your database queries 10x speed',
-      content_type: 'Short',
-      platform: 'YouTube',
-      views: 115000,
-      likes: 8900,
-      comments: 195,
-    },
-    {
-      content_id: 1,
-      caption: 'Building a Full-Stack AI Agent with PostgreSQL and Next.js from Scratch',
-      content_type: 'Video',
-      platform: 'YouTube',
-      views: 84200,
-      likes: 6200,
-      comments: 480,
-    },
-    {
-      content_id: 3,
-      caption: '3 UI tips to make your dark-mode dashboards pop',
-      content_type: 'Reel',
-      platform: 'Instagram',
-      views: 39000,
-      likes: 3150,
-      comments: 142,
-    },
-  ],
-  insights: [
-    {
-      insight_id: 1,
-      creator_id: 1,
-      insight_type: 'Content Optimization',
-      insight_text: 'Short-form videos explaining database optimization achieved a 72% higher save rate than standard programming tutorials. Recommend publishing 2 additional reels on indexing strategies between 17:00-19:00 UTC.',
-      generated_at: '2026-11-02T09:30:00Z',
-    },
-  ],
-  accounts: [
-    { account_id: 1, platform: 'YouTube',   username: 'harsh_ai_dev', followers: 85000 },
-    { account_id: 2, platform: 'Instagram', username: 'harsh.builds', followers: 42000 },
-  ],
-}
+export const dynamic = 'force-dynamic'
 
-export async function GET(request: NextRequest) {
+export async function GET() {
+  const session = await requireSession()
+  if (session instanceof NextResponse) return session
+  if (!session.creatorId) return NextResponse.json({ error: 'The dashboard is for creators only' }, { status: 403 })
+
+  const id = session.creatorId
+  const log: QueryLog = []
+
   try {
-    const userIdHeader = request.headers.get('x-user-id')
-    const userId = userIdHeader ? parseInt(userIdHeader, 10) : 9 // default to creator Harsh Naik
+    const [summary] = await run(log, 'Creator summary (view + growth function)', `
+      SELECT s.creator_name, s.category, s.bio,
+             s.total_followers::int, s.total_social_accounts::int, s.total_posts::int,
+             s.total_views::int, s.total_likes::int, s.total_saves::int,
+             s.avg_engagement_rate::float8,
+             fn_creator_growth_pct(s.creator_id, 30)::float8 AS growth_30d,
+             fn_creator_growth_pct(s.creator_id, 90)::float8 AS growth_90d
+        FROM view_creator_content_summary s
+       WHERE s.creator_id = $1`, [id])
 
-    // 1. Get creator_id
-    const creatorRows = await query(
-      `SELECT creator_id FROM creators WHERE user_id = $1`,
-      [userId]
-    ).catch(() => [])
-
-    const creatorId = creatorRows[0]?.creator_id || 1
-
-    // 2. Fetch stats
-    const statsQuery = query(
-      `SELECT
-         COALESCE((SELECT SUM(sa2.followers) FROM social_accounts sa2 WHERE sa2.creator_id = $1), 0) AS total_followers,
-         COUNT(DISTINCT ct.content_id) AS content_count,
-         COALESCE(SUM(em.views), 0) AS total_views,
-         COALESCE(ROUND(AVG(em.likes)), 0) AS avg_likes
-       FROM creators c
-       LEFT JOIN social_accounts sa ON c.creator_id = sa.creator_id
-       LEFT JOIN content ct ON sa.account_id = ct.account_id
-       LEFT JOIN engagement_metrics em ON ct.content_id = em.content_id
-       WHERE c.creator_id = $1`,
-      [creatorId]
-    ).catch(() => [])
-
-    // 3. Fetch growth
-    const growthQuery = query(
-      `SELECT 
-         TO_CHAR(agh.recorded_at, 'Mon') AS date,
-         sa.platform,
-         agh.follower_count
-       FROM account_growth_history agh
-       JOIN social_accounts sa ON agh.account_id = sa.account_id
-       WHERE sa.creator_id = $1
-       ORDER BY agh.recorded_at ASC`,
-      [creatorId]
-    ).catch(() => [])
-
-    // 4. Fetch engagement by type
-    const typeQuery = query(
-      `SELECT 
-         ct.content_type,
-         COALESCE(SUM(em.views), 0) AS views,
-         COALESCE(SUM(em.likes), 0) AS likes,
-         COALESCE(SUM(em.comments), 0) AS comments
-       FROM content ct
-       JOIN social_accounts sa ON ct.account_id = sa.account_id
-       JOIN engagement_metrics em ON ct.content_id = em.content_id
-       WHERE sa.creator_id = $1
-       GROUP BY ct.content_type`,
-      [creatorId]
-    ).catch(() => [])
-
-    // 5. Fetch top content
-    const topContentQuery = query(
-      `SELECT 
-         ct.content_id,
-         ct.caption,
-         ct.content_type,
-         sa.platform,
-         COALESCE(em.views, 0) AS views,
-         COALESCE(em.likes, 0) AS likes,
-         COALESCE(em.comments, 0) AS comments
-       FROM content ct
-       JOIN social_accounts sa ON ct.account_id = sa.account_id
-       LEFT JOIN LATERAL (
-         SELECT views, likes, comments 
-         FROM engagement_metrics 
-         WHERE content_id = ct.content_id 
-         ORDER BY recorded_at DESC LIMIT 1
-       ) em ON true
-       WHERE sa.creator_id = $1
-       ORDER BY em.views DESC NULLS LAST
-       LIMIT 5`,
-      [creatorId]
-    ).catch(() => [])
-
-    // 6. Fetch AI insights
-    const insightsQuery = query(
-      `SELECT insight_id, insight_type, insight_text, generated_at
-       FROM ai_insights
-       WHERE creator_id = $1
-       ORDER BY generated_at DESC
-       LIMIT 3`,
-      [creatorId]
-    ).catch(() => [])
-
-    // 7. Fetch accounts
-    const accountsQuery = query(
-      `SELECT account_id, platform, username, followers
-       FROM social_accounts
-       WHERE creator_id = $1`,
-      [creatorId]
-    ).catch(() => [])
-
-    const [stats, growth, engagementByType, topContent, insights, accounts] = await Promise.all([
-      statsQuery,
-      growthQuery,
-      typeQuery,
-      topContentQuery,
-      insightsQuery,
-      accountsQuery,
+    const [history, formats, topPosts, insights, accounts, campaigns, platforms] = await Promise.all([
+      run(log, 'Follower history — last 7 months (weak entity)', `
+        SELECT TO_CHAR(h.recorded_at, 'Mon') AS label,
+               date_trunc('month', h.recorded_at) AS month,
+               sa.platform,
+               h.follower_count::int
+          FROM account_growth_history h
+          JOIN social_accounts sa ON sa.account_id = h.account_id
+         WHERE sa.creator_id = $1
+           AND h.recorded_at >= date_trunc('month', NOW()) - INTERVAL '6 months'
+         ORDER BY h.recorded_at`, [id]),
+      run(log, 'Engagement by content format', `
+        SELECT content_type,
+               COUNT(*)::int                          AS posts,
+               SUM(views)::int                        AS views,
+               ROUND(AVG(engagement_rate), 2)::float8 AS avg_engagement_rate
+          FROM view_top_content_by_engagement
+         WHERE creator_id = $1
+         GROUP BY content_type
+         ORDER BY views DESC`, [id]),
+      run(log, 'Top 5 posts (DENSE_RANK window per creator)', `
+        SELECT content_id, caption, content_type, platform, posted_at,
+               views::int, likes::int, engagement_score::int, engagement_rate::float8, creator_rank::int
+          FROM view_top_content_by_engagement
+         WHERE creator_id = $1
+         ORDER BY creator_rank, views DESC
+         LIMIT 5`, [id]),
+      run(log, 'Latest AI insights', `
+        SELECT insight_id, insight_type, insight_text, generated_at
+          FROM ai_insights
+         WHERE creator_id = $1
+         ORDER BY generated_at DESC
+         LIMIT 2`, [id]),
+      run(log, 'Connected accounts + 30-day change', `
+        SELECT sa.account_id, sa.platform, sa.username, sa.followers::int,
+               (SELECT h.follower_count FROM account_growth_history h
+                 WHERE h.account_id = sa.account_id AND h.recorded_at <= NOW() - INTERVAL '30 days'
+                 ORDER BY h.recorded_at DESC LIMIT 1)::int AS followers_30d_ago
+          FROM social_accounts sa
+         WHERE sa.creator_id = $1
+         ORDER BY sa.followers DESC`, [id]),
+      run(log, 'My campaigns (M:N participates_in + derived status)', `
+        SELECT v.campaign_id, v.campaign_name, v.brand_name, v.campaign_status,
+               v.start_date, v.end_date, cc.status AS my_status
+          FROM campaign_creators cc
+          JOIN view_campaign_overview v ON v.campaign_id = cc.campaign_id
+         WHERE cc.creator_id = $1
+         ORDER BY CASE cc.status WHEN 'Invited' THEN 0 WHEN 'Active' THEN 1 WHEN 'Accepted' THEN 2 ELSE 3 END,
+                  v.start_date DESC`, [id]),
+      run(log, 'Best platform by avg engagement rate', `
+        SELECT platform,
+               COUNT(*)::int AS posts,
+               ROUND(AVG(engagement_rate), 2)::float8 AS avg_engagement_rate
+          FROM view_top_content_by_engagement
+         WHERE creator_id = $1
+         GROUP BY platform
+         ORDER BY avg_engagement_rate DESC`, [id]),
     ])
 
-    if (!stats || stats.length === 0 || stats[0].total_followers === '0') {
-      return NextResponse.json(FALLBACK_DASHBOARD)
-    }
-
     return NextResponse.json({
-      totalFollowers: Number(stats[0].total_followers),
-      avgLikes: Number(stats[0].avg_likes),
-      totalViews: Number(stats[0].total_views),
-      contentCount: Number(stats[0].content_count),
-      growth: growth.length > 0 ? growth : FALLBACK_DASHBOARD.growth,
-      engagementByType: engagementByType.length > 0 ? engagementByType : FALLBACK_DASHBOARD.engagementByType,
-      topContent: topContent.length > 0 ? topContent : FALLBACK_DASHBOARD.topContent,
-      insights: insights.length > 0 ? insights : FALLBACK_DASHBOARD.insights,
-      accounts: accounts.length > 0 ? accounts : FALLBACK_DASHBOARD.accounts,
+      name: session.name,
+      summary,
+      history,
+      formats,
+      topPosts,
+      insights,
+      accounts,
+      campaigns,
+      platforms,
+      _queries: log,
     })
-  } catch (err: any) {
-    console.warn('Dashboard DB query fallback active:', err.message)
-    return NextResponse.json(FALLBACK_DASHBOARD)
+  } catch (err) {
+    return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
 }
-

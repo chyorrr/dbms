@@ -1,47 +1,48 @@
+'use client'
+
+import type { LucideIcon } from 'lucide-react'
+import CountUp from './CountUp'
+import { formatNum } from '@/lib/format'
+
 interface StatCardProps {
   label: string
-  value: string | number
-  delta?: string
-  deltaType?: 'up' | 'down' | 'neutral'
-  variant?: 'mobile' | 'desktop'
-  className?: string
+  value: number | null | undefined
+  format?: (n: number) => string
+  /** Real computed change, e.g. +12.4. Positive = lime, negative = pink. */
+  delta?: number | null
+  deltaLabel?: string
+  hint?: string
+  icon?: LucideIcon
+  accent?: string
+  loading?: boolean
 }
 
-export default function StatCard({
-  label, value, delta, deltaType = 'neutral', variant = 'desktop', className = ''
-}: StatCardProps) {
-  if (variant === 'mobile') {
-    return (
-      <div className={`bg-white rounded-3xl p-4 ${className}`}>
-        <p className="text-xs font-medium text-[#6B6560] uppercase tracking-wider">{label}</p>
-        <p className="text-5xl font-black text-[#1C1A17] mt-1 tabular-nums leading-none">{value}</p>
-        {delta && (
-          <span className={`inline-block mt-2 text-xs font-semibold px-2 py-0.5 rounded-full ${
-            deltaType === 'up' ? 'bg-[#ABFF57] text-[#1C1A17]' :
-            deltaType === 'down' ? 'bg-[#FFE0E8] text-[#FF6B8A]' :
-            'bg-[#EDE7D6] text-[#6B6560]'
-          }`}>
-            {delta}
+export default function StatCard({ label, value, format = n => formatNum(n), delta, deltaLabel, hint, icon: Icon, accent = '#E9FF52', loading }: StatCardProps) {
+  return (
+    <div className="card card-hover p-4 sm:p-5 relative overflow-hidden">
+      <div className="flex items-start justify-between gap-2">
+        <p className="eyebrow">{label}</p>
+        {Icon && (
+          <span className="w-8 h-8 rounded-lg border-2 border-ink flex items-center justify-center shrink-0" style={{ background: accent }}>
+            <Icon size={15} strokeWidth={2.5} />
           </span>
         )}
       </div>
-    )
-  }
-
-  return (
-    <div className={`bg-white rounded-xl border border-[#E8E4DC] p-5 ${className}`}>
-      <p className="text-xs font-medium text-[#6B6560] uppercase tracking-wider mb-1">{label}</p>
-      <p className="text-2xl font-bold text-[#1A1A1A] tabular-nums leading-none">{value}</p>
-      {delta && (
-        <span className={`inline-block mt-2 text-xs font-semibold px-2 py-0.5 rounded-full ${
-          deltaType === 'up' ? 'bg-[#ABFF57]/30 text-[#1C1A17]' :
-          deltaType === 'down' ? 'bg-[#E85546]/10 text-[#E85546]' :
-          'bg-[#F5F2EC] text-[#6B6560]'
-        }`}>
-          {delta}
-        </span>
+      {loading ? (
+        <div className="skeleton h-9 w-28 mt-2" />
+      ) : (
+        <p className="font-display font-extrabold text-3xl sm:text-[2.1rem] leading-none mt-2 tracking-tight">
+          <CountUp value={Number(value) || 0} format={format} />
+        </p>
       )}
+      <div className="flex flex-wrap items-center gap-1.5 mt-3 min-h-[22px]">
+        {delta !== undefined && delta !== null && !loading && (
+          <span className={`chip ${delta >= 0 ? 'bg-lime' : 'bg-pink text-white'}`}>
+            {delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(1).replace(/\.0$/, '')}%
+          </span>
+        )}
+        {(deltaLabel || hint) && <span className="text-[11px] font-semibold text-ink-muted">{deltaLabel || hint}</span>}
+      </div>
     </div>
   )
 }
-

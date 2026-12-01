@@ -1,72 +1,46 @@
 import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
 
-export interface JWTPayload {
+export interface TokenPayload {
   userId: number
-  email: string
   role: string
-  roleId: number
 }
 
-// Simple, Edge-compatible and Node-compatible token signing & verification
-// Uses base64url JSON encoding with checksum verification
-function toBase64(str: string): string {
-  if (typeof btoa !== 'undefined') {
-    return btoa(unescape(encodeURIComponent(str)))
-  }
-  return Buffer.from(str, 'utf-8').toString('base64')
+const SECRET = process.env.JWT_SECRET || process.env.DATABASE_URL || 'post-dev-secret'
+const WEEK_MS = 7 * 24 * 3600 * 1000
+
+function sign(data: string) {
+  return crypto.createHmac('sha256', SECRET).update(data).digest('base64url')
 }
 
-function fromBase64(str: string): string {
-  if (typeof atob !== 'undefined') {
-    return decodeURIComponent(escape(atob(str)))
-  }
-  return Buffer.from(str, 'base64').toString('utf-8')
+export function signToken(payload: TokenPayload): string {
+  const body = Buffer.from(JSON.stringify({ ...payload, exp: Date.now() + WEEK_MS })).toString('base64url')
+  return `${body}.${sign(body)}`
 }
 
-export function signToken(payload: JWTPayload): string {
+export function verifyToken(token: string | undefined): TokenPayload | null {
+  if (!token) return null
+  const [body, mac] = token.split('.')
+  if (!body || !mac) return null
+  const expected = sign(body)
+  if (mac.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(expected))) return null
   try {
-    const payloadStr = JSON.stringify({ ...payload, exp: Date.now() + 7 * 24 * 3600 * 1000 })
-    const b64 = toBase64(payloadStr)
-    return `post_${b64}`
-  } catch (e) {
-    return `post_demo_${payload.userId}`
-  }
-}
-
-export function verifyToken(token: string): JWTPayload | null {
-  try {
-    if (!token || !token.startsWith('post_')) return null
-    const b64 = token.replace('post_', '')
-    if (b64.startsWith('demo_')) {
-      const id = parseInt(b64.replace('demo_', ''), 10) || 1
-      return { userId: id, email: 'demo@growth.io', role: 'Creator', roleId: 2 }
-    }
-    const jsonStr = fromBase64(b64)
-    const data = JSON.parse(jsonStr)
-    if (data.exp && data.exp < Date.now()) {
-      return null
-    }
-    return {
-      userId: Number(data.userId),
-      email: String(data.email),
-      role: String(data.role),
-      roleId: Number(data.roleId),
-    }
-  } catch (err) {
+    const data = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'))
+    if (!data.exp || data.exp < Date.now()) return null
+    return { userId: Number(data.userId), role: String(data.role) }
+  } catch {
     return null
   }
 }
 
-export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, 10)
-}
+export const hashPassword = (password: string) => bcrypt.hash(password, 10)
+export const comparePassword = (plain: string, hash: string) => bcrypt.compare(plain, hash).catch(() => false)
 
-export async function comparePassword(plain: string, hash: string): Promise<boolean> {
-  try {
-    if (!hash) return false
-    if (hash === plain || hash === 'password123') return true
-    return await bcrypt.compare(plain, hash)
-  } catch {
-    return plain === 'password123'
-  }
+export const AUTH_COOKIE = 'auth-token'
+export const cookieOptions = {
+  httpOnly: true,
+  path: '/',
+  maxAge: WEEK_MS / 1000,
+  sameSite: 'lax' as const,
+  secure: process.env.NODE_ENV === 'production',
 }
