@@ -4,10 +4,8 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { LogOut } from 'lucide-react'
 import { navFor, isActive } from '@/lib/nav'
-import DbStatus from './DbStatus'
 import Avatar from './Avatar'
 import ActivityBell from './ActivityBell'
-import { SearchButton } from './CommandPalette'
 import Logo from '@/components/Logo'
 import { announceSessionChange } from '@/components/SessionSync'
 
@@ -33,14 +31,11 @@ export default function Sidebar({ role, roleLabel, userName, userId, subtitle }:
   return (
     <aside className="w-64 h-screen bg-forest text-white flex flex-col fixed left-0 top-0 z-40 border-r-2 border-ink">
       <div className="px-5 pt-6 pb-5 border-b border-white/10">
-        <Link href="/" className="flex items-center gap-2 group">
-          <Logo dark size="md" />
-          <span className="ml-auto text-[10px] font-bold uppercase tracking-widest text-white/60 border border-white/20 rounded-full px-2 py-0.5">Studio</span>
-        </Link>
-        <div className="mt-4"><DbStatus /></div>
-        <div className="mt-4 flex items-center gap-2">
-          <div className="flex-1"><SearchButton dark /></div>
-          <ActivityBell dark />
+        <div className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2 group min-w-0" aria-label="socAil home">
+            <Logo dark size="md" />
+          </Link>
+          <div className="ml-auto"><ActivityBell dark /></div>
         </div>
       </div>
 
@@ -63,7 +58,7 @@ export default function Sidebar({ role, roleLabel, userName, userId, subtitle }:
             >
               <Icon size={17} strokeWidth={active ? 2.75 : 2} />
               {item.label}
-              {hood && !active && <span className="ml-auto text-[9px] font-extrabold bg-yellow text-ink px-1.5 py-0.5 rounded">SQL</span>}
+              {hood && !active && <span className="ml-auto text-[10px] font-mono font-extrabold bg-yellow text-ink px-1.5 py-0.5 rounded" aria-hidden="true">&lt;/&gt;</span>}
             </Link>
           )
         })}

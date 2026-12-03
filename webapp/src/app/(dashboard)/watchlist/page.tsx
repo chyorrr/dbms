@@ -45,7 +45,7 @@ export default function WatchlistPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="watchlist · USER M:N TRACKED_PROFILE"
+        eyebrow="Watchlist"
         title="Your"
         highlight="shortlist"
         subtitle="Creators you're considering, prospects to sign, competitors to keep an eye on. Refresh an account on Analyze and its numbers, and growth since you added it, update here."

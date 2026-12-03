@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       creators: creators.map(c => ({ ...c, series: byCreator[c.creator_id] || [], in_my_crew: viewer.crewIds.includes(c.creator_id) })),
       categories: categories.map(c => c.category),
-      platforms: ['Instagram', 'YouTube', 'TikTok'],
+      platforms: ['Instagram', 'YouTube'],
       viewer,
       _queries: log,
     })

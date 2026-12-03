@@ -14,7 +14,6 @@ const CONTENT_TYPES = ['Video', 'Short', 'Reel', 'Post', 'Carousel'] as const
 const PLATFORM_TYPES: Record<string, string[]> = {
   Instagram: ['Reel', 'Post', 'Carousel'],
   YouTube: ['Video', 'Short'],
-  TikTok: ['Video'],
 }
 
 const Output = z.object({
@@ -42,7 +41,7 @@ Rules:
 - Quote numbers the way the brief has them (percentages to one decimal, follower counts rounded sensibly).
 - Speak directly to the creator ("you", "your"). Be specific and practical, not motivational.
 - engagement_rate is (likes + comments + shares + saves) / views as a percentage, or per follower for posts whose platform hides views (public Instagram data). Compare against the brief's platform_benchmark where useful.
-- Times in the brief are IST. Post ideas must use an account_id from the brief and a content_type that exists on that account's platform: Instagram → Reel, Post or Carousel; YouTube → Video or Short; TikTok → Video.
+- Times in the brief are IST. Post ideas must use an account_id from the brief and a content_type that exists on that account's platform: Instagram → Reel, Post or Carousel; YouTube → Video or Short.
 - If the data is thin (few posts), say so briefly instead of overclaiming.`
 
 /** Short-form stays short-form, long-form stays long-form, when a type doesn't exist on the platform. */

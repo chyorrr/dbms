@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, Users, TrendingUp, Eye, Heart, FileText, Radio, Megaphone, Briefcase, Trophy, Sparkles } from 'lucide-react'
+import { ArrowLeft, Users, TrendingUp, Eye, Heart, Radio, Megaphone, Briefcase, Trophy, Sparkles } from 'lucide-react'
 import SqlPeek from '@/components/SqlPeek'
 import StatCard from '@/components/StatCard'
 import Avatar from '@/components/Avatar'
@@ -114,14 +114,14 @@ export default function CreatorProfilePage({ params }: { params: { id: string } 
         <section className="min-w-0 card p-5 sm:p-6 lg:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
-              <p className="eyebrow">account_growth_history · stacked by platform</p>
+              <p className="eyebrow">Stacked by platform</p>
               <h2 className="h-display text-xl sm:text-2xl">Audience growth</h2>
             </div>
             <ChartLegend series={data.platforms} />
           </div>
           {data.chart.length > 1
             ? <GrowthChart data={data.chart} series={data.platforms} stacked height={280} />
-            : <EmptyState title="Not enough history yet" message="Growth snapshots are added by the trigger on each follower update." />}
+            : <EmptyState title="Not enough history yet" message="Growth shows up here as follower counts are updated over time." />}
         </section>
 
         {/* Accounts + managers */}
@@ -137,7 +137,7 @@ export default function CreatorProfilePage({ params }: { params: { id: string } 
                     <p className="text-[11px] font-semibold text-ink-muted">{formatNum(a.followers)} followers</p>
                   </div>
                   {a.last_delta_pct !== null && (
-                    <span className={`chip ${a.last_delta_pct >= 0 ? 'bg-lime' : 'bg-pink text-white'}`} title="Latest month-over-month change (LAG)">
+                    <span className={`chip ${a.last_delta_pct >= 0 ? 'bg-lime' : 'bg-pink text-white'}`} title="Latest month-over-month change">
                       {formatPct(a.last_delta_pct)}
                     </span>
                   )}
@@ -151,7 +151,7 @@ export default function CreatorProfilePage({ params }: { params: { id: string } 
             {data.managers.length === 0 ? (
               <div className="rounded-xl border-2 border-dashed border-pink bg-pink-soft p-3">
                 <p className="text-sm font-bold">No manager yet</p>
-                <p className="text-xs font-semibold text-ink-muted">Unsigned talent — no rows in manager_creators.</p>
+                <p className="text-xs font-semibold text-ink-muted">Unsigned talent, open to representation.</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -164,7 +164,7 @@ export default function CreatorProfilePage({ params }: { params: { id: string } 
                     </div>
                   </div>
                 ))}
-                {data.managers.length > 1 && <p className="text-[11px] font-bold text-ink-muted pt-1">↳ Co-managed: the M:N “handles” relationship</p>}
+                {data.managers.length > 1 && <p className="text-[11px] font-bold text-ink-muted pt-1">↳ Co-managed by more than one manager</p>}
               </div>
             )}
           </section>
@@ -174,7 +174,7 @@ export default function CreatorProfilePage({ params }: { params: { id: string } 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top posts */}
         <section className="min-w-0 card p-5 sm:p-6">
-          <div className="flex items-center gap-2 mb-4"><Trophy size={16} /><h2 className="font-display font-extrabold text-lg">Top posts</h2><span className="eyebrow ml-auto">DENSE_RANK()</span></div>
+          <div className="flex items-center gap-2 mb-4"><Trophy size={16} /><h2 className="font-display font-extrabold text-lg">Top posts</h2><span className="eyebrow ml-auto">By engagement</span></div>
           {data.topPosts.length === 0 ? <EmptyState title="No posts yet" /> : (
             <ol className="space-y-2.5">
               {data.topPosts.map(p => (
@@ -201,7 +201,7 @@ export default function CreatorProfilePage({ params }: { params: { id: string } 
 
         {/* Campaigns */}
         <section className="min-w-0 card p-5 sm:p-6">
-          <div className="flex items-center gap-2 mb-4"><Megaphone size={16} /><h2 className="font-display font-extrabold text-lg">Campaign history</h2><span className="eyebrow ml-auto">participates_in</span></div>
+          <div className="flex items-center gap-2 mb-4"><Megaphone size={16} /><h2 className="font-display font-extrabold text-lg">Campaign history</h2><span className="eyebrow ml-auto">Brand deals</span></div>
           {data.campaigns.length === 0 ? (
             <EmptyState title="No brand deals yet" message={data.viewer.canInvite ? 'Be the first brand to invite them.' : undefined} />
           ) : (
@@ -236,7 +236,6 @@ export default function CreatorProfilePage({ params }: { params: { id: string } 
         </section>
       )}
 
-      <p className="text-[11px] font-semibold text-ink-muted flex items-center gap-1.5"><FileText size={12} />Every number on this page is computed from the database on load — open the SQL drawer to see the {queries.length} queries.</p>
     </div>
   )
 }

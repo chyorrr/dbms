@@ -293,7 +293,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // ── Simulated sync (TikTok, or a platform without credentials / a non-real handle) ──
+      // ── Simulated sync (a platform without credentials / a non-real handle) ──
       // Monthly growth → a realistic single-sync bump, clamped to 0.5–3%.
       const pct = Math.min(3, Math.max(0.5, Number(before.last_month_pct) / 10))
       const [after] = await time('2 · UPDATE followers (fires trg_log_follower_snapshot)', UPDATE_SQL, [id, session.creatorId, pct.toFixed(2)])

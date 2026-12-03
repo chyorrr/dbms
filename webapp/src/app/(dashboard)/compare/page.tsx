@@ -32,15 +32,15 @@ interface Creator {
 }
 
 const METRICS: { key: keyof Creator; label: string; fmt: (v: number) => string; hint: string }[] = [
-  { key: 'followers', label: 'Total followers', fmt: v => formatNum(v), hint: 'SUM(social_accounts.followers)' },
-  { key: 'growth_30d', label: '30-day growth', fmt: v => formatPct(v), hint: 'fn_creator_growth_pct(id, 30)' },
-  { key: 'growth_90d', label: '90-day growth', fmt: v => formatPct(v), hint: 'fn_creator_growth_pct(id, 90)' },
-  { key: 'total_views', label: 'Total views', fmt: v => formatNum(v), hint: 'latest snapshot per post' },
-  { key: 'avg_views', label: 'Avg views / post', fmt: v => formatNum(v), hint: 'AVG over view_latest_metrics' },
-  { key: 'avg_likes', label: 'Avg likes / post', fmt: v => formatNum(v), hint: 'AVG over view_latest_metrics' },
-  { key: 'engagement_rate', label: 'Engagement rate', fmt: v => `${v.toFixed(2)}%`, hint: '(likes+comments+shares+saves) / views' },
-  { key: 'posts', label: 'Posts published', fmt: v => String(v), hint: 'COUNT(content)' },
-  { key: 'platforms_count', label: 'Active platforms', fmt: v => String(v), hint: 'COUNT(social_accounts)' },
+  { key: 'followers', label: 'Total followers', fmt: v => formatNum(v), hint: 'across all platforms' },
+  { key: 'growth_30d', label: '30-day growth', fmt: v => formatPct(v), hint: 'follower change, last 30 days' },
+  { key: 'growth_90d', label: '90-day growth', fmt: v => formatPct(v), hint: 'follower change, last 90 days' },
+  { key: 'total_views', label: 'Total views', fmt: v => formatNum(v), hint: 'across all posts' },
+  { key: 'avg_views', label: 'Avg views / post', fmt: v => formatNum(v), hint: 'average per post' },
+  { key: 'avg_likes', label: 'Avg likes / post', fmt: v => formatNum(v), hint: 'average per post' },
+  { key: 'engagement_rate', label: 'Engagement rate', fmt: v => `${v.toFixed(2)}%`, hint: 'how much people interact' },
+  { key: 'posts', label: 'Posts published', fmt: v => String(v), hint: 'all time' },
+  { key: 'platforms_count', label: 'Active platforms', fmt: v => String(v), hint: 'linked accounts' },
 ]
 
 const SIDE_COLORS = ['#2EB8A0', '#FF6B8A']
@@ -103,7 +103,7 @@ export default function ComparePage() {
         eyebrow="Scouting · side-by-side"
         title="Head-to-head"
         highlight="compare"
-        subtitle="Pick any two creators. Every cell below comes from view_creator_discovery — the winner of each metric lights up."
+        subtitle="Pick any two creators and see them side by side. The winner of each metric lights up."
         actions={<SqlPeek queries={queries} />}
       />
 
@@ -173,7 +173,7 @@ export default function ComparePage() {
               <div key={r.key} className="grid grid-cols-[1.3fr_1fr_1fr] items-center px-4 sm:px-6 py-3 border-b border-line last:border-0 hover:bg-cream transition-colors">
                 <div>
                   <p className="text-sm font-bold">{r.label}</p>
-                  <p className="text-[10px] font-mono text-ink-muted hidden sm:block">{r.hint}</p>
+                  <p className="text-[10px] font-semibold text-ink-muted hidden sm:block">{r.hint}</p>
                 </div>
                 {[r.va, r.vb].map((v, i) => {
                   const won = r.winner === i + 1
@@ -197,7 +197,7 @@ export default function ComparePage() {
           <section className="card p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
               <div>
-                <p className="eyebrow">Monthly total audience · DISTINCT ON + GROUP BY</p>
+                <p className="eyebrow">Monthly total audience</p>
                 <h2 className="h-display text-xl sm:text-2xl">Growth race</h2>
               </div>
               <ChartLegend series={[a.name, b.name]} />

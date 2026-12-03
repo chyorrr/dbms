@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Sparkles, Loader2, CalendarPlus, Check, Database, Send, FileJson, KeyRound, Clock } from 'lucide-react'
+import { Sparkles, Loader2, CalendarPlus, Check, Database, Send, KeyRound } from 'lucide-react'
 import { useApi, send } from '@/lib/useApi'
 import PlatformBadge from '@/components/PlatformBadge'
 import SqlPeek from '@/components/SqlPeek'
@@ -30,10 +30,10 @@ interface Result {
   _queries: any[]
 }
 
-const stepsFor = (ai: string) => [
-  { icon: Database, text: 'Running 10 SQL queries over your posts, metrics and growth history' },
-  { icon: Send, text: `Sending the numbers (not your raw rows) to ${ai}` },
-  { icon: Sparkles, text: `${ai} is reading the data and writing your strategy` },
+const STEPS = [
+  { icon: Database, text: 'Looking at your posts, metrics and growth' },
+  { icon: Send, text: 'Picking out what matters most' },
+  { icon: Sparkles, text: 'Writing your recommendations' },
 ]
 
 const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`
@@ -41,11 +41,9 @@ const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`
 export default function AiPanel({ onSaved }: { onSaved: (ids: number[]) => void }) {
   const status = useApi<any>('/api/insights/ai')
   const enabled = !!status.data?.enabled
-  const ai: string = status.data?.provider || 'AI'
   const [running, setRunning] = useState(false)
   const [step, setStep] = useState(0)
   const [result, setResult] = useState<Result | null>(null)
-  const [showBrief, setShowBrief] = useState(false)
   const [scheduled, setScheduled] = useState<Record<number, 'busy' | 'done'>>({})
 
   useEffect(() => {
@@ -63,10 +61,7 @@ export default function AiPanel({ onSaved }: { onSaved: (ids: number[]) => void 
       setResult(res)
       setScheduled({})
       onSaved(res.insights.map(i => i.insight_id))
-      toast(`${res.meta.provider} wrote 3 insights + ${res.ideas.length} post ideas`, {
-        kind: 'sql',
-        detail: `${res._queries.length - 1} queries → ${res.meta.model} (${(res.meta.ms / 1000).toFixed(1)}s) → INSERT … SELECT FROM unnest() RETURNING ${res.insights.length} rows`,
-      })
+      toast(`3 new insights + ${res.ideas.length} post ideas`, { kind: 'success' })
     } catch (e: any) {
       toast(e.message, { kind: 'error' })
     } finally {
@@ -88,9 +83,6 @@ export default function AiPanel({ onSaved }: { onSaved: (ids: number[]) => void 
     }
   }
 
-  const brief = result?.brief || status.data?.brief
-  const briefQueries = result?._queries || status.queries
-
   return (
     <section className="card p-0 overflow-hidden animate-fade-up">
       <div className="relative bg-gradient-to-br from-lavender via-pink-soft to-yellow p-6 sm:p-8 border-b-2 border-ink">
@@ -101,37 +93,32 @@ export default function AiPanel({ onSaved }: { onSaved: (ids: number[]) => void 
           </span>
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="sticker bg-ink text-yellow">{enabled ? `Powered by ${ai}` : 'AI · not connected'}</span>
-              {status.data?.model && <span className="sticker bg-paper font-mono">{status.data.model}</span>}
+              <span className="sticker bg-ink text-yellow">{enabled ? 'AI' : 'AI · unavailable'}</span>
             </div>
-            <h2 className="h-display text-2xl sm:text-3xl">Ask {enabled ? ai : 'the AI'} to read your numbers</h2>
+            <h2 className="h-display text-2xl sm:text-3xl">Get fresh AI recommendations</h2>
             <p className="text-ink/75 text-sm sm:text-base font-medium mt-1 max-w-2xl">
-              Postgres computes a brief of your growth trends, best formats, best time slots and top hashtags. The AI reads it and writes
-              three insights plus three ready-to-schedule posts. The insights are saved to <code className="font-mono font-bold">ai_insights</code> with one
-              multi-row <code className="font-mono font-bold">INSERT</code>.
+              We look at your growth trends, best formats, best posting times and top hashtags, then write
+              three insights plus three ready-to-schedule posts for you.
             </p>
           </div>
           <div className="flex flex-col gap-2 self-start lg:self-auto">
             <button onClick={ask} disabled={running || !enabled} className="btn btn-primary !text-base !px-6 !py-3.5">
               {running ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
-              {running ? `${ai} is thinking…` : result ? 'Ask again' : `Ask ${ai}`}
-            </button>
-            <button onClick={() => setShowBrief(v => !v)} disabled={!brief} className="btn btn-ghost btn-sm justify-center">
-              <FileJson size={14} />{showBrief ? 'Hide' : 'See'} what the AI sees
+              {running ? 'Thinking…' : result ? 'Generate again' : 'Generate insights'}
             </button>
           </div>
         </div>
         {!status.loading && !enabled && (
           <p className="relative mt-4 text-xs font-bold text-ink/80 flex items-start gap-2 bg-paper/70 border-2 border-ink rounded-xl px-3 py-2 max-w-2xl">
             <KeyRound size={14} className="shrink-0 mt-0.5" />
-            <span>AI is switched off on this server. Add a free <code className="font-mono">GEMINI_API_KEY</code> (or <code className="font-mono">ANTHROPIC_API_KEY</code>) to <code className="font-mono">.env.local</code> and Vercel to turn it on. You can still inspect the exact brief it would receive.</span>
+            <span>AI recommendations aren&apos;t available right now. You can still get a quick insight below.</span>
           </p>
         )}
       </div>
 
       {running && (
         <ol className="p-6 sm:p-8 space-y-3">
-          {stepsFor(ai).map((s, i) => {
+          {STEPS.map((s, i) => {
             const Icon = s.icon
             const state = i < step ? 'done' : i === step ? 'now' : 'todo'
             return (
@@ -148,11 +135,9 @@ export default function AiPanel({ onSaved }: { onSaved: (ids: number[]) => void 
 
       {result && !running && (
         <div className="p-6 sm:p-8">
-          <p className="text-[11px] font-black uppercase tracking-widest text-ink-muted mb-1">{result.meta.provider}&apos;s read</p>
+          <p className="text-[11px] font-black uppercase tracking-widest text-ink-muted mb-1">The big picture</p>
           <p className="h-display text-2xl sm:text-3xl leading-tight">“{result.headline}”</p>
           <p className="text-xs font-semibold text-ink-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="flex items-center gap-1"><Clock size={12} />{(result.meta.ms / 1000).toFixed(1)}s</span>
-            <span>{result.meta.input.toLocaleString()} tokens in · {result.meta.output.toLocaleString()} out</span>
             <span>3 insights saved below ↓</span>
             <SqlPeek queries={result._queries} label="SQL behind this" />
           </p>
@@ -191,19 +176,6 @@ export default function AiPanel({ onSaved }: { onSaved: (ids: number[]) => void 
         </div>
       )}
 
-      {showBrief && brief && (
-        <div className="border-t-2 border-ink bg-ink text-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <p className="text-sm font-bold">
-              This JSON is everything the AI receives: aggregates from {briefQueries?.length || 10} SQL queries. No passwords, emails or raw tables.
-            </p>
-            {briefQueries?.length > 0 && <SqlPeek queries={briefQueries} label="Brief SQL" />}
-          </div>
-          <pre className="text-[11px] leading-relaxed font-mono text-lime/90 max-h-96 overflow-auto whitespace-pre-wrap break-words">
-            {JSON.stringify(brief, null, 2)}
-          </pre>
-        </div>
-      )}
     </section>
   )
 }

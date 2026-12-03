@@ -1,9 +1,8 @@
-import { Instagram, Youtube, Music2, Globe } from 'lucide-react'
+import { Instagram, Youtube, Globe } from 'lucide-react'
 
 export const PLATFORM: Record<string, { color: string; bg: string; text: string; icon: any }> = {
   Instagram: { color: '#FF6B8A', bg: '#FFE0E8', text: '#C2264B', icon: Instagram },
   YouTube: { color: '#E85546', bg: '#FDE3DF', text: '#B3261A', icon: Youtube },
-  TikTok: { color: '#1C1A17', bg: '#1C1A17', text: '#E9FF52', icon: Music2 },
 }
 
 export default function PlatformBadge({ platform, size = 'sm', iconOnly = false }: { platform: string; size?: 'sm' | 'md'; iconOnly?: boolean }) {

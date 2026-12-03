@@ -28,8 +28,7 @@ export default function InsightsPage() {
       setFreshIds([res.insight.insight_id])
       setLastRun(res._queries || [])
       toast(`New ${res.insight.insight_type} insight`, {
-        kind: 'sql',
-        detail: `${(res._queries || []).length - 1} analytic queries → INSERT INTO ai_insights … RETURNING insight_id = ${res.insight.insight_id}`,
+        kind: 'success',
       })
       if (type !== 'All' && type !== res.insight.insight_type) setType('All')
       else await reload()
@@ -51,10 +50,10 @@ export default function InsightsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="AI Insights"
-        title="Advice written"
-        highlight="from your data"
-        subtitle="Every recommendation is computed from real SQL over your posts, metrics and growth history — not canned text."
+        eyebrow="AI insights"
+        title="What to do"
+        highlight="next"
+        subtitle="Personal recommendations based on your posts, growth and audience."
         actions={
           <>
             {lastRun.length > 0 && <SqlPeek queries={lastRun} label="Last generation" />}
@@ -72,16 +71,15 @@ export default function InsightsPage() {
             <Brain size={30} />
           </span>
           <div className="flex-1">
-            <h2 className="h-display !text-white text-2xl sm:text-3xl">Or: pure SQL, no AI</h2>
+            <h2 className="h-display !text-white text-2xl sm:text-3xl">Quick insights</h2>
             <p className="text-white/70 text-sm sm:text-base font-medium mt-1 max-w-2xl">
-              Runs five analytic queries — best format (CTE + GROUP BY HAVING), fastest-growing account (LAG window view),
-              best weekday × hour slot (EXTRACT DOW/HOUR) and your next milestone (<code className="font-mono text-yellow">regr_slope</code> regression) —
-              then writes the result into <code className="font-mono text-yellow">ai_insights</code>.
+              An instant tip straight from your numbers: your best-performing format, your fastest-growing account,
+              the best day and time to post, and when you&apos;ll hit your next follower milestone.
             </p>
           </div>
           <button onClick={generate} disabled={generating} className="btn btn-yellow !text-base !px-6 !py-3.5 self-start lg:self-auto">
             {generating ? <Loader2 size={18} className="animate-spin" /> : <Wand2 size={18} />}
-            {generating ? 'Crunching…' : 'Generate from my data'}
+            {generating ? 'Crunching…' : 'Get a quick insight'}
           </button>
         </div>
       </section>
@@ -91,8 +89,8 @@ export default function InsightsPage() {
           <div>
             <h2 className="h-display text-xl flex items-center gap-2"><CalendarClock size={20} />When should you post?</h2>
             <p className="text-xs text-ink-muted font-semibold mt-0.5 max-w-xl">
-              Average engagement rate of every published post, bucketed by weekday and 4-hour block (IST). Few posts of your own?
-              Switch to <b>Everyone</b> to borrow the whole platform&apos;s pattern.
+              The darker the square, the better your posts do at that day and time (IST). Not many posts yet?
+              Switch to <b>Everyone</b> to see what works across all creators.
             </p>
           </div>
         </div>
@@ -116,7 +114,7 @@ export default function InsightsPage() {
       </div>
 
       {loading && !data ? <SkeletonRows rows={3} className="h-40" /> : !data?.insights?.length ? (
-        <EmptyState title="No insights yet" message="Hit “Generate from my data” to create your first one." />
+        <EmptyState title="No insights yet" message="Hit “Generate insights” or “Get a quick insight” to create your first one." />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 stagger">
           {data.insights.map((i: any) => (

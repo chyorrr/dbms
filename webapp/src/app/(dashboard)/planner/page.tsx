@@ -44,10 +44,10 @@ export default function PlannerPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Content planner · rows where posted_at > NOW()"
+        eyebrow="Content planner"
         title="Plan the"
         highlight="week."
-        subtitle="Scheduled posts live in the same content table — the analytics views simply ignore anything in the future until you publish it."
+        subtitle="Plan and schedule upcoming posts. Scheduled posts don't affect your analytics until they go live."
         actions={<SqlPeek queries={planner.queries} />}
       />
 
@@ -76,7 +76,7 @@ function BestTimes({ slots, onPick }: { slots: any[]; onPick: (iso: string) => v
     <section className="card p-4 sm:p-5 bg-ink text-white">
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <span className="sticker bg-lime text-ink"><TrendingUp size={12} strokeWidth={3} />Best time to post</span>
-        <span className="text-xs font-semibold text-white/60">GROUP BY weekday × 3-hour block · avg engagement rate across all creators</span>
+        <span className="text-xs font-semibold text-white/60">Average engagement by day and time, across all creators</span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {slots.map((s, i) => (
@@ -111,8 +111,8 @@ function ScheduleComposer({ accounts, when, setWhen, onDone }: { accounts: any[]
     try {
       const res = await send('/api/content', 'POST', { accountId: selected, contentType, caption, scheduledAt: fromLocalInput(when) })
       toast(`Scheduled for ${formatDate(res.post.posted_at, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, {
-        kind: 'sql',
-        detail: `INSERT INTO content (posted_at in the future) → content_id ${res.post.content_id}${res.tags.length ? ` · ${res.tags.length} tag${res.tags.length > 1 ? 's' : ''} via content_keywords` : ''}`,
+        kind: 'success',
+        detail: res.tags.length ? `${res.tags.length} hashtag${res.tags.length > 1 ? 's' : ''} added` : undefined,
       })
       setCaption('')
       onDone()
@@ -127,7 +127,7 @@ function ScheduleComposer({ accounts, when, setWhen, onDone }: { accounts: any[]
     <section id="schedule-composer" className="card p-4 sm:p-5 bg-paper scroll-mt-24">
       <div className="flex items-center justify-between mb-3">
         <h2 className="h-display text-xl flex items-center gap-2"><CalendarClock size={18} />Schedule a post</h2>
-        <span className="sticker bg-lavender rotate-2">future INSERT</span>
+        <span className="sticker bg-lavender rotate-2">Scheduled</span>
       </div>
       {accounts.length === 0 ? (
         <p className="text-sm text-ink-muted">No accounts yet. <Link href="/accounts/add" className="font-bold underline">Link one</Link> first.</p>
@@ -153,7 +153,7 @@ function ScheduleComposer({ accounts, when, setWhen, onDone }: { accounts: any[]
           <label className="label mt-3" htmlFor="when">Publish at <span className="normal-case font-semibold text-ink-muted">— your local time</span></label>
           <input id="when" type="datetime-local" value={when} onChange={e => setWhen(e.target.value)} className="input" />
           <button onClick={schedule} disabled={busy || !caption.trim() || !when} className="btn btn-primary w-full mt-3">
-            <CalendarClock size={15} />{busy ? 'Writing to PostgreSQL…' : `Schedule${tagCount ? ` · ${tagCount} tag${tagCount > 1 ? 's' : ''}` : ''}`}
+            <CalendarClock size={15} />{busy ? 'Scheduling…' : `Schedule${tagCount ? ` · ${tagCount} tag${tagCount > 1 ? 's' : ''}` : ''}`}
           </button>
         </>
       )}

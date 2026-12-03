@@ -222,12 +222,12 @@ function drawFrame(t) {
     lockup(470, 190 * pop, 150, { t: prog(t, 0.3, 1.4), spin: Math.sin(t * 3) * 0.08, reveal: easeOut(prog(t, 0.55, 1.25)) })
     const ta = easeOut(prog(t, 1.3, 1.9))
     g.globalAlpha = (1 - out) * ta; font(44, 600, BODY); g.fillStyle = C.muted; g.textAlign = 'center'
-    g.fillText('Know which creators are worth paying for.', W / 2, 660 + (1 - ta) * 20)
+    g.fillText('Track everything. Know what works. Grow.', W / 2, 660 + (1 - ta) * 20)
     g.textAlign = 'left'
-    sticker(W / 2 - 330, 740, 'Instagram', C.pink, -0.05, easeOut(prog(t, 1.7, 2.1)) * (1 - out), '#fff')
-    sticker(W / 2 - 120, 752, 'YouTube', '#FF0033', 0.04, easeOut(prog(t, 1.85, 2.25)) * (1 - out), '#fff')
-    sticker(W / 2 + 70, 738, 'AI Strategist', C.yellow, -0.03, easeOut(prog(t, 2.0, 2.4)) * (1 - out))
-    sticker(W / 2 + 330, 750, 'PostgreSQL', C.teal, 0.05, easeOut(prog(t, 2.15, 2.55)) * (1 - out), '#fff')
+    sticker(W / 2 - 400, 740, 'Instagram', C.pink, -0.05, easeOut(prog(t, 1.7, 2.1)) * (1 - out), '#fff')
+    sticker(W / 2 - 190, 752, 'YouTube', '#FF0033', 0.04, easeOut(prog(t, 1.85, 2.25)) * (1 - out), '#fff')
+    sticker(W / 2 + 0, 738, 'AI insights', C.yellow, -0.03, easeOut(prog(t, 2.0, 2.4)) * (1 - out))
+    sticker(W / 2 + 230, 750, 'All in one place', C.teal, 0.05, easeOut(prog(t, 2.15, 2.55)) * (1 - out), '#fff')
     g.restore()
   }
 
@@ -252,9 +252,9 @@ function drawFrame(t) {
 
     // copy blocks on the left
     const blocks = [
-      [3.3, 8.0, 'AUDIT', C.yellow, ['Spot fake', '[followers]', 'in seconds.'], 'Paste any Instagram handle. Get a 0–100 score, real engagement and a fair price before you pay a rupee.'],
-      [8.0, 12.4, 'YOUTUBE + MOBILE', C.pink, ['YouTube too.', 'Right from', 'your [phone.]'], 'Views per subscriber, Shorts vs long-form and hidden sponsorships, wherever you are.'],
-      [12.4, 16.4, 'CAMPAIGNS + AI', C.lime, ['Know your', 'real [CPM.]', 'Every deal.'], 'Budget, fees and deliverables tracked live. Ask the AI Strategist and get answers backed by your own data.'],
+      [3.3, 8.0, 'TRACK', C.yellow, ['Track any', '[account]', 'in seconds.'], 'Real engagement, growth and audience quality for any Instagram profile, not just follower counts.'],
+      [8.0, 12.4, 'YOUTUBE + MOBILE', C.pink, ['Instagram +', 'YouTube.', 'One [place.]'], 'Every platform and every account together, on your laptop and your phone.'],
+      [12.4, 16.4, 'AI + CAMPAIGNS', C.lime, ['Know what', '[works.]', 'Act on it.'], 'AI turns your numbers into next steps. Posts, campaigns and results tracked live.'],
     ]
     for (const [a, b, kick, col, lines, sub] of blocks) {
       const al = life(t, a, b, 0.7, 0.45)
@@ -271,13 +271,13 @@ function drawFrame(t) {
   if (t >= 16.3 && t < 20.4) {
     const al = life(t, 16.4, 20.3, 0.6, 0.5)
     const roles = [
-      ['crew', 'Manager', 'Rank your roster by growth', C.lav],
-      ['discover', 'A&R scout', 'Find the next breakout first', C.sky],
-      ['dashboard', 'Creator', 'See what grows you', C.lime],
+      ['crew', 'Manager', 'See who needs attention', C.lav],
+      ['discover', 'A&R scout', 'Find the next breakout', C.sky],
+      ['dashboard', 'Creator', 'What to post, and when', C.lime],
     ]
     const step = clamp(Math.floor((t - 16.6) / 1.15), 0, 2)
     const within = (t - 16.6) - step * 1.15
-    headline(['One database.', '[Five roles.]'], 120, 340, 90, al)
+    headline(['One place.', '[Every role.]'], 120, 340, 90, al)
     for (let i = 0; i < 3; i++) {
       const on = i === step
       const ya = 560 + i * 92
@@ -307,9 +307,9 @@ function drawFrame(t) {
     lockup(450, 160 * pop, 128, { dark: true, spin: Math.sin(t * 2.5) * 0.1, reveal: a })
     const b = easeOut(prog(t, 21.0, 21.5))
     g.globalAlpha = b; font(42, 600, BODY); g.fillStyle = 'rgba(255,255,255,0.78)'; g.textAlign = 'center'
-    g.fillText('Pay creators for results, not follower counts.', W / 2, 640)
+    g.fillText('Track everything. Know what works. Grow.', W / 2, 640)
     g.textAlign = 'left'
-    const chips = [['PostgreSQL', C.teal, '#fff'], ['Next.js', C.paper, C.ink], ['Supabase', C.lime, C.ink], ['Gemini + Claude', C.yellow, C.ink]]
+    const chips = [['Creators', C.lime, C.ink], ['Managers', C.lav, C.ink], ['Brands', C.pink, '#fff'], ['Scouts', C.sky, C.ink]]
     font(24, 700, BODY)
     const widths = chips.map(c => g.measureText(c[0]).width + 24 * 1.3)
     let cx = W / 2 - (widths.reduce((s, w) => s + w, 0) + 24 * 3) / 2

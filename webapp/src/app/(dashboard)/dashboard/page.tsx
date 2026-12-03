@@ -70,8 +70,8 @@ export default function DashboardPage() {
       {/* ── KPI ROW ─────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 stagger">
         <StatCard label="Total followers" value={s?.total_followers} delta={s?.growth_30d} deltaLabel="last 30 days" icon={Users} accent="#E9FF52" loading={loading} />
-        <StatCard label="Total views" value={s?.total_views} hint="latest snapshot per post" icon={Eye} accent="#9ED8FF" loading={loading} />
-        <StatCard label="Avg engagement" value={s?.avg_engagement_rate} format={n => n.toFixed(2) + '%'} hint="(likes+comments+shares+saves) / views" icon={Zap} accent="#FF6B8A" loading={loading} />
+        <StatCard label="Total views" value={s?.total_views} hint="across all your posts" icon={Eye} accent="#9ED8FF" loading={loading} />
+        <StatCard label="Avg engagement" value={s?.avg_engagement_rate} format={n => n.toFixed(2) + '%'} hint="how much people interact per view" icon={Zap} accent="#FF6B8A" loading={loading} />
         <StatCard label="Posts" value={s?.total_posts} format={n => String(Math.round(n))} hint={s ? `${formatNum(s.total_saves)} saves total` : undefined} icon={FileText} accent="#ABFF57" loading={loading} />
       </div>
 
@@ -81,7 +81,7 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
               <h2 className="h-display text-xl">Follower trajectory</h2>
-              <p className="text-xs text-ink-muted font-semibold mt-0.5">Monthly snapshots from <code className="font-mono text-ink">account_growth_history</code></p>
+              <p className="text-xs text-ink-muted font-semibold mt-0.5">Your followers, month by month</p>
             </div>
             <div className="flex border-2 border-ink rounded-xl overflow-hidden shadow-brutal-sm">
               {(['3M', '6M'] as Range[]).map(r => (
@@ -176,7 +176,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="h-display text-xl">Top posts</h2>
-              <p className="text-xs text-ink-muted font-semibold mt-0.5">Ranked with <code className="font-mono text-ink">DENSE_RANK() OVER (PARTITION BY creator)</code></p>
+              <p className="text-xs text-ink-muted font-semibold mt-0.5">Your best posts by engagement</p>
             </div>
             <Link href="/content" className="btn btn-sm btn-ghost">All posts <ArrowUpRight size={13} /></Link>
           </div>
@@ -268,8 +268,7 @@ export default function DashboardPage() {
         <div className="mt-5 card bg-forest text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 animate-fade-up">
           <span className="w-12 h-12 rounded-xl bg-lime border-2 border-ink flex items-center justify-center shrink-0 text-ink"><TrendingUp size={22} /></span>
           <p className="text-sm sm:text-base font-medium leading-relaxed flex-1">
-            Your audience changed <b className="text-lime">{formatPct(s.growth_30d)}</b> in 30 days and <b className="text-lime">{formatPct(s.growth_90d)}</b> in 90 days —
-            computed live by the stored function <code className="font-mono text-yellow">fn_creator_growth_pct()</code> over the weak entity <code className="font-mono text-yellow">account_growth_history</code>.
+            Your audience changed <b className="text-lime">{formatPct(s.growth_30d)}</b> in 30 days and <b className="text-lime">{formatPct(s.growth_90d)}</b> in 90 days.
           </p>
           <Link href="/growth" className="btn btn-yellow btn-sm self-start sm:self-auto">Growth details <ArrowUpRight size={13} /></Link>
         </div>

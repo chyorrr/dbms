@@ -81,15 +81,15 @@ export default function GrowthPage() {
         eyebrow="Growth history"
         title="Every follower,"
         highlight="on the record"
-        subtitle="Month-over-month change per account, calculated with the LAG() window function over the weak entity account_growth_history."
+        subtitle="How each of your accounts has grown, month by month, plus where it's heading next."
         actions={<><ExportButton dataset="growth" /><SqlPeek queries={queries} /></>}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 stagger">
         <StatCard label="Audience now" value={t?.total_followers} icon={Users} loading={loading} hint="sum of all accounts" />
-        <StatCard label="30-day growth" value={t?.growth_30d} format={n => formatPct(n)} icon={Zap} accent="#ABFF57" loading={loading} hint="fn_creator_growth_pct(id, 30)" />
-        <StatCard label="90-day growth" value={t?.growth_90d} format={n => formatPct(n)} icon={TrendingUp} accent="#FF6B8A" loading={loading} hint="fn_creator_growth_pct(id, 90)" />
-        <StatCard label="6-month growth" value={t?.growth_180d} format={n => formatPct(n)} icon={CalendarRange} accent="#C9B6FF" loading={loading} hint="fn_creator_growth_pct(id, 180)" />
+        <StatCard label="30-day growth" value={t?.growth_30d} format={n => formatPct(n)} icon={Zap} accent="#ABFF57" loading={loading} hint="last 30 days" />
+        <StatCard label="90-day growth" value={t?.growth_90d} format={n => formatPct(n)} icon={TrendingUp} accent="#FF6B8A" loading={loading} hint="last 90 days" />
+        <StatCard label="6-month growth" value={t?.growth_180d} format={n => formatPct(n)} icon={CalendarRange} accent="#C9B6FF" loading={loading} hint="last 6 months" />
       </div>
 
       <section className="card p-5 sm:p-6 mt-5 animate-fade-up">
@@ -97,7 +97,7 @@ export default function GrowthPage() {
           <div>
             <h2 className="h-display text-xl flex items-center gap-2">Audience trend <span className="sticker bg-lavender !text-[10px] -rotate-2"><Telescope size={11} />+ 3-month forecast</span></h2>
             <p className="text-xs text-ink-muted font-semibold mt-0.5">
-              Solid = monthly snapshots · dashed = linear regression (<code className="font-mono text-ink">regr_slope</code>) projected forward
+              Solid = actual followers · dashed = projected at your current pace
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -134,20 +134,20 @@ export default function GrowthPage() {
               {forecast.length > 0 && (() => {
                 const r2 = Math.min(...forecast.map(f => f.r2))
                 const c = confidence(r2)
-                return <span className={`chip ${c.cls} !text-ink`}>{c.label} · R² {r2.toFixed(2)}</span>
+                return <span className={`chip ${c.cls} !text-ink`}>{c.label}</span>
               })()}
               {forecast.some(f => f.accelerating) && <span className="chip bg-pink text-white"><Rocket size={10} />growth is accelerating</span>}
             </div>
             <p className="text-[11px] text-white/50 font-medium mt-4 leading-relaxed">
-              Fitted in PostgreSQL with <span className="font-mono text-yellow">regr_slope(follower_count, days)</span> over the last 3 months of the weak entity.
-              “Accelerating” = last month&apos;s slope beats the 3-month slope by 15%+.
+              Based on your growth over the last 3 months.
+              “Accelerating” means last month grew at least 15% faster than your 3-month pace.
             </p>
           </div>
 
           <div className="lg:col-span-3 card p-5 sm:p-6 animate-fade-up">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="h-display text-xl flex items-center gap-2"><Flag size={18} />Milestones</h2>
-              <span className="text-[11px] font-bold text-ink-muted">ETA = (milestone − followers) ÷ slope</span>
+              <span className="text-[11px] font-bold text-ink-muted">Estimated at your current pace</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {forecast.map(f => <MilestoneRow key={f.account_id} f={f} />)}
@@ -164,7 +164,7 @@ export default function GrowthPage() {
               <div key={a.account_id} className="card card-hover p-5 animate-fade-up">
                 <div className="flex items-center justify-between gap-2">
                   <PlatformBadge platform={a.platform} size="md" />
-                  <span className="text-[11px] font-bold text-ink-muted">{a.snapshots} snapshots</span>
+                  <span className="text-[11px] font-bold text-ink-muted">{a.snapshots} data points</span>
                 </div>
                 <p className="font-bold mt-3">@{a.username}</p>
                 <div className="flex items-end justify-between mt-1">
@@ -179,12 +179,11 @@ export default function GrowthPage() {
           <div className="card bg-yellow p-5 -rotate-[0.6deg]">
             <div className="flex items-center gap-2 mb-2">
               <DatabaseZap size={18} />
-              <p className="font-display font-extrabold">Nobody types these rows</p>
+              <p className="font-display font-extrabold">Tracked automatically</p>
             </div>
             <p className="text-sm font-medium leading-relaxed">
-              Whenever <code className="font-mono font-bold">social_accounts.followers</code> changes, the trigger{' '}
-              <code className="font-mono font-bold">trg_log_follower_snapshot</code> inserts a snapshot into the weak entity automatically.
-              Try <b>Sync Data</b> and watch a new row appear here.
+              Whenever your follower count changes, socAil records it here for you.
+              Try <b>Sync Data</b> and watch a new entry appear.
             </p>
           </div>
 
@@ -200,13 +199,13 @@ export default function GrowthPage() {
         <section className="card p-5 sm:p-6 xl:col-span-2 animate-fade-up">
           <h2 className="h-display text-xl">Month-over-month</h2>
           <p className="text-xs text-ink-muted font-semibold mt-0.5 mb-4">
-            <code className="font-mono text-ink">follower_count - LAG(follower_count) OVER (PARTITION BY account_id ORDER BY recorded_at)</code>
+            How many followers each account gained or lost since the previous month
           </p>
           {loading ? <SkeletonRows rows={8} className="h-10" /> : (
             <div className="overflow-x-auto -mx-2 max-h-[560px] overflow-y-auto">
               <table className="table-brutal min-w-[520px]">
                 <thead className="sticky top-0 bg-paper z-10">
-                  <tr><th>Snapshot</th><th>Account</th><th className="!text-right">Followers</th><th className="!text-right">Change</th><th className="!text-right">%</th></tr>
+                  <tr><th>Date</th><th>Account</th><th className="!text-right">Followers</th><th className="!text-right">Change</th><th className="!text-right">%</th></tr>
                 </thead>
                 <tbody>
                   {table.map(h => (

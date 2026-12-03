@@ -48,7 +48,7 @@ export default function UsersPage() {
         eyebrow="Administration"
         title="Users &"
         highlight="roles"
-        subtitle="Every account joined with its role and 1:1 specialisation table (creators, managers, a_r_professionals) and the brand it works for."
+        subtitle="Every account on socAil with its role, profile details and the brand it works for."
         actions={<><ExportButton dataset="users" /><SqlPeek queries={queries} /></>}
       />
 
@@ -81,7 +81,7 @@ export default function UsersPage() {
               <div className="overflow-x-auto">
                 <table className="table-brutal">
                   <thead>
-                    <tr><th>User</th><th>Role</th><th>Profile</th><th className="hidden md:table-cell">Joined</th><th className="hidden lg:table-cell">user_id</th></tr>
+                    <tr><th>User</th><th>Role</th><th>Profile</th><th className="hidden md:table-cell">Joined</th><th className="hidden lg:table-cell">ID</th></tr>
                   </thead>
                   <tbody>
                     {users.map((u: any) => {

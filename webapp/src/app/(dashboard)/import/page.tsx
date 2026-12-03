@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { RefreshCw, Download, Database, Zap, Layers, CheckCircle2, Clock, Plus, Youtube, Instagram, Radio, Info, ThumbsUp, MessageCircle, Eye } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
-import SqlCode from '@/components/SqlCode'
 import PlatformBadge from '@/components/PlatformBadge'
 import { ErrorState, EmptyState, SkeletonRows } from '@/components/States'
 import { toast } from '@/components/Toaster'
@@ -37,28 +36,18 @@ const SOURCE = {
 } as const
 
 const liveSteps = (src: keyof typeof SOURCE) => [
-  { icon: SOURCE[src].icon, title: SOURCE[src].api, bg: SOURCE[src].bg },
-  { icon: Database, title: `UPDATE real ${SOURCE[src].unit}`, bg: '#E9FF52' },
-  { icon: Zap, title: 'TRIGGER fired', bg: '#FF6B8A' },
-  { icon: Layers, title: `Upsert ${SOURCE[src].items} + snapshots`, bg: '#ABFF57' },
+  { icon: SOURCE[src].icon, title: `Fetch from ${SOURCE[src].name}`, bg: SOURCE[src].bg },
+  { icon: Database, title: `Update ${SOURCE[src].unit}`, bg: '#E9FF52' },
+  { icon: Zap, title: 'Log growth history', bg: '#FF6B8A' },
+  { icon: Layers, title: `Refresh ${SOURCE[src].items} & stats`, bg: '#ABFF57' },
 ]
 
 const STEPS = [
-  { icon: Download, title: 'Simulated platform fetch', bg: '#9ED8FF' },
-  { icon: Database, title: 'UPDATE social_accounts', bg: '#E9FF52' },
-  { icon: Zap, title: 'TRIGGER fired', bg: '#FF6B8A' },
-  { icon: Layers, title: 'INSERT metric snapshots', bg: '#ABFF57' },
+  { icon: Download, title: 'Simulated fetch', bg: '#9ED8FF' },
+  { icon: Database, title: 'Update followers', bg: '#E9FF52' },
+  { icon: Zap, title: 'Log growth history', bg: '#FF6B8A' },
+  { icon: Layers, title: 'Refresh post stats', bg: '#ABFF57' },
 ]
-
-const TRIGGER_SQL = `CREATE TRIGGER trg_log_follower_snapshot
-AFTER INSERT OR UPDATE OF followers ON social_accounts
-FOR EACH ROW EXECUTE FUNCTION fn_log_follower_snapshot();
-
--- fn_log_follower_snapshot():
-INSERT INTO account_growth_history (account_id, recorded_at, follower_count)
-VALUES (NEW.account_id, date_trunc('minute', NOW()), NEW.followers)
-ON CONFLICT (account_id, recorded_at)
-DO UPDATE SET follower_count = EXCLUDED.follower_count;`
 
 export default function SyncPage() {
   const { data, error, loading, reload, queries } = useApi<any>('/api/import')
@@ -82,10 +71,10 @@ export default function SyncPage() {
       setResult({ ...res, account })
       const src = res.mode === 'youtube' || res.mode === 'instagram' ? SOURCE[res.mode as 'youtube' | 'instagram'] : null
       toast(src ? `Live data pulled from ${src.name} for @${account.username}` : `@${account.username} synced (simulated)`, {
-        kind: 'sql',
+        kind: 'success',
         detail: src
-          ? `${formatFull(res.channel?.subscribers)} real ${src.unit} · ${res.inserted} new + ${res.updated} updated ${src.items} · ${res.snapshots} snapshots`
-          : `UPDATE social_accounts → +${formatFull(res.gained)} followers · trigger logged history · ${res.snapshots} snapshot${res.snapshots === 1 ? '' : 's'} inserted`,
+          ? `${formatFull(res.channel?.subscribers)} ${src.unit} · ${res.inserted} new + ${res.updated} updated ${src.items}`
+          : `+${formatFull(res.gained)} followers · ${res.snapshots} post${res.snapshots === 1 ? '' : 's'} refreshed`,
       })
       reload()
     } catch (e: any) {
@@ -110,12 +99,12 @@ export default function SyncPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Data pipeline · triggers in action"
+        eyebrow="Sync"
         title="Sync your"
         highlight="accounts."
-        subtitle={<>A sync updates your follower count. The database itself — not the app — notices and writes the history row, thanks to a trigger. {youtubeLive || instagramUser || instagramLive
-          ? <b>Accounts marked LIVE pull real numbers: {[youtubeLive && 'YouTube via the official API', (instagramLive || instagramUser) && 'Instagram via public profile data (any public account)'].filter(Boolean).join(' and ')}.</b>
-          : 'Syncs are simulated until a YouTube API key or Instagram token is configured.'}</>}
+        subtitle={<>A sync refreshes your follower count and post stats, and adds a new point to your growth history automatically. {youtubeLive || instagramUser || instagramLive
+          ? <b>Accounts marked LIVE pull real numbers: {[youtubeLive && 'YouTube', (instagramLive || instagramUser) && 'Instagram (any public account)'].filter(Boolean).join(' and ')}.</b>
+          : 'Syncs use simulated numbers until a live YouTube or Instagram connection is set up.'}</>}
         actions={<SqlPeek queries={result ? [...log, ...queries] : queries} />}
       />
 
@@ -141,7 +130,7 @@ export default function SyncPage() {
                 </div>
                 <div className="ml-auto flex flex-col items-end gap-1">
                   {isLiveAccount(a) ? (
-                    <span className="chip bg-coral text-white"><Radio size={11} className="animate-pulse" />LIVE API</span>
+                    <span className="chip bg-coral text-white"><Radio size={11} className="animate-pulse" />LIVE</span>
                   ) : (
                     <span className="chip bg-cream">simulated</span>
                   )}
@@ -156,7 +145,7 @@ export default function SyncPage() {
                   <p className="font-display font-extrabold text-3xl tabular-nums">{formatFull(a.followers)}</p>
                 </div>
                 <div className="text-right text-[11px] font-semibold text-ink-muted leading-5">
-                  <p>{a.snapshots} history rows</p>
+                  <p>{a.snapshots} growth entries</p>
                   <p>{a.recent_posts} posts in last 30d</p>
                   <p className="flex items-center gap-1 justify-end"><Clock size={11} />{timeAgo(a.last_snapshot)}</p>
                 </div>
@@ -175,7 +164,7 @@ export default function SyncPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
               <p className="eyebrow">Sync of @{result.account.username}</p>
-              <h2 className="h-display text-2xl">{liveSrc ? `Real ${SOURCE[liveSrc].name} data → one transaction` : 'One transaction, four steps'}</h2>
+              <h2 className="h-display text-2xl">{liveSrc ? `Fresh ${SOURCE[liveSrc].name} data` : 'What happened in this sync'}</h2>
             </div>
             <span className={`sticker rotate-2 ${result.gained >= 0 ? 'bg-lime' : 'bg-pink text-white'}`}>{result.gained >= 0 ? '+' : ''}{formatFull(result.gained)} followers</span>
           </div>
@@ -200,7 +189,7 @@ export default function SyncPage() {
                   {' '}· {formatFull(result.channel.videoCount)} {SOURCE[liveSrc].items}
                 </p>
               </div>
-              <span className="chip bg-coral text-white ml-auto">from {SOURCE[liveSrc].host}</span>
+              <span className="chip bg-coral text-white ml-auto">from {SOURCE[liveSrc].name}</span>
             </div>
           )}
 
@@ -210,17 +199,17 @@ export default function SyncPage() {
               const active = step === i
               const Icon = s.icon
               const detail = live ? [
-                <>{SOURCE[liveSrc!].host} → <b>{result.channel?.subscribers == null ? 'hidden' : formatFull(result.channel.subscribers)}</b> {SOURCE[liveSrc!].unit}, <b>{result.videos?.length ?? 0}</b> latest {SOURCE[liveSrc!].items}</>,
+                <>{SOURCE[liveSrc!].name} → <b>{result.channel?.subscribers == null ? 'hidden' : formatFull(result.channel.subscribers)}</b> {SOURCE[liveSrc!].unit}, <b>{result.videos?.length ?? 0}</b> latest {SOURCE[liveSrc!].items}</>,
                 <>followers <b>{formatFull(result.before)}</b> → <b>{formatFull(result.after)}</b></>,
                 result.gained !== 0
-                  ? <>account_growth_history ← ({result.triggerRow?.account_id}, {formatDate(result.triggerRow?.recorded_at, { hour: '2-digit', minute: '2-digit' })}, <b>{formatFull(result.triggerRow?.follower_count)}</b>)</>
-                  : <>Count unchanged → the trigger skipped (<span className="font-mono">IS NOT DISTINCT FROM</span>) — no duplicate history row</>,
-                <><b>{result.inserted}</b> new + <b>{result.updated}</b> existing {SOURCE[liveSrc!].items} (ON CONFLICT) · <b>{result.snapshots}</b> real snapshots</>,
+                  ? <>Saved <b>{formatFull(result.triggerRow?.follower_count)}</b> at {formatDate(result.triggerRow?.recorded_at, { hour: '2-digit', minute: '2-digit' })}</>
+                  : <>Count unchanged, so nothing new was logged</>,
+                <><b>{result.inserted}</b> new + <b>{result.updated}</b> updated {SOURCE[liveSrc!].items} · <b>{result.snapshots}</b> stats refreshed</>,
               ][i] : [
                 <>Was <b>{formatFull(result.before)}</b>, last month grew {formatPct(result.lastMonthPct)} → this sync +{(result.pct ?? 0).toFixed(2)}%</>,
-                <>followers = <b>{formatFull(result.after)}</b> · 1 row updated</>,
-                <>account_growth_history ← ({result.triggerRow?.account_id}, {formatDate(result.triggerRow?.recorded_at, { hour: '2-digit', minute: '2-digit' })}, <b>{formatFull(result.triggerRow?.follower_count)}</b>)</>,
-                <><b>{result.snapshots}</b> new engagement_metrics row{result.snapshots === 1 ? '' : 's'} via INSERT … SELECT</>,
+                <>Now <b>{formatFull(result.after)}</b> followers</>,
+                <>Saved <b>{formatFull(result.triggerRow?.follower_count)}</b> at {formatDate(result.triggerRow?.recorded_at, { hour: '2-digit', minute: '2-digit' })}</>,
+                <><b>{result.snapshots}</b> post{result.snapshots === 1 ? '' : 's'} refreshed with new stats</>,
               ][i]
               return (
                 <li
@@ -238,7 +227,7 @@ export default function SyncPage() {
                   </div>
                   <p className="font-display font-extrabold leading-tight">{s.title}</p>
                   <p className="text-xs font-medium mt-1.5 leading-relaxed">{detail}</p>
-                  {i === 2 && <p className="text-[10px] font-extrabold uppercase tracking-wider mt-2">No app code wrote this row</p>}
+                  {i === 2 && <p className="text-[10px] font-extrabold uppercase tracking-wider mt-2">Recorded automatically</p>}
                 </li>
               )
             })}
@@ -269,20 +258,18 @@ export default function SyncPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="card p-5 sm:p-6 bg-ink text-white">
           <div className="flex items-center gap-2 mb-3">
-            <span className="sticker bg-pink text-white"><Zap size={12} strokeWidth={3} />Trigger</span>
-            <span className="text-xs font-semibold text-white/60">defined in schema.sql</span>
+            <span className="sticker bg-pink text-white"><Zap size={12} strokeWidth={3} />Automatic</span>
           </div>
-          <h2 className="font-display font-extrabold text-2xl">Why history writes itself</h2>
-          <p className="text-sm text-white/70 font-medium mt-2 mb-4 leading-relaxed">
-            <span className="font-mono text-yellow">account_growth_history</span> is a weak entity — it only exists through its owning account.
-            Instead of trusting every piece of app code to remember to log a snapshot, PostgreSQL does it on every follower change.
+          <h2 className="font-display font-extrabold text-2xl">Your growth history keeps itself</h2>
+          <p className="text-sm text-white/70 font-medium mt-2 leading-relaxed">
+            Every time a follower count changes, whether from a sync or an edit, socAil saves a new entry to your growth history.
+            You never have to log anything by hand, and your Growth and Dashboard charts stay up to date.
           </p>
-          <SqlCode sql={TRIGGER_SQL} className="!bg-black/40 border border-white/10" />
         </section>
 
         <section className="card p-5 sm:p-6 overflow-hidden">
-          <p className="eyebrow">view_account_growth · LAG() window</p>
-          <h2 className="h-display text-xl mb-4">Latest history rows</h2>
+          <p className="eyebrow">Growth history</p>
+          <h2 className="h-display text-xl mb-4">Latest updates</h2>
           {history.length === 0 ? (
             <p className="text-sm text-ink-muted">No history yet.</p>
           ) : (

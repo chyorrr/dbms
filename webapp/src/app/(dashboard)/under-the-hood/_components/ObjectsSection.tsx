@@ -8,7 +8,7 @@ const VIEW_NOTES: Record<string, string> = {
   view_latest_metrics: 'Newest engagement snapshot per post using DISTINCT ON — the base of every analytic view.',
   view_top_content_by_engagement: 'Every post with metrics, ranked globally and per creator with DENSE_RANK().',
   view_creator_content_summary: 'One row per creator. Followers and posts are aggregated in separate CTEs to avoid fan-out.',
-  view_platform_comparison: 'Instagram vs YouTube vs TikTok — audience, views and engagement rate.',
+  view_platform_comparison: 'Instagram vs YouTube — audience, views and engagement rate.',
   view_campaign_overview: 'Campaigns with status derived from dates (CASE) and combined reach of the roster.',
   view_creator_discovery: 'Talent discovery: summary + 30/90-day growth from fn_creator_growth_pct + signed/unsigned.',
   view_account_growth: 'Month-over-month follower delta per account with the LAG() window function.',

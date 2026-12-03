@@ -106,7 +106,7 @@ END;
 $$;
 
 -- ── 2. Engagement that works for every platform ─────────────────────────────
--- Views-based when the platform reports views (YouTube, TikTok, own-account IG insights);
+-- Views-based when the platform reports views (YouTube, own-account IG insights);
 -- otherwise interactions per follower — the industry-standard Instagram engagement rate.
 CREATE OR REPLACE VIEW view_latest_metrics WITH (security_invoker = true) AS
 SELECT DISTINCT ON (em.content_id)
@@ -144,7 +144,7 @@ CREATE TABLE IF NOT EXISTS tracked_profiles (
     posts_count     INT NOT NULL DEFAULT 0,
     last_scraped_at TIMESTAMPTZ,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT chk_tracked_platform  CHECK (platform IN ('Instagram', 'YouTube', 'TikTok')),
+    CONSTRAINT chk_tracked_platform  CHECK (platform IN ('Instagram', 'YouTube')),
     CONSTRAINT chk_tracked_counts    CHECK (followers >= 0 AND following >= 0 AND posts_count >= 0),
     CONSTRAINT uq_tracked_profile    UNIQUE (platform, username)
 );

@@ -32,7 +32,7 @@ export function SignButton({ creatorId, name, inCrew, onDone, block = false }: {
         setBusy(true)
         try {
           await send('/api/crew', 'POST', { creatorId })
-          toast(`${name} signed to your crew`, { kind: 'sql', detail: `INSERT INTO manager_creators (manager_id, creator_id) VALUES (…, ${creatorId})` })
+          toast(`${name} signed to your crew`, { kind: 'success' })
           onDone?.()
         } catch (err: any) {
           toast(err.message, { kind: 'error' })
@@ -70,7 +70,7 @@ export function InviteMenu({ creatorId, name, campaigns, onDone, block = false }
     setBusy(campaignId)
     try {
       await send(`/api/campaigns/${campaignId}`, 'POST', { creatorId })
-      toast(`${name} invited to ${campaignName}`, { kind: 'sql', detail: `INSERT INTO campaign_creators … VALUES (${campaignId}, ${creatorId}, 'Invited')` })
+      toast(`${name} invited to ${campaignName}`, { kind: 'success' })
       setOpen(false)
       onDone?.()
     } catch (err: any) {

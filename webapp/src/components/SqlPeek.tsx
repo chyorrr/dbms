@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Code2, X, Timer, Rows3, Copy, Check } from 'lucide-react'
 import SqlCode from './SqlCode'
 import type { QueryLog } from '@/lib/db'
 
 /** "Show me the SQL" — opens a drawer with the exact queries the API just executed, with timings. */
-export default function SqlPeek({ queries, label = 'SQL' }: { queries: QueryLog | undefined; label?: string }) {
+export default function SqlPeek({ queries }: { queries: QueryLog | undefined; label?: string }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState<number | null>(null)
   const list = queries || []
@@ -24,15 +25,14 @@ export default function SqlPeek({ queries, label = 'SQL' }: { queries: QueryLog 
       <button
         onClick={() => setOpen(true)}
         disabled={!list.length}
-        className="btn btn-sm bg-ink text-yellow"
-        title="See the exact SQL that produced this page"
+        className="btn btn-sm bg-ink text-yellow !px-2.5"
+        title="See the queries behind this page"
+        aria-label="See the queries behind this page"
       >
-        <Code2 size={14} />
-        {label}
-        <span className="bg-yellow text-ink rounded-md px-1.5 text-[10px] font-extrabold">{list.length}</span>
+        <Code2 size={16} />
       </button>
 
-      {open && (
+      {open && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[90] flex justify-end" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
           <aside className="relative w-full max-w-2xl h-full bg-cream border-l-2 border-ink animate-slide-in flex flex-col">
@@ -64,7 +64,8 @@ export default function SqlPeek({ queries, label = 'SQL' }: { queries: QueryLog 
               ))}
             </div>
           </aside>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

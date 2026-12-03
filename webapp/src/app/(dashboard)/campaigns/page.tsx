@@ -63,8 +63,7 @@ export default function CampaignsPage() {
     try {
       await send(`/api/campaigns/${c.campaign_id}`, 'PATCH', { status })
       toast(status === 'Accepted' ? `You're in: ${c.campaign_name}` : `Declined ${c.campaign_name}`, {
-        kind: 'sql',
-        detail: `UPDATE campaign_creators SET status = '${status}' WHERE campaign_id = ${c.campaign_id} …`,
+        kind: 'success',
       })
       reload()
     } catch (e: any) {
@@ -77,10 +76,10 @@ export default function CampaignsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow={`Campaigns · view_campaign_overview${data ? ` · ${data.scope}` : ''}`}
+        eyebrow={`Campaigns${data ? ` · ${data.scope}` : ''}`}
         title={data?.viewer.canCreate ? `${data.viewer.brandName}` : isCreator ? 'Your brand' : 'Brand'}
         highlight={isCreator ? 'deals' : 'campaigns'}
-        subtitle="Status is never stored — Active, Upcoming and Completed are derived from the dates with a CASE expression every time you load this page."
+        subtitle="Every campaign in one place. Active, Upcoming and Completed update automatically from each campaign's dates."
         actions={<>
           <ExportButton dataset="campaigns" />
           <SqlPeek queries={queries} />

@@ -128,7 +128,7 @@ function Analyze() {
         toast(`Removed @${audit.profile.username} from your watchlist`)
       } else {
         await send('/api/watchlist', 'POST', { profileId: audit.profile.profile_id })
-        toast(`@${audit.profile.username} added to your watchlist`, { kind: 'sql', detail: 'INSERT INTO watchlist … ON CONFLICT DO UPDATE' })
+        toast(`@${audit.profile.username} added to your watchlist`, { kind: 'success' })
       }
       setAudit({ ...audit, watching: !audit.watching })
       list.reload()
@@ -140,7 +140,7 @@ function Analyze() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Instagram & YouTube intelligence · live public data"
+        eyebrow="Instagram & YouTube intelligence"
         title="Analyze any"
         highlight="account"
         subtitle="Paste a handle. socAil pulls the real profile or channel and its latest posts, then scores engagement against the tier norm, flags fake-audience patterns, finds what content works and estimates a fair rate."
@@ -184,7 +184,7 @@ function Analyze() {
       {list.data && !list.data.live?.[platform] && (
         <div className="card-flat bg-pink-soft p-4 text-sm font-semibold flex gap-2">
           <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-          Live {platform} lookups are off on this server ({platform === 'YouTube' ? 'set YOUTUBE_API_KEY or APIFY_API_TOKEN' : 'APIFY_API_TOKEN not set'}). Accounts already audited still open from the database.
+          Live {platform} lookups aren&apos;t available right now. Accounts you&apos;ve already analyzed still open.
         </div>
       )}
 
@@ -194,7 +194,7 @@ function Analyze() {
           <div>
             <p className="font-display font-extrabold text-lg">{LOADING_STEPS[runningOn][Math.min(step, LOADING_STEPS[runningOn].length - 1)]}</p>
             <p className="text-xs font-semibold text-ink-muted">
-              A fresh lookup takes {runningOn === 'YouTube' ? 'up to a minute' : '10–40 seconds'}. Repeat lookups within 12 hours come straight from the database.
+              A fresh lookup takes {runningOn === 'YouTube' ? 'up to a minute' : '10–40 seconds'}. Repeat lookups within 12 hours load instantly.
             </p>
           </div>
         </div>
@@ -228,7 +228,7 @@ function Suggestions({ data, loading, onPick }: { data: { recent: Recent[]; myHa
         </section>
       )}
       <section className="card p-5 sm:p-6">
-        <p className="eyebrow">tracked_profiles · view_tracked_profile_summary</p>
+        <p className="eyebrow">Your history</p>
         <h2 className="h-display text-xl sm:text-2xl mb-4">Recently analyzed</h2>
         {!data?.recent.length ? (
           <EmptyState title="Nothing analyzed yet" message="Try a creator you are considering, a competitor, or your own account." />
@@ -447,7 +447,7 @@ function AuditView({ a, cached, onRefresh, onWatch, live }: { a: FullAudit; cach
 
           {a.history.length > 1 && (
             <section className="card p-5">
-              <p className="eyebrow">tracked_profile_history · one row per audit</p>
+              <p className="eyebrow">Each time you analyzed it</p>
               <h3 className="h-display text-lg">{yt ? 'Subscribers' : 'Followers'} over time</h3>
               <div className="flex items-end gap-1.5 h-24 mt-3">
                 {(() => {

@@ -139,7 +139,7 @@ SELECT brand_name,
   {
     key: 'platform-compare',
     title: 'Platform head-to-head',
-    question: 'Instagram vs YouTube vs TikTok: audience, posts, views and engagement rate per platform.',
+    question: 'Instagram vs YouTube: audience, posts, views and engagement rate per platform.',
     concepts: ['View', 'CTE', 'LEFT JOIN'],
     sql: `
 SELECT platform,
@@ -169,8 +169,8 @@ SELECT DISTINCT ON (em.content_id)
  LIMIT 12`,
   },
   {
-    key: 'insta-and-tiktok',
-    title: 'On both Instagram AND TikTok',
+    key: 'insta-and-youtube',
+    title: 'On both Instagram AND YouTube',
     question: 'Which creators have an account on both platforms? A set intersection of two queries.',
     concepts: ['Set operation: INTERSECT'],
     sql: `
@@ -184,7 +184,7 @@ SELECT u.name
   FROM social_accounts sa
   JOIN creators c ON c.creator_id = sa.creator_id
   JOIN users u    ON u.user_id    = c.user_id
- WHERE sa.platform = 'TikTok'
+ WHERE sa.platform = 'YouTube'
 ORDER BY creator`,
   },
   {

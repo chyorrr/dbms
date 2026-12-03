@@ -104,11 +104,11 @@ HAVING COUNT(*) >= 2
 
 -- ----------------------------------------------------------------------------
 -- Q9  Set operation: INTERSECT
--- "Creators active on BOTH Instagram and TikTok"
+-- "Creators active on BOTH Instagram and YouTube"
 -- ----------------------------------------------------------------------------
 SELECT creator_id FROM social_accounts WHERE platform = 'Instagram'
 INTERSECT
-SELECT creator_id FROM social_accounts WHERE platform = 'TikTok';
+SELECT creator_id FROM social_accounts WHERE platform = 'YouTube';
 
 -- ----------------------------------------------------------------------------
 -- Q10 Window aggregate: share of total — SUM() OVER ()

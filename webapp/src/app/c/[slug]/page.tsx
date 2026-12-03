@@ -84,7 +84,6 @@ export default async function MediaKitPage({ params }: Props) {
   const maxFormatRate = Math.max(1, ...kit.formats.map(f => f.avg_engagement_rate))
   const breakout = p.growth_90d >= 100
   const topEngager = engRatio !== null && engRatio >= 1.15
-  const totalMs = kit._queries.reduce((s, q) => s + q.ms, 0)
 
   return (
     <div className="min-h-screen bg-cream">
@@ -335,7 +334,7 @@ export default async function MediaKitPage({ params }: Props) {
             <Logo size="sm" />
           </Link>
           <p className="text-center">
-            Every number here is a live PostgreSQL query · {kit._queries.length} queries in {totalMs} ms
+            Every number here is live and always up to date
           </p>
         </div>
       </footer>

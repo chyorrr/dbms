@@ -89,7 +89,7 @@ export default function BestTimeHeatmap({ mine, everyone, compact = false }: { m
       </div>
 
       <p className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-muted mt-3">
-        <Clock size={11} />Avg engagement rate by weekday × 4-hour block (IST) · <span className="font-mono">EXTRACT(DOW/HOUR FROM posted_at)</span>
+        <Clock size={11} />Engagement by day and time (IST)
       </p>
     </div>
   )

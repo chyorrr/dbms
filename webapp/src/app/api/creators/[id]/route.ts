@@ -75,6 +75,25 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       viewerContext(log, session),
     ])
 
+    // Public work (accounts, growth, top posts) is visible to everyone signed in. The private side —
+    // AI insights, manager contacts and deal history — only to the creator, their managers and admins.
+    // A brand sees just its own deals with this creator.
+    const crewOfMine = session.managerId
+      ? (await run(log, 'Is this creator in my crew?', `
+          SELECT 1 FROM manager_creators WHERE manager_id = $1 AND creator_id = $2`, [session.managerId, id])).length > 0
+      : false
+    const privileged = session.role === 'Administrator' || session.creatorId === id || crewOfMine
+    let visibleCampaigns = campaigns
+    if (!privileged) {
+      if (session.brandId && session.role === 'Brand / Marketing Professional') {
+        const own = new Set((await run(log, "My brand's campaigns", `SELECT campaign_id FROM campaigns WHERE brand_id = $1`, [session.brandId]))
+          .map((r: { campaign_id: number }) => r.campaign_id))
+        visibleCampaigns = campaigns.filter((c: { campaign_id: number }) => own.has(c.campaign_id))
+      } else visibleCampaigns = []
+    }
+    const visibleManagers = privileged ? managers : managers.map(({ email, ...m }: { email: string }) => m)
+    const visibleInsights = privileged ? insights : []
+
     // Pivot: one row per month, one column per platform
     const months = new Map<string, Record<string, any>>()
     for (const g of growth) {
@@ -87,7 +106,8 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
     return NextResponse.json({
       creator: { ...creator, in_my_crew: viewer.crewIds.includes(id) },
-      accounts, chart, platforms, topPosts, campaigns, managers, insights, viewer,
+      accounts, chart, platforms, topPosts, campaigns: visibleCampaigns, managers: visibleManagers, insights: visibleInsights,
+      viewer: { ...viewer, privileged },
       _queries: log,
     })
   } catch (err) {

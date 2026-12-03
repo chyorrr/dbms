@@ -11,7 +11,6 @@ import StatCard from '@/components/StatCard'
 import StatusPill from '@/components/StatusPill'
 import Avatar from '@/components/Avatar'
 import PlatformBadge from '@/components/PlatformBadge'
-import SqlCode from '@/components/SqlCode'
 import { ErrorState, EmptyState } from '@/components/States'
 import { toast } from '@/components/Toaster'
 import { useApi, send } from '@/lib/useApi'
@@ -49,15 +48,15 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
   const [offerPosts, setOfferPosts] = useState('1')
   const [pick, setPick] = useState('')
 
-  async function act(key: string, fn: () => Promise<any>, ok: string, detail: string) {
+  async function act(key: string, fn: () => Promise<any>, ok: string) {
     setBusy(key)
     try {
       await fn()
-      toast(ok, { kind: 'sql', detail })
+      toast(ok, { kind: 'success' })
       setRejection(null)
       reload()
     } catch (e: any) {
-      toast(e.message, { kind: 'error', detail: e.message.includes('already ended') ? 'Raised by trigger trg_guard_campaign_join' : undefined })
+      toast(e.message, { kind: 'error' })
       if (e.message.includes('already ended')) setRejection(e.message)
     } finally {
       setBusy(null)
@@ -116,10 +115,10 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
         <section className="card bg-yellow p-5 flex flex-col sm:flex-row sm:items-center gap-3 animate-fade-up">
           <p className="flex-1 font-display font-extrabold text-xl">{c.brand_name} invited you to this campaign.</p>
           <div className="flex gap-2">
-            <button disabled={!!busy} className="btn btn-sm btn-teal" onClick={() => act('acc', () => send(`/api/campaigns/${id}`, 'PATCH', { status: 'Accepted' }), 'Invite accepted', `UPDATE campaign_creators SET status = 'Accepted' WHERE campaign_id = ${id} …`)}>
+            <button disabled={!!busy} className="btn btn-sm btn-teal" onClick={() => act('acc', () => send(`/api/campaigns/${id}`, 'PATCH', { status: 'Accepted' }), 'Invite accepted')}>
               {busy === 'acc' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} strokeWidth={3} />}Accept
             </button>
-            <button disabled={!!busy} className="btn btn-sm btn-ghost" onClick={() => act('dec', () => send(`/api/campaigns/${id}`, 'PATCH', { status: 'Declined' }), 'Invite declined', `UPDATE campaign_creators SET status = 'Declined' WHERE campaign_id = ${id} …`)}>
+            <button disabled={!!busy} className="btn btn-sm btn-ghost" onClick={() => act('dec', () => send(`/api/campaigns/${id}`, 'PATCH', { status: 'Declined' }), 'Invite declined')}>
               {busy === 'dec' ? <Loader2 size={13} className="animate-spin" /> : <X size={13} strokeWidth={3} />}Decline
             </button>
           </div>
@@ -155,11 +154,11 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
         <section className="min-w-0 card p-5 sm:p-6 lg:col-span-2 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <p className="eyebrow">campaign_creators · relationship attribute “status”</p>
+              <p className="eyebrow">Creators on this campaign</p>
               <h2 className="h-display text-xl sm:text-2xl">Roster</h2>
             </div>
             {totalRoster > 0 && (
-              <div className="flex h-4 w-48 rounded-full border-2 border-ink overflow-hidden" title="Roster by status (GROUP BY)">
+              <div className="flex h-4 w-48 rounded-full border-2 border-ink overflow-hidden" title="Roster by status">
                 {data.breakdown.map(b => (
                   <span key={b.status} style={{ width: `${(b.count / totalRoster) * 100}%`, background: STATUS_COLOR[b.status] }} title={`${b.status}: ${b.count}`} />
                 ))}
@@ -216,18 +215,18 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
                           <div className="flex justify-end gap-1">
                             {r.status === 'Accepted' && !ended && (
                               <button disabled={!!busy} title="Mark Active" className="btn btn-sm btn-yellow !px-2"
-                                onClick={() => act(`a${r.creator_id}`, () => send(`/api/campaigns/${id}`, 'PATCH', { creatorId: r.creator_id, status: 'Active' }), `${r.name} is now Active`, `UPDATE campaign_creators SET status = 'Active' …`)}>
+                                onClick={() => act(`a${r.creator_id}`, () => send(`/api/campaigns/${id}`, 'PATCH', { creatorId: r.creator_id, status: 'Active' }), `${r.name} is now Active`)}>
                                 {busy === `a${r.creator_id}` ? <Loader2 size={12} className="animate-spin" /> : <PlayCircle size={12} />}
                               </button>
                             )}
                             {r.status === 'Active' && (
                               <button disabled={!!busy} title="Mark Completed" className="btn btn-sm btn-primary !px-2"
-                                onClick={() => act(`c${r.creator_id}`, () => send(`/api/campaigns/${id}`, 'PATCH', { creatorId: r.creator_id, status: 'Completed' }), `${r.name} delivered`, `UPDATE campaign_creators SET status = 'Completed' …`)}>
+                                onClick={() => act(`c${r.creator_id}`, () => send(`/api/campaigns/${id}`, 'PATCH', { creatorId: r.creator_id, status: 'Completed' }), `${r.name} delivered`)}>
                                 {busy === `c${r.creator_id}` ? <Loader2 size={12} className="animate-spin" /> : <Flag size={12} />}
                               </button>
                             )}
                             <button disabled={!!busy} title="Remove from roster" className="btn btn-sm btn-ghost !px-2"
-                              onClick={() => confirm(`Remove ${r.name} from this campaign?`) && act(`d${r.creator_id}`, () => send(`/api/campaigns/${id}?creatorId=${r.creator_id}`, 'DELETE'), `${r.name} removed`, `DELETE FROM campaign_creators WHERE campaign_id = ${id} AND creator_id = ${r.creator_id}`)}>
+                              onClick={() => confirm(`Remove ${r.name} from this campaign?`) && act(`d${r.creator_id}`, () => send(`/api/campaigns/${id}?creatorId=${r.creator_id}`, 'DELETE'), `${r.name} removed`)}>
                               {busy === `d${r.creator_id}` ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                             </button>
                           </div>
@@ -257,21 +256,20 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
           <section className={`card p-5 flex flex-col ${ended ? 'bg-pink-soft' : ''}`}>
             <div className="flex items-center gap-2 mb-1">
               {ended ? <ShieldAlert size={16} /> : <Send size={16} />}
-              <h2 className="font-display font-extrabold text-lg">{ended ? 'Try to invite anyway' : 'Invite creators'}</h2>
+              <h2 className="font-display font-extrabold text-lg">{ended ? 'Invites are closed' : 'Invite creators'}</h2>
             </div>
             <p className="text-xs font-semibold text-ink-muted mb-3">
               {ended
-                ? 'This campaign has ended. A BEFORE INSERT trigger guards campaign_creators — click invite and watch PostgreSQL refuse.'
-                : 'Ranked by 90-day growth. Not on the roster yet (NOT EXISTS).'}
+                ? 'This campaign has ended, so new creators can no longer join.'
+                : 'Creators not on the roster yet, fastest-growing first.'}
             </p>
 
             {rejection && (
               <div className="mb-3 animate-fade-up">
                 <div className="rounded-xl border-2 border-ink bg-pink text-white p-3 mb-2">
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider">Rejected by the database</p>
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider">Could not invite</p>
                   <p className="text-sm font-bold mt-1">{rejection}</p>
                 </div>
-                <SqlCode sql={`-- trg_guard_campaign_join (BEFORE INSERT)\nIF v_end < CURRENT_DATE THEN\n  RAISE EXCEPTION 'Campaign "%" already ended on %', v_name, v_end\n    USING ERRCODE = 'check_violation';\nEND IF;`} className="!text-[11px] !p-3" />
               </div>
             )}
 
@@ -308,7 +306,7 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
                   <button
                     disabled={!!busy}
                     className={`btn btn-sm !px-2.5 ${ended ? 'btn-pink' : 'btn-yellow'}`}
-                    onClick={() => act(`i${x.creator_id}`, () => send(`/api/campaigns/${id}`, 'POST', { creatorId: x.creator_id, fee: Number(offer) || 0, deliverables: Number(offerPosts) || 1 }), `${x.name} invited${offer ? ` · ${formatMoney(Number(offer))}` : ''}`, `INSERT INTO campaign_creators (campaign_id, creator_id, status, fee, deliverables) VALUES (${id}, ${x.creator_id}, 'Invited', ${Number(offer) || 0}, ${Number(offerPosts) || 1})`)}
+                    onClick={() => act(`i${x.creator_id}`, () => send(`/api/campaigns/${id}`, 'POST', { creatorId: x.creator_id, fee: Number(offer) || 0, deliverables: Number(offerPosts) || 1 }), `${x.name} invited${offer ? ` · ${formatMoney(Number(offer))}` : ''}`)}
                   >
                     {busy === `i${x.creator_id}` ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
                     Invite
@@ -320,12 +318,12 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
         ) : (
           <section className="card p-5 bg-forest text-white">
             <Sparkles size={18} className="text-yellow" />
-            <p className="font-display font-extrabold text-xl mt-2">How this page is built</p>
+            <p className="font-display font-extrabold text-xl mt-2">How campaigns work</p>
             <ul className="text-sm text-white/80 font-medium mt-3 space-y-2 list-disc pl-4">
-              <li>Status comes from a <b className="text-yellow">CASE</b> on start/end dates inside <code className="font-mono text-lime">view_campaign_overview</code>.</li>
-              <li>Reach is a correlated subquery summing the roster&apos;s followers.</li>
-              <li>The roster bar is a <b className="text-yellow">GROUP BY status</b>.</li>
-              <li>Joining an ended campaign is blocked by a <b className="text-yellow">trigger</b>.</li>
+              <li>Status follows the dates: <b className="text-yellow">Upcoming</b>, <b className="text-yellow">Active</b>, then <b className="text-yellow">Completed</b>.</li>
+              <li>Reach is the combined followers of everyone on the roster.</li>
+              <li>The roster bar shows where each creator stands.</li>
+              <li>Once a campaign ends, no new creators can join.</li>
             </ul>
           </section>
         )}
@@ -335,7 +333,7 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
       <section className="card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <p className="eyebrow">campaign_content · guarded by trg_guard_campaign_deliverable</p>
+            <p className="eyebrow">Posts counted for this campaign</p>
             <h2 className="h-display text-xl sm:text-2xl">Deliverables</h2>
           </div>
           {data.totals && <span className="chip bg-lime">{data.totals.delivered}/{data.totals.promised} delivered</span>}
@@ -347,7 +345,7 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
             onSubmit={e => {
               e.preventDefault()
               if (!pick) return
-              act('link', () => send(`/api/campaigns/${id}/deliverables`, 'POST', { contentId: Number(pick) }), 'Post counted as a deliverable', `INSERT INTO campaign_content (campaign_id, content_id) VALUES (${id}, ${pick})`).then(() => setPick(''))
+              act('link', () => send(`/api/campaigns/${id}/deliverables`, 'POST', { contentId: Number(pick) }), 'Post counted as a deliverable').then(() => setPick(''))
             }}
           >
             <select className="input !py-2 flex-1" value={pick} onChange={e => setPick(e.target.value)}>
@@ -381,7 +379,7 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
                     <td className="text-right">
                       {(viewer.canManage || d.creator_id === viewer.creatorId) && (
                         <button title="Remove from deliverables" disabled={!!busy} className="btn btn-sm btn-ghost !px-2"
-                          onClick={() => confirm('Stop counting this post for the campaign?') && act(`u${d.content_id}`, () => send(`/api/campaigns/${id}/deliverables?contentId=${d.content_id}`, 'DELETE'), 'Deliverable removed', `DELETE FROM campaign_content WHERE campaign_id = ${id} AND content_id = ${d.content_id}`)}>
+                          onClick={() => confirm('Stop counting this post for the campaign?') && act(`u${d.content_id}`, () => send(`/api/campaigns/${id}/deliverables?contentId=${d.content_id}`, 'DELETE'), 'Deliverable removed')}>
                           <X size={12} />
                         </button>
                       )}
@@ -395,7 +393,7 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
 
         {data.totals && data.performance.some(p => p.posts_delivered > 0) && (
           <div className="mt-5">
-            <p className="eyebrow mb-2">view_campaign_performance · value per creator</p>
+            <p className="eyebrow mb-2">Value per creator</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {data.performance.filter(p => p.posts_delivered > 0).map(p => (
                 <div key={p.creator_id} className="rounded-xl border-2 border-ink bg-paper p-3">
@@ -420,7 +418,7 @@ export default function CampaignDetailPage({ params }: { params: { id: string } 
       <section className="card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <p className="eyebrow">posted between start_date and end_date</p>
+            <p className="eyebrow">Posted during the campaign</p>
             <h2 className="h-display text-xl sm:text-2xl">Campaign content</h2>
           </div>
           <span className="chip bg-yellow">{formatNum(data.campaignViews)} views</span>

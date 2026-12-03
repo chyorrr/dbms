@@ -25,18 +25,18 @@ export default function UpNext({ posts, focusId, onChanged }: { posts: any[]; fo
 
   const publish = (p: any) => act(p.content_id, async () => {
     await send('/api/planner', 'PATCH', { contentId: p.content_id, publishNow: true })
-    toast('Published — it now counts in your analytics', { kind: 'sql', detail: `UPDATE content SET posted_at = NOW() · INSERT engagement_metrics (first snapshot) → content_id ${p.content_id}` })
+    toast('Published — it now counts in your analytics', { kind: 'success' })
   })
   const reschedule = (p: any) => act(p.content_id, async () => {
     const res = await send('/api/planner', 'PATCH', { contentId: p.content_id, postedAt: fromLocalInput(value) })
     setEditing(null)
-    toast('Rescheduled', { kind: 'sql', detail: `UPDATE content SET posted_at = '${formatDate(res.rescheduled.posted_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}' WHERE content_id = ${p.content_id}` })
+    toast('Rescheduled', { kind: 'success', detail: `Now going out ${formatDate(res.rescheduled.posted_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` })
   })
   const remove = (p: any) => {
     if (!confirm(`Delete the scheduled post "${p.caption.slice(0, 60)}"?`)) return
     act(p.content_id, async () => {
       const res = await send(`/api/planner?id=${p.content_id}`, 'DELETE')
-      toast('Scheduled post deleted', { kind: 'sql', detail: `DELETE FROM content → ON DELETE CASCADE removed ${res.cascadedTags} tag link${res.cascadedTags === 1 ? '' : 's'}` })
+      toast('Scheduled post deleted', { kind: 'success' })
     })
   }
 

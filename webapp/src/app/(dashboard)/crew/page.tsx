@@ -53,7 +53,7 @@ export default function CrewPage() {
     setReleasing(m.creator_id)
     try {
       await send(`/api/crew?creatorId=${m.creator_id}`, 'DELETE')
-      toast(`${m.name} released`, { kind: 'sql', detail: `DELETE FROM manager_creators WHERE creator_id = ${m.creator_id}` })
+      toast(`${m.name} released`, { kind: 'success' })
       reload()
     } catch (e: any) {
       toast(e.message, { kind: 'error' })
@@ -69,10 +69,10 @@ export default function CrewPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Manager HQ · manager_creators (M:N)"
+        eyebrow="Manager HQ"
         title="Your"
         highlight="crew"
-        subtitle="Every creator you handle, ranked by 90-day growth. Shared creators show their co-managers — the many-to-many relationship in action."
+        subtitle="Every creator you handle, ranked by 90-day growth. Creators you share with other managers show their co-managers."
         actions={<>
           <ExportButton dataset="creators" params={{ crew: 1 }} />
           <SqlPeek queries={queries} />
@@ -85,15 +85,15 @@ export default function CrewPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 stagger">
         <StatCard label="Crew size" value={t?.crew_size} format={n => String(Math.round(n))} icon={Users} accent="#E9FF52" loading={loading && !data} hint="creators handled" />
         <StatCard label="Combined reach" value={t?.combined_reach} icon={Radio} accent="#FF6B8A" loading={loading && !data} hint="followers across all accounts" />
-        <StatCard label="Avg 30-day growth" value={t?.avg_growth_30d} format={n => formatPct(n)} icon={TrendingUp} accent="#ABFF57" loading={loading && !data} hint="fn_creator_growth_pct()" />
-        <StatCard label="Avg engagement" value={t?.avg_engagement} format={n => `${n.toFixed(1)}%`} icon={Heart} accent="#C9B6FF" loading={loading && !data} hint="per post, latest snapshot" />
+        <StatCard label="Avg 30-day growth" value={t?.avg_growth_30d} format={n => formatPct(n)} icon={TrendingUp} accent="#ABFF57" loading={loading && !data} hint="followers, last 30 days" />
+        <StatCard label="Avg engagement" value={t?.avg_engagement} format={n => `${n.toFixed(1)}%`} icon={Heart} accent="#C9B6FF" loading={loading && !data} hint="per post, latest numbers" />
       </div>
 
       {data && (
         <section className="card p-5 sm:p-6 mb-8 animate-fade-up">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
-              <p className="eyebrow">recency · engagement trend · growth · open invites</p>
+              <p className="eyebrow">what needs your attention</p>
               <h2 className="h-display text-xl sm:text-2xl flex items-center gap-2"><Bell size={18} />Roster alerts</h2>
             </div>
             <Link href="/strategist?scope=crew" className="btn btn-sm btn-primary"><Bot size={13} />Ask the Strategist</Link>
@@ -148,7 +148,7 @@ export default function CrewPage() {
       {data && crew.length === 0 && (
         <EmptyState
           title="No creators in your crew yet"
-          message="Head to Talent Discovery and sign someone — it inserts a row into manager_creators."
+          message="Head to Talent Discovery and sign someone to start your crew."
           action={<Link href="/discover" className="btn btn-yellow btn-sm"><Search size={14} />Find creators</Link>}
         />
       )}

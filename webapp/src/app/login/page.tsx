@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowRight, Loader2, AlertTriangle, KeyRound, Zap } from 'lucide-react'
 import Avatar from '@/components/Avatar'
-import DbStatus from '@/components/DbStatus'
 import { ROLE_DEMOS, EXTRA_DEMOS, DEMO_PASSWORD, demoLogin } from '../_landing/demo'
 import Logo from '@/components/Logo'
 
@@ -16,7 +15,7 @@ function LoginInner() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(
-    params.get('error') === 'db' ? 'Database unreachable — the Supabase project may be paused.' : null
+    params.get('error') === 'db' ? "We can't reach socAil right now. Please try again in a moment." : null
   )
 
   async function login(e: string, p: string, key: string) {
@@ -38,7 +37,6 @@ function LoginInner() {
       <section className="flex flex-col px-4 sm:px-10 py-8 bg-grid">
         <div className="flex items-center justify-between">
           <Link href="/" aria-label="socAil home"><Logo size="lg" /></Link>
-          <span className="bg-ink rounded-full px-3 py-1.5"><DbStatus /></span>
         </div>
 
         <div className="flex-1 flex items-center justify-center py-10">
@@ -78,7 +76,6 @@ function LoginInner() {
             </p>
           </form>
         </div>
-        <p className="text-[11px] font-semibold text-ink-muted text-center">Passwords are verified against bcrypt hashes stored in <code className="font-mono">users.password_hash</code>.</p>
       </section>
 
       {/* ── DEMO LOGINS ── */}

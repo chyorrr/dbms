@@ -17,15 +17,16 @@ w(`-- ==========================================================================
 -- Every date is relative to NOW(), so the demo always looks "live".
 -- Login for every account: password123
 --
--- THE STORY
---   • 8 creators. The 3 team members + 2 established creators are signed to managers.
---   • Kabir, Mira & Leo are UNSIGNED — Kabir is a breakout star (6K → 94K in 6 months)
---     that the Sony A&R (Maya) is scouting. Talent Discovery surfaces him by growth.
---   • Aria is handled by TWO managers → demonstrates the M:N "handles" relationship.
---   • 6 campaigns across 5 brands — Active, Completed and Upcoming are all DERIVED
+-- THE STORY  (15 Indian creators, different niches, 20K – 1M followers)
+--   • The 3 team members (Naik Harsh, Johniton, Shreya) plus 6 more creators are signed
+--     to two managers. Ananya is handled by BOTH managers → the M:N "handles" relationship.
+--   • Kabir (indie music) and Ishaan (study & careers) are UNSIGNED breakouts that the
+--     Sony A&R (Maya) is scouting. Talent Discovery surfaces them by growth.
+--   • 8 campaigns across 7 brands — Active, Completed and Upcoming are all DERIVED
 --     from dates in view_campaign_overview, never stored.
 --   • Every post has up to 3 engagement snapshots (day 1, day 7, latest) so
 --     time-series and "latest snapshot" logic (DISTINCT ON) can be shown.
+--   • Platforms: Instagram and YouTube.
 -- ============================================================================
 
 -- Seeding inserts history directly, so pause the triggers while we load.
@@ -54,7 +55,10 @@ INSERT INTO brands (brand_id, name, industry) VALUES
 (2, 'Spotify', 'Music Streaming'),
 (3, 'Sony Music', 'Record Label'),
 (4, 'Razer', 'Gaming Hardware'),
-(5, 'Figma', 'Design Software');
+(5, 'Figma', 'Design Software'),
+(6, 'boAt', 'Consumer Audio & Wearables'),
+(7, 'Nykaa', 'Beauty & Fashion Retail');
+SELECT setval('brands_brand_id_seq', 7);
 `)
 
 // ── USERS ───────────────────────────────────────────────────────
@@ -67,20 +71,27 @@ const users = [
   [6, 'Sarah Jenkins', 'sarah.jenkins@nike.com', 5, 1, 'Nike'],
   [7, 'Marcus Aurel', 'marcus.aurel@spotify.com', 5, 2, 'Spotify'],
   [8, 'Elena Rostova', 'elena.r@razer.com', 5, 4, 'Razer'],
-  [9, 'Naik Harsh', 'harsh.naik@creators.net', 2, null, 'Creator'],
-  [10, 'Johniton Mascarenhas', 'johniton.m@creators.net', 2, null, 'Creator'],
-  [11, 'Shreya Upadhayay', 'shreya.u@creators.net', 2, null, 'Creator'],
-  [12, 'Devon Thorne', 'devon.thorne@creators.net', 2, null, 'Creator'],
-  [13, 'Aria Brooks', 'aria.brooks@creators.net', 2, null, 'Creator'],
+  [9, 'Naik Harsh', 'harsh.naik@creators.net', 2, null, 'Creator — tech & AI'],
+  [10, 'Johniton Mascarenhas', 'johniton.m@creators.net', 2, null, 'Creator — music production'],
+  [11, 'Shreya Upadhayay', 'shreya.u@creators.net', 2, null, 'Creator — UI/UX design'],
+  [12, 'Rohan Verma', 'rohan.verma@creators.net', 2, null, 'Creator — gaming'],
+  [13, 'Ananya Iyer', 'ananya.iyer@creators.net', 2, null, 'Creator — fitness & yoga'],
   [14, 'Kabir Desai', 'kabir.desai@creators.net', 2, null, 'Creator — unsigned breakout'],
   [15, 'Mira Fernandes', 'mira.f@creators.net', 2, null, 'Creator — unsigned'],
-  [16, 'Leo Park', 'leo.park@creators.net', 2, null, 'Creator — unsigned'],
+  [16, 'Aditya Kulkarni', 'aditya.k@creators.net', 2, null, 'Creator — unsigned'],
   [17, 'Nina Patel', 'nina.patel@figma.com', 5, 5, 'Figma'],
+  [18, 'Priya Sharma', 'priya.sharma@creators.net', 2, null, 'Creator — personal finance'],
+  [19, 'Zoya Khan', 'zoya.khan@creators.net', 2, null, 'Creator — fashion & beauty'],
+  [20, 'Arjun Nair', 'arjun.nair@creators.net', 2, null, 'Creator — tech reviews, unsigned'],
+  [21, 'Meher Kaur', 'meher.kaur@creators.net', 2, null, 'Creator — dance'],
+  [22, 'Siddharth Rao', 'siddharth.rao@creators.net', 2, null, 'Creator — cricket analysis'],
+  [23, 'Tanvi Joshi', 'tanvi.joshi@creators.net', 2, null, 'Creator — home cooking, unsigned'],
+  [24, 'Ishaan Mehta', 'ishaan.mehta@creators.net', 2, null, 'Creator — study & careers, unsigned breakout'],
 ]
 w(`-- 3. USERS  (bcrypt hash of "password123")
 INSERT INTO users (user_id, name, email, password_hash, role_id, brand_id, created_at) VALUES`)
 w(users.map(([id, n, e, r, b, note], i) =>
-  `(${id}, ${q(n)}, ${q(e)}, ${q(HASH)}, ${r}, ${b ?? 'NULL'}, NOW() - INTERVAL '${200 - i * 3} days')${i < users.length - 1 ? ',' : ';'}  -- ${note}`
+  `(${id}, ${q(n)}, ${q(e)}, ${q(HASH)}, ${r}, ${b ?? 'NULL'}, NOW() - INTERVAL '${220 - i * 3} days')${i < users.length - 1 ? ',' : ';'}  -- ${note}`
 ).join('\n'))
 w(`SELECT setval('users_user_id_seq', (SELECT MAX(user_id) FROM users));
 `)
@@ -99,18 +110,25 @@ SELECT setval('a_r_professionals_anr_id_seq', 2);
 `)
 
 const creators = [
-  [1, 9, 'Tech & AI Engineering', 'Building autonomous agents and full-stack apps. Explains databases so they finally make sense.'],
-  [2, 10, 'Music Production & Beats', 'Producer and sound designer — synthwave, trap flips and Ableton workflows.'],
-  [3, 11, 'UI/UX & Product Design', 'Designing interfaces people love. Figma systems, micro-interactions and redesign breakdowns.'],
-  [4, 12, 'Esports & Gaming', 'Competitive FPS player. Clutch clips, crosshair science and hardware benchmarks.'],
-  [5, 13, 'Fitness & Calisthenics', 'Functional strength, endurance running and simple high-protein nutrition.'],
+  [1, 9, 'Tech & AI Engineering', 'Building AI agents and full-stack apps from Mumbai. Explains databases so they finally make sense.'],
+  [2, 10, 'Music Production & Beats', 'Goa-based producer — Bollywood sample flips, trap and Ableton workflows.'],
+  [3, 11, 'UI/UX & Product Design', 'Designing interfaces people love. Figma systems, micro-interactions and redesigns of apps you use daily.'],
+  [4, 12, 'Gaming & Esports', 'BGMI and Valorant from Lucknow. Clutch clips, sensitivity settings and budget gear tests.'],
+  [5, 13, 'Fitness & Yoga', 'Bengaluru yoga and strength coach. Desk-job mobility, vegetarian protein and 10K training.'],
   [6, 14, 'Indie Music & Vocals', 'Singer-songwriter from Pune. Original songs, late-night covers and metro request sessions.'],
   [7, 15, 'Food & Travel', 'Eating my way through Goa and beyond on a student budget.'],
-  [8, 16, 'Comedy & Skits', 'Relatable college skits. If you have ever survived a group project, this is for you.'],
+  [8, 16, 'Comedy & Skits', 'Hinglish skits from a Pune engineering college. Hostel life, vivas and group projects.'],
+  [9, 18, 'Personal Finance', 'Ex-CA from Mumbai making money simple: SIPs, taxes and first-salary budgets.'],
+  [10, 19, 'Fashion & Beauty', 'Delhi stylist. Affordable outfits, desi-fusion looks and honest skincare reviews.'],
+  [11, 20, 'Tech Reviews', 'Phones and gadgets from Kochi, tested for Indian buyers: battery, heat and value for money.'],
+  [12, 21, 'Dance & Choreography', 'Bhangra and Bollywood choreography from Chandigarh. Sangeet routines anyone can learn.'],
+  [13, 22, 'Cricket & Sports Analysis', 'Match breakdowns, fantasy picks and stats from IPL to Ranji, straight from Hyderabad.'],
+  [14, 23, 'Home Cooking', 'Gujarati home recipes from Ahmedabad. 20-minute dinners and tiffin ideas.'],
+  [15, 24, 'Study & Careers', 'IIT Bombay grad. Study systems, placement prep and honest college advice.'],
 ]
 w(`INSERT INTO creators (creator_id, user_id, category, bio) VALUES`)
 w(creators.map(([c, u, cat, bio], i) => `(${c}, ${u}, ${q(cat)}, ${q(bio)})${i < creators.length - 1 ? ',' : ';'}`).join('\n'))
-w(`SELECT setval('creators_creator_id_seq', 8);
+w(`SELECT setval('creators_creator_id_seq', ${creators.length});
 `)
 
 // ── SOCIAL ACCOUNTS + GROWTH HISTORY ────────────────────────────
@@ -120,19 +138,31 @@ const accounts = [
   [2, 1, 'Instagram', 'harsh.builds', 18000, 42000, 1.3],
   [3, 2, 'YouTube', 'johniton_beats', 96000, 120000, 1.0],
   [4, 2, 'Instagram', 'johniton_music', 71000, 95000, 1.0],
-  [5, 2, 'TikTok', 'johniton.wav', 88000, 185000, 1.4],
-  [6, 3, 'Instagram', 'shreya.designs', 39000, 68000, 1.2],
-  [7, 3, 'YouTube', 'shreya_uiux', 21000, 34000, 1.0],
-  [8, 4, 'YouTube', 'devon_fragz', 182000, 210000, 0.7],
-  [9, 4, 'TikTok', 'devonclips', 190000, 340000, 1.1],
-  [10, 5, 'Instagram', 'aria_athletics', 92000, 115000, 1.0],
-  [11, 5, 'YouTube', 'aria_fits', 64000, 78000, 0.9],
-  [12, 6, 'Instagram', 'kabir.sings', 6200, 94000, 2.6],
-  [13, 6, 'TikTok', 'kabirdesai', 3100, 61000, 2.8],
-  [14, 7, 'Instagram', 'mira.eats', 41000, 47000, 1.0],
-  [15, 7, 'YouTube', 'miraontheroad', 28000, 29500, 0.6],
-  [16, 8, 'TikTok', 'leoparkcomedy', 120000, 205000, 1.2],
-  [17, 8, 'Instagram', 'leo.park', 35000, 52000, 1.1],
+  [5, 3, 'Instagram', 'shreya.designs', 39000, 68000, 1.2],
+  [6, 3, 'YouTube', 'shreya_uiux', 21000, 34000, 1.0],
+  [7, 4, 'YouTube', 'rohan.plays', 520000, 640000, 0.8],
+  [8, 4, 'Instagram', 'rohanverma.gg', 160000, 210000, 1.0],
+  [9, 5, 'Instagram', 'ananya.moves', 290000, 380000, 1.0],
+  [10, 5, 'YouTube', 'ananyaiyer_yoga', 120000, 145000, 0.9],
+  [11, 6, 'Instagram', 'kabir.sings', 6200, 94000, 2.6],
+  [12, 6, 'YouTube', 'kabirdesai_music', 3100, 61000, 2.8],
+  [13, 7, 'Instagram', 'mira.eats', 41000, 47000, 1.0],
+  [14, 7, 'YouTube', 'miraontheroad', 28000, 29500, 0.6],
+  [15, 8, 'Instagram', 'adi.kulkarni', 330000, 520000, 1.2],
+  [16, 8, 'YouTube', 'adityakulkarni_skits', 120000, 205000, 1.2],
+  [17, 9, 'YouTube', 'priyasharma.money', 260000, 410000, 1.3],
+  [18, 9, 'Instagram', 'priya.paisa', 110000, 180000, 1.2],
+  [19, 10, 'Instagram', 'zoyakhan.style', 700000, 860000, 1.0],
+  [20, 11, 'YouTube', 'arjunnair_tech', 820000, 920000, 0.8],
+  [21, 11, 'Instagram', 'arjun.reviews', 120000, 150000, 1.0],
+  [22, 12, 'Instagram', 'meher.dances', 140000, 310000, 1.4],
+  [23, 12, 'YouTube', 'meherkaur_choreo', 52000, 88000, 1.1],
+  [24, 13, 'YouTube', 'sid.cricketbrain', 180000, 230000, 1.0],
+  [25, 13, 'Instagram', 'siddharth.rao.cricket', 48000, 65000, 1.0],
+  [26, 14, 'YouTube', 'tanvi.ki.rasoi', 210000, 260000, 0.9],
+  [27, 14, 'Instagram', 'tanvijoshi.cooks', 95000, 120000, 1.0],
+  [28, 15, 'YouTube', 'ishaan.studies', 22000, 72000, 1.9],
+  [29, 15, 'Instagram', 'ishaanmehta.notes', 12000, 38000, 1.7],
 ]
 w(`-- 5. SOCIAL ACCOUNTS  (followers = the latest growth snapshot below)
 INSERT INTO social_accounts (account_id, creator_id, platform, username, followers, created_at) VALUES`)
@@ -158,52 +188,80 @@ w(hist.map((h, i) => `${h.note ? `-- ${h.note}\n` : ''}${h.sql}${i < hist.length
 // ── CONTENT + METRICS ───────────────────────────────────────────
 // [account, type, caption, daysAgo, finalViews, likeRate, commentRate, shareRate, saveRate, [keywords]]
 const posts = [
+  // Naik Harsh — tech & AI
   [1, 'Video', 'Building a Full-Stack AI Agent with PostgreSQL and Next.js from Scratch', 48, 84200, .074, .0057, .0106, .025, ['#AI', '#WebDev', '#PostgreSQL']],
   [1, 'Short', 'How BCNF normalization makes your queries 10x faster', 40, 115000, .077, .0017, .0104, .037, ['#Database', '#PostgreSQL']],
   [2, 'Reel', '3 UI tips to make your dark-mode dashboards pop', 37, 39000, .081, .0036, .0105, .047, ['#WebDev', '#UIUXDesign']],
   [1, 'Short', 'Indexes explained in 60 seconds — B-Tree vs Hash', 12, 142000, .072, .0021, .0130, .061, ['#Database', '#PostgreSQL']],
   [2, 'Carousel', 'SQL JOINs cheat sheet — save this for your next interview', 6, 58000, .088, .0040, .0210, .118, ['#Database', '#StudentLife']],
-
+  // Johniton — music production
   [3, 'Video', 'Producing an EDM anthem in under 60 minutes in Ableton Live 12', 51, 98000, .096, .0073, .0148, .033, ['#MusicProducer', '#BeatMaking']],
-  [5, 'Short', 'Sample flip that went crazy on Spotify #BeatMaker', 34, 290000, .084, .0063, .0234, .032, ['#MusicProducer', '#BeatMaking']],
+  [3, 'Short', 'Bollywood sample flip that went crazy on Spotify', 34, 290000, .084, .0063, .0234, .032, ['#MusicProducer', '#BeatMaking']],
   [4, 'Reel', 'Making a beat using only kitchen sounds 🍳', 20, 176000, .091, .0058, .0270, .029, ['#BeatMaking']],
-  [5, 'Short', "90s soul sample → trap banger in 30 seconds", 8, 340000, .087, .0071, .0310, .035, ['#MusicProducer', '#BeatMaking']],
+  [3, 'Short', '90s Kishore Kumar sample → trap banger in 30 seconds', 8, 340000, .087, .0071, .0310, .035, ['#MusicProducer', '#BeatMaking']],
   [3, 'Video', 'Mixing vocals like the pros: a free plugin chain', 3, 41000, .068, .0090, .0080, .052, ['#MusicProducer']],
-
-  [6, 'Post', 'Component hierarchy rules for high-conversion SaaS landing pages', 44, 51000, .082, .0041, .0114, .061, ['#UIUXDesign']],
-  [6, 'Reel', 'Micro-interactions in Figma using Smart Animate', 29, 89000, .088, .0044, .0124, .063, ['#UIUXDesign', '#Figma']],
-  [7, 'Video', 'Design system from scratch: tokens, variants & auto-layout', 22, 36000, .071, .0083, .0060, .048, ['#Figma', '#UIUXDesign']],
-  [6, 'Carousel', 'Before/After: redesigning a banking app onboarding', 9, 112000, .094, .0062, .0190, .081, ['#UIUXDesign']],
-
-  [8, 'Video', 'Top 5 mouse sensors in 2026: latency & accuracy tested', 52, 168000, .085, .0053, .0116, .017, ['#TechReview', '#Gaming']],
-  [9, 'Short', 'Razer Viper V3 Pro unboxing in 15 seconds', 33, 280000, .071, .0041, .0150, .012, ['#Gaming', '#TechReview']],
-  [9, 'Short', '1v5 clutch with a 49g mouse 😤', 27, 610000, .093, .0068, .0280, .011, ['#Esports', '#Gaming']],
-  [8, 'Video', 'Valorant crosshair science — what pros actually use', 15, 124000, .079, .0071, .0098, .034, ['#Esports']],
-
-  [11, 'Video', 'Full-body home workout — no equipment, 20 minutes', 46, 67000, .064, .0040, .0090, .052, ['#Fitness']],
-  [10, 'Reel', '5-minute calisthenics core blast for explosive endurance', 32, 92000, .088, .0037, .0100, .049, ['#Calisthenics', '#Fitness']],
-  [10, 'Reel', 'Testing Nike Air Velocity on a 10K tempo run', 10, 148000, .083, .0058, .0120, .034, ['#Fitness']],
-  [10, 'Carousel', 'High-protein vegetarian meal prep for the week', 4, 61000, .079, .0049, .0160, .112, ['#Fitness']],
-
-  [12, 'Reel', "Acoustic cover of 'Tum Hi Ho' at 2am", 70, 9000, .110, .0120, .0150, .040, ['#Cover', '#IndieMusic']],
-  [13, 'Short', "Original song snippet — 'Monsoon Letters' 🌧️", 41, 220000, .121, .0130, .0410, .052, ['#IndieMusic']],
-  [12, 'Reel', "'Monsoon Letters' full chorus — you asked for it", 25, 310000, .128, .0150, .0390, .061, ['#IndieMusic']],
-  [13, 'Short', "Singing strangers' song requests on the metro", 7, 480000, .119, .0160, .0450, .043, ['#IndieMusic', '#Cover']],
-
-  [15, 'Video', '3 days in Hampi on a budget', 55, 22000, .061, .0070, .0080, .038, ['#FoodTravel']],
-  [14, 'Reel', '₹100 street food challenge in Goa', 39, 54000, .078, .0060, .0130, .041, ['#FoodTravel', '#Goa']],
-  [14, 'Carousel', 'Best cafés in Panjim for remote work', 16, 38000, .066, .0050, .0110, .089, ['#Goa', '#FoodTravel']],
-
-  [16, 'Short', "When the professor says 'this won't be on the exam'", 36, 420000, .102, .0080, .0480, .009, ['#Comedy', '#StudentLife']],
-  [16, 'Short', 'Types of people in a group project', 19, 510000, .107, .0090, .0520, .010, ['#Comedy', '#StudentLife']],
-  [17, 'Reel', 'DBMS viva in 30 seconds 💀', 5, 260000, .112, .0110, .0610, .014, ['#Comedy', '#StudentLife', '#Database']],
-  [17, 'Reel', 'POV: the WiFi dies during your project demo', 2, 96000, .098, .0090, .0430, .008, ['#Comedy', '#StudentLife']],
+  // Shreya — UI/UX
+  [5, 'Post', 'Component hierarchy rules for high-conversion SaaS landing pages', 44, 51000, .082, .0041, .0114, .061, ['#UIUXDesign']],
+  [5, 'Reel', 'Micro-interactions in Figma using Smart Animate', 29, 89000, .088, .0044, .0124, .063, ['#UIUXDesign', '#Figma']],
+  [6, 'Video', 'Design system from scratch: tokens, variants & auto-layout', 22, 36000, .071, .0083, .0060, .048, ['#Figma', '#UIUXDesign']],
+  [5, 'Carousel', 'Before/After: redesigning a UPI app onboarding', 9, 112000, .094, .0062, .0190, .081, ['#UIUXDesign']],
+  // Rohan Verma — gaming
+  [7, 'Video', 'Top 5 gaming mice under ₹5,000 — latency tested', 52, 410000, .065, .0053, .0116, .017, ['#TechReview', '#Gaming']],
+  [7, 'Short', 'Razer Viper V3 Pro unboxing in 15 seconds', 33, 520000, .071, .0041, .0150, .012, ['#Gaming', '#TechReview']],
+  [8, 'Reel', '1v4 clutch in BGMI with 3% health 😤', 27, 690000, .093, .0068, .0280, .011, ['#BGMI', '#Gaming']],
+  [7, 'Video', 'Valorant crosshair codes Indian pros actually use', 15, 280000, .079, .0071, .0098, .034, ['#Esports', '#Gaming']],
+  // Ananya Iyer — fitness & yoga
+  [10, 'Video', '20-minute yoga flow for stiff desk-job backs', 46, 96000, .064, .0040, .0090, .052, ['#Yoga', '#Fitness']],
+  [9, 'Reel', '5-minute core routine before office', 32, 210000, .088, .0037, .0100, .049, ['#Fitness']],
+  [9, 'Reel', 'Testing Nike Air Velocity on a 10K at Cubbon Park', 10, 330000, .083, .0058, .0120, .034, ['#Fitness', '#Running']],
+  [9, 'Carousel', 'High-protein vegetarian meal prep for the week', 4, 140000, .079, .0049, .0160, .112, ['#Fitness']],
+  // Kabir Desai — indie music (breakout)
+  [11, 'Reel', "Acoustic cover of 'Tum Hi Ho' at 2am", 70, 9000, .110, .0120, .0150, .040, ['#Cover', '#IndieMusic']],
+  [12, 'Short', "Original song snippet — 'Monsoon Letters' 🌧️", 41, 220000, .121, .0130, .0410, .052, ['#IndieMusic']],
+  [11, 'Reel', "'Monsoon Letters' full chorus — you asked for it", 25, 310000, .128, .0150, .0390, .061, ['#IndieMusic']],
+  [12, 'Short', "Singing strangers' song requests on the Pune metro", 7, 480000, .119, .0160, .0450, .043, ['#IndieMusic', '#Cover']],
+  // Mira Fernandes — food & travel
+  [14, 'Video', '3 days in Hampi on a budget', 55, 22000, .061, .0070, .0080, .038, ['#FoodTravel']],
+  [13, 'Reel', '₹100 street food challenge in Goa', 39, 54000, .078, .0060, .0130, .041, ['#FoodTravel', '#Goa']],
+  [13, 'Carousel', 'Best cafés in Panjim for remote work', 16, 38000, .066, .0050, .0110, .089, ['#Goa', '#FoodTravel']],
+  // Aditya Kulkarni — comedy
+  [16, 'Short', "When the professor says 'this won't be on the exam'", 36, 620000, .102, .0080, .0480, .009, ['#Comedy', '#StudentLife']],
+  [15, 'Reel', 'Types of people in a group project', 19, 880000, .107, .0090, .0520, .010, ['#Comedy', '#StudentLife']],
+  [15, 'Reel', 'DBMS viva in 30 seconds 💀', 5, 540000, .112, .0110, .0610, .014, ['#Comedy', '#StudentLife', '#Database']],
+  [16, 'Short', 'POV: the WiFi dies during your project demo', 2, 160000, .098, .0090, .0430, .008, ['#Comedy', '#StudentLife']],
+  // Priya Sharma — personal finance
+  [17, 'Video', 'SIP vs lump sum: what actually works on a ₹30K salary', 28, 380000, .058, .0090, .0120, .045, ['#PersonalFinance', '#Investing']],
+  [18, 'Carousel', 'New tax regime vs old: which one saves you more?', 12, 210000, .071, .0080, .0260, .140, ['#PersonalFinance', '#Tax']],
+  [17, 'Short', 'The 50-30-20 rule for your first salary', 6, 450000, .074, .0060, .0300, .060, ['#PersonalFinance']],
+  // Zoya Khan — fashion & beauty
+  [19, 'Reel', '5 kurta styling hacks under ₹1,500', 22, 1100000, .068, .0050, .0180, .070, ['#Fashion', '#DesiStyle']],
+  [19, 'Reel', 'Honest review: 7 sunscreens for Indian summers', 14, 920000, .072, .0080, .0150, .095, ['#Skincare', '#Beauty']],
+  [19, 'Carousel', 'Wedding-guest looks for every budget', 5, 560000, .081, .0060, .0200, .130, ['#Fashion', '#DesiStyle']],
+  // Arjun Nair — tech reviews
+  [20, 'Video', 'Best phones under ₹25,000 — tested for 30 days', 30, 1400000, .052, .0070, .0090, .030, ['#TechReview', '#Smartphones']],
+  [20, 'Short', 'boAt vs Noise: earbuds bass test', 16, 760000, .061, .0050, .0140, .020, ['#TechReview', '#Audio']],
+  [21, 'Reel', 'Does your phone overheat in Kerala humidity? We tested', 7, 190000, .070, .0060, .0160, .025, ['#TechReview', '#Smartphones']],
+  // Meher Kaur — dance
+  [22, 'Reel', 'Easy sangeet routine for the whole family 💃', 18, 1200000, .095, .0080, .0420, .065, ['#Dance', '#Bhangra']],
+  [22, 'Reel', 'Bhangra basics in 30 seconds', 9, 640000, .102, .0070, .0380, .050, ['#Dance', '#Bhangra']],
+  [23, 'Video', 'Full choreography: Bollywood medley for weddings', 25, 150000, .080, .0090, .0150, .060, ['#Dance', '#Bollywood']],
+  // Siddharth Rao — cricket
+  [24, 'Video', 'Why India keeps losing the middle overs — a data breakdown', 20, 310000, .066, .0120, .0100, .030, ['#Cricket', '#IPL']],
+  [25, 'Carousel', 'Fantasy XI picks for this weekend', 3, 90000, .075, .0090, .0220, .080, ['#Cricket', '#Fantasy']],
+  // Tanvi Joshi — home cooking
+  [26, 'Video', 'Full Gujarati thali at home in 45 minutes', 35, 280000, .060, .0070, .0080, .050, ['#HomeCooking', '#Gujarati']],
+  [27, 'Reel', '3 tiffin ideas kids actually finish', 11, 240000, .085, .0060, .0250, .120, ['#HomeCooking', '#Tiffin']],
+  // Ishaan Mehta — study & careers (breakout)
+  [28, 'Video', 'How I study 6 hours a day without burning out', 24, 140000, .078, .0110, .0140, .090, ['#StudyWithMe', '#Productivity']],
+  [29, 'Carousel', 'Placement prep roadmap: 90 days, all free resources', 8, 96000, .090, .0070, .0350, .180, ['#Placements', '#Careers']],
+  [28, 'Short', 'My Notion setup for engineering students', 3, 120000, .082, .0060, .0200, .110, ['#Productivity', '#StudyWithMe']],
 
   // Scheduled (future) posts — negative daysAgo, no metrics until they go live
   [2, 'Carousel', 'ACID properties explained with a bank transfer — save for exams', -2, 0, 0, 0, 0, 0, ['#Database', '#StudentLife']],
   [1, 'Video', 'I built a Notion clone with PostgreSQL row-level security', -5, 0, 0, 0, 0, 0, ['#PostgreSQL', '#WebDev']],
-  [5, 'Short', 'Flipping a Bollywood sample live — part 2', -1, 0, 0, 0, 0, 0, ['#BeatMaking']],
-  [6, 'Reel', 'Redesigning the college ERP portal in 60 seconds', -3, 0, 0, 0, 0, 0, ['#UIUXDesign', '#Figma']],
+  [3, 'Short', 'Flipping a Bollywood sample live — part 2', -1, 0, 0, 0, 0, 0, ['#BeatMaking']],
+  [5, 'Reel', 'Redesigning the college ERP portal in 60 seconds', -3, 0, 0, 0, 0, 0, ['#UIUXDesign', '#Figma']],
+  [18, 'Reel', 'How to budget your first ₹50K salary', -2, 0, 0, 0, 0, 0, ['#PersonalFinance']],
 ]
 
 // ── Back catalogue: 6–9 older posts per account so best-time, format and hashtag
@@ -211,13 +269,20 @@ const posts = [
 //    evening (17–21 IST) posts reach more people, carousels get saved, short-form gets shared.
 const templates = {
   1: ['Postgres EXPLAIN ANALYZE, read like a pro', 'I replaced my ORM with raw SQL. Here is what happened', 'Vector search inside Postgres with pgvector', 'Rate limiting an API in 20 lines', 'Next.js server actions vs route handlers', 'Debugging a slow query live', 'Designing a schema for a SaaS app', 'Why your JOIN returns duplicate rows', 'Building a RAG chatbot over my notes'],
-  2: ['Lo-fi beat from a rainy window recording', 'Drum bus processing in 45 seconds', 'Making a hook from one vocal chop', '808 glide tutorial, the right way', 'Reacting to your beats, part 4', 'Sidechain explained with a pillow', 'Free sample pack drop 🎁', 'Making a beat for a stranger on the street', 'Mixing on headphones only: myth or not?'],
+  2: ['Lo-fi beat from a Goa monsoon recording', 'Drum bus processing in 45 seconds', 'Making a hook from one vocal chop', '808 glide tutorial, the right way', 'Reacting to your beats, part 4', 'Sidechain explained with a pillow', 'Free Bollywood sample pack drop 🎁', 'Making a beat for a stranger on Calangute beach', 'Mixing on headphones only: myth or not?'],
   3: ['Fixing a cluttered dashboard in 3 moves', 'Auto-layout tricks nobody shows you', 'Redesigning a food-delivery checkout (concept)', 'Typography scale cheat sheet', 'Colour contrast rules for dark mode', 'Portfolio review: what recruiters skip', 'Variables in Figma, explained simply', 'From wireframe to hi-fi in 60 seconds', 'Icon grid basics'],
-  4: ['Aim training routine I use every day', 'Ranking every budget mouse under ₹3K', 'Clutch or kick? You decide', 'Pro settings I copied for a week', 'Ace on Ascent, full breakdown', '240Hz vs 360Hz blind test', 'How to stop panic spraying', 'Keyboard sound test: 5 switches', 'Tournament day vlog'],
-  5: ['10-minute mobility routine for desk workers', 'First muscle-up progression', 'What I eat in a day: 140g protein, veg', 'Running form fixes that saved my knees', 'Push day without a gym', '5K under 25 minutes: training plan', 'Handstand drills for beginners', 'Recovery day routine', 'Budget gym bag essentials'],
-  6: ['Late-night cover request, round 3', 'Writing a song in 30 minutes', 'Harmonising with myself on a loop pedal', "Original: 'Paper Boats' demo", 'Singing at a Pune café open mic', 'You sent lyrics, I made a chorus', 'Acoustic mashup of 3 Arijit songs', 'The vocal warm-up I do before every take', 'Metro sessions: the encore'],
+  4: ['Aim training routine I use every day', 'Ranking every budget mouse under ₹3K', 'Clutch or kick? You decide', 'Pro BGMI sensitivity settings for a week', 'Ace on Ascent, full breakdown', '144Hz vs 240Hz blind test', 'How to stop panic spraying', 'Keyboard sound test: 5 switches', 'LAN tournament day vlog in Noida'],
+  5: ['10-minute mobility routine for desk workers', 'Surya namaskar, done right', 'What I eat in a day: 120g protein, vegetarian', 'Running form fixes that saved my knees', 'Push day without a gym', '5K under 25 minutes: training plan', 'Headstand drills for beginners', 'Recovery day routine', 'Budget gym bag essentials'],
+  6: ['Late-night cover request, round 3', 'Writing a song in 30 minutes', 'Harmonising with myself on a loop pedal', "Original: 'Paper Boats' demo", 'Singing at a Koregaon Park café open mic', 'You sent lyrics, I made a chorus', 'Acoustic mashup of 3 Arijit songs', 'The vocal warm-up I do before every take', 'Metro sessions: the encore'],
   7: ['Goa fish thali under ₹200', 'Hidden beaches near Palolem', 'Trying every bebinca in Margao', 'Overnight bus to Gokarna: worth it?', 'Street momos ranked', 'Packing list for a ₹5K weekend', 'Chai spots in Fontainhas', 'Monsoon trek to Dudhsagar', 'Cheapest stays in North Goa'],
   8: ['When the attendance is 74.9%', 'Types of people at a hackathon', 'Me explaining my code in a viva', 'Hostel mess on a Sunday', 'Group chat at 3 AM before exams', "When the teacher says 'any doubts?'", 'Internship interview: expectations vs reality', 'POV: you are the group project leader', 'Canteen queue survival guide'],
+  9: ['Emergency fund: how much is enough?', 'Credit card mistakes I made at 23', 'Index funds explained with chai', 'How to read your salary slip', 'Term insurance vs ULIP, honestly', 'Saving ₹1 lakh in a year on ₹35K', 'PPF vs ELSS for beginners', 'What I would do with my first bonus', 'UPI spending tracker that actually works'],
+  10: ['Office wear for under ₹2,000', 'Styling one saree three ways', 'Drugstore makeup that looks expensive', 'Monsoon hair routine', 'Sarojini Nagar haul and styling', 'Skincare for oily skin in Delhi heat', 'Accessorising an ethnic look', 'Capsule wardrobe for college', 'Festive looks on a budget'],
+  11: ['Phone camera blind test: guess the price', 'Fast charging myths busted', 'Best budget smartwatch right now', 'Laptop for students under ₹50K', 'Is 5G worth it in a tier-2 city?', 'Earbuds for gym vs commute', 'Battery drain test: 5 phones', 'Unboxing the cheapest foldable', 'Phone settings you should change today'],
+  12: ['Sangeet couple routine in 5 steps', 'Hook step tutorial, slowed down', 'Bhangra cardio for 15 minutes', 'Dancing with my dadi', 'Bollywood classics medley', 'Freestyle in Sector 17 plaza', 'Teaching my students a new routine', 'Garba basics for Navratri', 'Dance warm-up you can do anywhere'],
+  13: ['IPL auction: who overpaid?', 'Strike rate vs average, explained', "Kohli's chase numbers that nobody talks about", 'Ranji Trophy players to watch', 'How to pick a fantasy captain', 'Test cricket is not boring: here is why', 'Death bowling stats, ranked', 'Power-play strategy breakdown', 'Women’s Premier League standouts'],
+  14: ['Methi thepla for the week', 'Undhiyu without the hassle', '15-minute dal dhokli', 'Kids lunchbox: paneer wraps', 'Khandvi that does not break', 'Monsoon snacks: bhajiya three ways', 'Healthy handvo in a pan', 'Leftover roti makeover', 'Masala chai the way my mother makes it'],
+  15: ['Pomodoro vs time blocking: I tried both', 'How I take notes in lectures', 'DSA roadmap for complete beginners', 'Resume mistakes that cost interviews', 'My exam-week routine', 'Free courses better than paid ones', 'How to talk to seniors for referrals', 'Internship cold email template', 'GATE vs placements: what I chose'],
 }
 accounts.forEach(([acc, creator, platform, , , followers]) => {
   const n = 6 + Math.floor(rand() * 4)
@@ -225,7 +290,7 @@ accounts.forEach(([acc, creator, platform, , , followers]) => {
   for (let j = 0; j < n; j++) {
     const days = 14 + Math.floor(rand() * 150)
     const type = platform === 'Instagram' ? ['Reel', 'Reel', 'Carousel', 'Post'][Math.floor(rand() * 4)]
-      : platform === 'YouTube' ? (rand() < 0.55 ? 'Short' : 'Video') : 'Short'
+      : (rand() < 0.55 ? 'Short' : 'Video')
     const short = type === 'Reel' || type === 'Short'
     const hour = [8, 11, 13, 17, 18, 19, 20, 21, 23][Math.floor(rand() * 9)]
     const evening = hour >= 17 && hour <= 21 ? 1.35 : 0.85
@@ -241,7 +306,7 @@ accounts.forEach(([acc, creator, platform, , , followers]) => {
 
 w(`-- 7. CONTENT  (${posts.length} posts, ${posts.filter(p => p[3] < 0).length} of them scheduled for the future)
 INSERT INTO content (content_id, account_id, content_type, caption, posted_at, source_post_id) VALUES`)
-const prefix = { YouTube: 'yt', Instagram: 'ig', TikTok: 'tt' }
+const prefix = { YouTube: 'yt', Instagram: 'ig' }
 w(posts.map(([acc, type, cap, days], i) => {
   const platform = accounts.find(a => a[0] === acc)[2]
   const fixedHour = posts[i][10]
@@ -275,9 +340,16 @@ w(metrics.join(',\n') + ';\n')
 const kwCat = {
   '#AI': 'Tech', '#WebDev': 'Tech', '#PostgreSQL': 'Database', '#Database': 'Database',
   '#MusicProducer': 'Music', '#BeatMaking': 'Music', '#IndieMusic': 'Music', '#Cover': 'Music',
-  '#UIUXDesign': 'Design', '#Figma': 'Design', '#Gaming': 'Gaming', '#Esports': 'Gaming', '#TechReview': 'Tech',
-  '#Fitness': 'Fitness', '#Calisthenics': 'Fitness', '#FoodTravel': 'Lifestyle', '#Goa': 'Lifestyle',
+  '#UIUXDesign': 'Design', '#Figma': 'Design', '#Gaming': 'Gaming', '#Esports': 'Gaming', '#BGMI': 'Gaming',
+  '#TechReview': 'Tech', '#Smartphones': 'Tech', '#Audio': 'Tech',
+  '#Fitness': 'Fitness', '#Yoga': 'Fitness', '#Running': 'Fitness',
+  '#FoodTravel': 'Lifestyle', '#Goa': 'Lifestyle', '#HomeCooking': 'Food', '#Gujarati': 'Food', '#Tiffin': 'Food',
   '#Comedy': 'Entertainment', '#StudentLife': 'Entertainment',
+  '#PersonalFinance': 'Finance', '#Investing': 'Finance', '#Tax': 'Finance',
+  '#Fashion': 'Fashion', '#DesiStyle': 'Fashion', '#Skincare': 'Beauty', '#Beauty': 'Beauty',
+  '#Dance': 'Dance', '#Bhangra': 'Dance', '#Bollywood': 'Dance',
+  '#Cricket': 'Sports', '#IPL': 'Sports', '#Fantasy': 'Sports',
+  '#StudyWithMe': 'Education', '#Productivity': 'Education', '#Placements': 'Education', '#Careers': 'Education',
 }
 const kws = Object.keys(kwCat)
 w(`-- 9. KEYWORDS & TAGS (M:N)
@@ -291,14 +363,24 @@ posts.forEach((p, i) => p[9].forEach(k => tags.push(`(${i + 1}, ${kws.indexOf(k)
 w(tags.join(', ') + ';\n')
 
 // ── MANAGEMENT / CAMPAIGNS / INSIGHTS ───────────────────────────
-w(`-- 10. MANAGER ⇄ CREATOR (M:N "handles"). Kabir, Mira & Leo are unsigned.
+// posts are referenced by caption so the IDs never drift when posts are added
+const pid = cap => {
+  const i = posts.findIndex(p => p[2] === cap)
+  if (i < 0) throw new Error('campaign post not found: ' + cap)
+  return i + 1
+}
+w(`-- 10. MANAGER ⇄ CREATOR (M:N "handles"). Kabir, Mira, Aditya, Arjun, Tanvi & Ishaan are unsigned.
 INSERT INTO manager_creators (manager_id, creator_id, assigned_at) VALUES
-(1, 1, NOW() - INTERVAL '150 days'),  -- Alex   → Harsh
-(1, 3, NOW() - INTERVAL '140 days'),  -- Alex   → Shreya
-(1, 5, NOW() - INTERVAL '90 days'),   -- Alex   → Aria   (co-managed)
-(2, 2, NOW() - INTERVAL '160 days'),  -- Jordan → Johniton
-(2, 4, NOW() - INTERVAL '120 days'),  -- Jordan → Devon
-(2, 5, NOW() - INTERVAL '60 days');   -- Jordan → Aria   (co-managed)
+(1, 1,  NOW() - INTERVAL '150 days'),  -- Alex   → Naik Harsh
+(1, 3,  NOW() - INTERVAL '140 days'),  -- Alex   → Shreya
+(1, 5,  NOW() - INTERVAL '90 days'),   -- Alex   → Ananya  (co-managed)
+(1, 10, NOW() - INTERVAL '130 days'),  -- Alex   → Zoya
+(1, 13, NOW() - INTERVAL '70 days'),   -- Alex   → Siddharth
+(2, 2,  NOW() - INTERVAL '160 days'),  -- Jordan → Johniton
+(2, 4,  NOW() - INTERVAL '120 days'),  -- Jordan → Rohan
+(2, 5,  NOW() - INTERVAL '60 days'),   -- Jordan → Ananya  (co-managed)
+(2, 9,  NOW() - INTERVAL '110 days'),  -- Jordan → Priya
+(2, 12, NOW() - INTERVAL '80 days');   -- Jordan → Meher
 
 -- 11. CAMPAIGNS  (status is derived from these dates in view_campaign_overview)
 INSERT INTO campaigns (campaign_id, brand_id, name, start_date, end_date, budget, objective, brief) VALUES
@@ -307,55 +389,79 @@ INSERT INTO campaigns (campaign_id, brand_id, name, start_date, end_date, budget
 (3, 4, 'Razer Viper V3 Pro Esports Launch', CURRENT_DATE - 60, CURRENT_DATE - 6,  600000, 'Launch',     'Launch-week unboxing + one gameplay clip using the Viper V3 Pro. Embargo lifts on launch day.'),   -- Completed
 (4, 3, 'Sony Music: Fresh Voices 2027',     CURRENT_DATE + 14, CURRENT_DATE + 90, 400000, 'Awareness',  'Debut originals from unsigned vocalists. Two performance videos and one behind-the-song post.'),  -- Upcoming
 (5, 5, 'Figma Config Creator Program',      CURRENT_DATE - 5,  CURRENT_DATE + 60, 300000, 'Engagement', 'Build something real in Figma and show the file. Tutorials beat ads.'),  -- Active
-(6, 2, 'Spotify Wrapped Creator Push',      CURRENT_DATE - 10, CURRENT_DATE + 25, 450000, 'Awareness',  'A skit or reaction about your Wrapped. Funny beats polished.');  -- Active
-SELECT setval('campaigns_campaign_id_seq', 6);
+(6, 2, 'Spotify Wrapped Creator Push',      CURRENT_DATE - 10, CURRENT_DATE + 25, 450000, 'Awareness',  'A skit or reaction about your Wrapped. Funny beats polished.'),  -- Active
+(7, 6, 'boAt Airdopes Festive Drop',        CURRENT_DATE - 25, CURRENT_DATE + 20, 900000, 'Launch',     'Honest first-week review or a real-life test. Mention the festive price, link in bio.'),  -- Active
+(8, 7, 'Nykaa Summer Skin Edit',            CURRENT_DATE - 18, CURRENT_DATE + 30, 700000, 'Engagement', 'Show a real routine for Indian summers using products from the edit. Before/after only with natural light.');  -- Active
+SELECT setval('campaigns_campaign_id_seq', 8);
 -- campaigns are set up ~12 days before they start
 UPDATE campaigns SET created_at = (start_date - 12)::timestamptz;
 
 -- participates_in (M:N with attribute "status")
 INSERT INTO campaign_creators (campaign_id, creator_id, status, joined_at, fee, deliverables) VALUES
-(1, 5, 'Active',    NOW() - INTERVAL '19 days', 250000, 3),  -- Aria runs for Nike
-(1, 3, 'Accepted',  NOW() - INTERVAL '15 days', 120000, 2),  -- Shreya designs the visuals
-(1, 8, 'Invited',   NOW() - INTERVAL '3 days',  180000, 2),  -- Leo (comedy angle)
-(2, 2, 'Active',    NOW() - INTERVAL '38 days', 200000, 3),  -- Johniton on Spotify Radar
-(2, 6, 'Invited',   NOW() - INTERVAL '4 days',   60000, 2),  -- Kabir — spotted via discovery
-(3, 4, 'Completed', NOW() - INTERVAL '58 days', 350000, 2),  -- Devon delivered the launch
-(3, 1, 'Declined',  NOW() - INTERVAL '55 days', 100000, 1),  -- Harsh passed
-(4, 6, 'Invited',   NOW() - INTERVAL '2 days',   90000, 2),  -- Sony wants Kabir
-(4, 2, 'Accepted',  NOW() - INTERVAL '6 days',  150000, 2),
-(5, 3, 'Active',    NOW() - INTERVAL '5 days',  100000, 2),  -- Shreya × Figma
-(5, 1, 'Accepted',  NOW() - INTERVAL '4 days',   80000, 1),  -- Harsh builds a plugin demo
-(6, 8, 'Active',    NOW() - INTERVAL '9 days',  220000, 2),  -- Leo's Wrapped skit
-(6, 4, 'Invited',   NOW() - INTERVAL '1 day',   150000, 1);
+(1, 5,  'Active',    NOW() - INTERVAL '19 days', 250000, 3),  -- Ananya runs for Nike
+(1, 3,  'Accepted',  NOW() - INTERVAL '15 days', 120000, 2),  -- Shreya designs the visuals
+(1, 8,  'Invited',   NOW() - INTERVAL '3 days',  180000, 2),  -- Aditya (comedy angle)
+(2, 2,  'Active',    NOW() - INTERVAL '38 days', 200000, 3),  -- Johniton on Spotify Radar
+(2, 6,  'Invited',   NOW() - INTERVAL '4 days',   60000, 2),  -- Kabir — spotted via discovery
+(3, 4,  'Completed', NOW() - INTERVAL '58 days', 350000, 2),  -- Rohan delivered the launch
+(3, 1,  'Declined',  NOW() - INTERVAL '55 days', 100000, 1),  -- Harsh passed
+(4, 6,  'Invited',   NOW() - INTERVAL '2 days',   90000, 2),  -- Sony wants Kabir
+(4, 2,  'Accepted',  NOW() - INTERVAL '6 days',  150000, 2),
+(5, 3,  'Active',    NOW() - INTERVAL '5 days',  100000, 2),  -- Shreya × Figma
+(5, 1,  'Accepted',  NOW() - INTERVAL '4 days',   80000, 1),  -- Harsh builds a plugin demo
+(5, 15, 'Invited',   NOW() - INTERVAL '2 days',   40000, 1),  -- Ishaan: study templates in Figma
+(6, 8,  'Active',    NOW() - INTERVAL '9 days',  220000, 2),  -- Aditya's Wrapped skit
+(6, 12, 'Invited',   NOW() - INTERVAL '1 day',   160000, 1),  -- Meher: Wrapped dance trend
+(7, 11, 'Active',    NOW() - INTERVAL '24 days', 300000, 2),  -- Arjun reviews the Airdopes
+(7, 4,  'Accepted',  NOW() - INTERVAL '12 days', 180000, 1),  -- Rohan: gaming latency test
+(7, 2,  'Invited',   NOW() - INTERVAL '3 days',  120000, 1),
+(8, 10, 'Active',    NOW() - INTERVAL '17 days', 280000, 2),  -- Zoya's summer routine
+(8, 12, 'Invited',   NOW() - INTERVAL '5 days',  140000, 1);
 
 -- delivers (campaign_content): posts each creator delivered — checked by trg_guard_campaign_deliverable
 INSERT INTO campaign_content (campaign_id, content_id, linked_at) VALUES
-(1, 21, NOW() - INTERVAL '9 days'),   -- Aria: Air Velocity tempo run
-(2, 7,  NOW() - INTERVAL '33 days'),  -- Johniton: sample flip
-(2, 9,  NOW() - INTERVAL '7 days'),   -- Johniton: 90s soul → trap
-(3, 16, NOW() - INTERVAL '32 days'),  -- Devon: Viper V3 Pro unboxing
-(3, 17, NOW() - INTERVAL '26 days'),  -- Devon: 1v5 clutch with the 49g mouse
-(6, 32, NOW() - INTERVAL '4 days');   -- Leo: DBMS viva skit
+(1, ${pid('Testing Nike Air Velocity on a 10K at Cubbon Park')}, NOW() - INTERVAL '9 days'),
+(2, ${pid('Bollywood sample flip that went crazy on Spotify')}, NOW() - INTERVAL '33 days'),
+(2, ${pid('90s Kishore Kumar sample → trap banger in 30 seconds')}, NOW() - INTERVAL '7 days'),
+(3, ${pid('Razer Viper V3 Pro unboxing in 15 seconds')}, NOW() - INTERVAL '32 days'),
+(3, ${pid('1v4 clutch in BGMI with 3% health 😤')}, NOW() - INTERVAL '26 days'),
+(6, ${pid('DBMS viva in 30 seconds 💀')}, NOW() - INTERVAL '4 days'),
+(7, ${pid('boAt vs Noise: earbuds bass test')}, NOW() - INTERVAL '15 days'),
+(8, ${pid('Honest review: 7 sunscreens for Indian summers')}, NOW() - INTERVAL '13 days');
 `)
 
 const insights = [
-  [1, 'Content Optimization', 'Your database explainers average a 7.2% save rate — 2× your other posts. Saves signal "reference content", which the algorithm rewards. Turn the next 3 topics (indexes, transactions, normalization) into a carousel series.', 2],
-  [1, 'Posting Schedule', 'Shorts published between 17:00–19:00 reached 1.6× more views in their first 24 hours than morning uploads. Shift your YouTube Shorts slot to the evening.', 9],
-  [1, 'Campaign Readiness', 'You accepted the Figma Config program. Your Instagram audience grew 133% in 6 months — highlight that growth in the deliverable brief.', 4],
-  [2, 'Trend Analysis', 'TikTok sample-flip Shorts drive two-thirds of your total views while being only 40% of your posts. TikTok followers more than doubled in 6 months (88K → 185K).', 1],
-  [2, 'Growth Forecast', 'At the current 3-month trend, @johniton.wav will cross 220K followers within 60 days — strong leverage for the Spotify Radar renewal.', 6],
-  [3, 'Content Optimization', 'Before/After carousels earn an 8.1% save rate — your highest format. Pair each redesign with a downloadable Figma file to convert saves into followers.', 3],
-  [3, 'Posting Schedule', 'Design posts on Tuesday at noon reach 41% more accounts than weekend posts. Your YouTube channel grows slower than Instagram — cross-post Reel teasers.', 11],
-  [4, 'Trend Analysis', 'TikTok clutch clips get 3× the views of your long YouTube reviews. Your TikTok audience grew 79% in 6 months while YouTube grew 15%.', 2],
-  [4, 'Campaign Readiness', 'Razer launch completed. The unboxing Short hit 280K views with a 1.5% share rate — use it as a case study when pitching the Spotify Wrapped push.', 5],
-  [5, 'Campaign Readiness', 'Your Nike Air Velocity Reel is your best performer this month (148K views). Followers who comment on running gear are 3× more likely to save posts.', 1],
-  [5, 'Content Optimization', 'Meal-prep carousels have an 11.2% save rate. Recipes are your most "bookmarkable" format — publish one every week.', 7],
-  [6, 'Breakout Alert', 'Follower count grew 15× in 6 months (9K → 155K across platforms) — the fastest on the platform. Engagement rate stays above 19%, which is rare at this growth speed.', 1],
-  [6, 'Growth Forecast', "Original songs outperform your early covers by ~30× in views. 'Monsoon Letters' snippets alone generated 530K views. Release the full track before the Sony Fresh Voices campaign starts.", 3],
-  [7, 'Trend Analysis', 'Your YouTube channel has plateaued (+5% in 6 months) while Instagram Reels keep climbing. Shift budget travel stories into short Reels first.', 4],
-  [7, 'Content Optimization', 'The Panjim café carousel has an 8.9% save rate. Location guides are saved for later — add maps and prices to each slide.', 8],
-  [8, 'Breakout Alert', 'Two skits crossed 400K views. Student-life comedy has a 5% share rate — the highest on the platform. Brands targeting Gen Z should look here.', 2],
-  [8, 'Campaign Readiness', 'Your Spotify Wrapped skit is live. Comedy creators with your share rate typically deliver 3× the brand recall of static ads.', 6],
+  [1, 'Content Optimization', 'Your database explainers get saved twice as often as your other posts. Turn the next three topics (indexes, transactions, normalisation) into a carousel series.', 2],
+  [1, 'Posting Schedule', 'Shorts posted between 5 and 7 pm reached 1.6× more people in their first day than morning uploads. Move your Shorts to the evening.', 9],
+  [1, 'Campaign Readiness', 'You accepted the Figma Config program. Your Instagram grew 133% in 6 months — put that growth in your pitch.', 4],
+  [2, 'Trend Analysis', 'Bollywood sample flips bring in about two-thirds of your views from only 40% of your posts. Make them a weekly series.', 1],
+  [2, 'Growth Forecast', 'At this pace @johniton_beats will pass 150K subscribers in about 2 months — useful leverage for the Spotify Radar renewal.', 6],
+  [3, 'Content Optimization', 'Before/after redesign carousels are your most-saved format. Add a free Figma file to each one to turn saves into followers.', 3],
+  [3, 'Posting Schedule', 'Design posts on Tuesday at noon reach 41% more people than weekend posts. Your YouTube grows slower than Instagram — cross-post short teasers.', 11],
+  [4, 'Trend Analysis', 'BGMI clutch Reels get 2× the views of your long YouTube reviews. Cut every review into one 30-second highlight.', 2],
+  [4, 'Campaign Readiness', 'The Razer launch is done. The unboxing Short reached 520K views — use it as your case study for the boAt latency test.', 5],
+  [5, 'Campaign Readiness', 'Your Nike Air Velocity Reel is your best post this month (330K views). People who comment on running gear also save your posts 3× more.', 1],
+  [5, 'Content Optimization', 'Meal-prep carousels are saved more than anything else you post. Publish one every week.', 7],
+  [6, 'Breakout Alert', 'Followers grew 15× in 6 months (9K → 155K across platforms) — the fastest on socAil — and engagement stays above 12%.', 1],
+  [6, 'Growth Forecast', "Your originals get about 30× the views of your early covers. Release the full 'Monsoon Letters' before Sony's Fresh Voices campaign starts.", 3],
+  [7, 'Trend Analysis', 'YouTube has flattened (+5% in 6 months) while Instagram Reels keep climbing. Post travel stories as short Reels first.', 4],
+  [7, 'Content Optimization', 'The Panjim café guide is your most-saved post. Add maps and prices to every location guide.', 8],
+  [8, 'Breakout Alert', 'Two skits crossed 600K views and people share your comedy more than anyone else on socAil. Brands that want Gen Z should look here.', 2],
+  [8, 'Campaign Readiness', 'Your Spotify Wrapped skit is live. Comedy with your share rate tends to be remembered far better than a static ad.', 6],
+  [9, 'Content Optimization', 'Tax and budgeting carousels are saved 3× more than your other posts. Make a monthly "money checklist" carousel.', 2],
+  [9, 'Growth Forecast', 'Your YouTube channel added 150K subscribers in 6 months. At this pace you pass 500K in about 4 months.', 5],
+  [10, 'Campaign Readiness', 'The Nykaa sunscreen review is your most-commented post this month. Follow up with a "one month later" update.', 1],
+  [10, 'Posting Schedule', 'Styling Reels posted on Friday evenings reach about 30% more people than weekday mornings.', 6],
+  [11, 'Trend Analysis', 'Budget phone comparisons get your highest views. Viewers watch to the end when the price is in the title.', 3],
+  [11, 'Campaign Readiness', 'Your boAt bass test reached 760K views. Brands in audio are a natural fit — you are not signed to a manager yet.', 4],
+  [12, 'Breakout Alert', 'Your sangeet routine crossed 1.2M views and Instagram followers more than doubled in 6 months. Wedding season is your peak — plan a series.', 1],
+  [12, 'Content Optimization', 'Tutorial Reels with slowed-down steps are shared 4× more than performance-only videos.', 5],
+  [13, 'Content Optimization', 'Data-backed match breakdowns get the most comments. Pin a question in every video to keep the debate going.', 3],
+  [13, 'Posting Schedule', 'Fantasy picks posted the evening before a match get 2× the saves of match-day posts.', 7],
+  [14, 'Content Optimization', 'Tiffin idea Reels are saved more than any other format. Turn the top three into a weekly series.', 2],
+  [14, 'Growth Forecast', 'Your YouTube recipes keep growing steadily. Adding short Reel cuts of each recipe could speed up Instagram growth.', 8],
+  [15, 'Breakout Alert', 'YouTube subscribers more than tripled in 6 months (22K → 72K). Placement and study content is saved more than anything else on socAil.', 1],
+  [15, 'Content Optimization', 'Your 90-day placement roadmap is saved by almost 1 in 5 viewers. Make a part 2 for internships.', 4],
 ]
 w(`-- 12. AI INSIGHTS
 INSERT INTO ai_insights (creator_id, insight_type, insight_text, generated_at) VALUES`)
@@ -365,7 +471,7 @@ w(`
 -- Demo anchor: fn_refresh_demo_data() moves every row above forward by the whole days elapsed
 -- since this moment, so the demo never goes stale (campaigns stay Active, last-30-days has posts).
 INSERT INTO app_meta (key, value) VALUES
-  ('demo_anchor', NOW()::text), ('demo_max_user', '17'), ('demo_max_creator', '8'), ('demo_max_campaign', '6')
+  ('demo_anchor', NOW()::text), ('demo_max_user', '24'), ('demo_max_creator', '15'), ('demo_max_campaign', '8')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW();
 
 -- Re-enable triggers: from now on every follower update is logged automatically

@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Loader2, AlertTriangle, Clapperboard, Users, Search, Megaphone, Check, Database } from 'lucide-react'
-import SqlCode from '@/components/SqlCode'
+import { ArrowRight, Loader2, AlertTriangle, Clapperboard, Users, Search, Megaphone, Check, Sparkles } from 'lucide-react'
 import { toast } from '@/components/Toaster'
 import Logo from '@/components/Logo'
 import { announceSessionChange } from '@/components/SessionSync'
@@ -42,7 +41,7 @@ export default function SignupPage() {
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error || 'Signup failed')
       announceSessionChange()
-      toast('Account created', { kind: 'sql', detail: `BEGIN; INSERT INTO users …; ${role.table ? `INSERT INTO ${role.table} …; ` : ''}COMMIT;` })
+      toast('Account created', { kind: 'success', detail: 'Welcome to socAil!' })
       router.push(json.home || '/dashboard')
       router.refresh()
     } catch (err: any) {
@@ -50,14 +49,6 @@ export default function SignupPage() {
       setBusy(false)
     }
   }
-
-  const txSql = `BEGIN;
-INSERT INTO users (name, email, password_hash, role_id, brand_id)
-VALUES ($1, $2, bcrypt($3), ${({ Creator: 2, Manager: 3, 'A&R / Talent Scout': 4, 'Brand / Marketing Professional': 5 } as any)[form.role]}, ${form.role.startsWith('Brand') ? '$5' : 'NULL'})
-RETURNING user_id;
-${role.table ? `INSERT INTO ${role.table} (user_id${form.role === 'Creator' ? ', category' : form.role.startsWith('A&R') ? ', specialization' : ''})
-VALUES ($user_id${form.role === 'Creator' || form.role.startsWith('A&R') ? ', $6' : ''});
-` : '-- brand staff: users.brand_id is the works_for link\n'}COMMIT;`
 
   return (
     <div className="min-h-screen bg-cream bg-grid px-4 py-8 sm:py-12">
@@ -139,19 +130,10 @@ VALUES ($user_id${form.role === 'Creator' || form.role.startsWith('A&R') ? ', $6
 
           <aside className="lg:sticky lg:top-8 space-y-4 animate-fade-up [animation-delay:120ms]">
             <div className="card bg-yellow p-5 sm:p-6">
-              <p className="flex items-center gap-2 font-display font-extrabold text-lg"><Database size={18} /> What happens when you click</p>
+              <p className="flex items-center gap-2 font-display font-extrabold text-lg"><Sparkles size={18} /> Joining as a {role.label}</p>
               <p className="text-sm font-semibold mt-2 leading-relaxed">
-                Signup runs <b>one transaction</b>: a row in <code className="font-mono">users</code> plus its 1:1 specialisation row
-                {role.table ? <> in <code className="font-mono">{role.table}</code></> : <> (brand staff link via <code className="font-mono">users.brand_id</code>)</>}.
-                If either insert fails — duplicate email (UNIQUE) or a bad address (CHECK) — both are rolled back.
+                {role.text} Your workspace is ready the moment you create your account, and each email can only be used once.
               </p>
-            </div>
-            <div className="border-2 border-ink rounded-2xl shadow-brutal overflow-hidden">
-              <div className="bg-ink flex items-center gap-1.5 px-4 py-2.5 border-b border-white/10">
-                <span className="w-3 h-3 rounded-full bg-pink" /><span className="w-3 h-3 rounded-full bg-yellow" /><span className="w-3 h-3 rounded-full bg-lime" />
-                <span className="ml-3 text-[11px] font-mono text-white/50">signup transaction</span>
-              </div>
-              <SqlCode sql={txSql} className="rounded-none" />
             </div>
           </aside>
         </div>

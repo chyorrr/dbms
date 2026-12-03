@@ -50,8 +50,8 @@ export default function ContentDetailPage({ params }: { params: { id: string } }
     try {
       const res = await send(`/api/content/${post.content_id}`, 'DELETE')
       toast('Post deleted', {
-        kind: 'sql',
-        detail: `DELETE FROM content → ON DELETE CASCADE removed ${res.cascaded.metrics} metric snapshot${res.cascaded.metrics === 1 ? '' : 's'} + ${res.cascaded.tags} tag link${res.cascaded.tags === 1 ? '' : 's'}`,
+        kind: 'success',
+        detail: 'Its metrics and hashtags were removed too.',
       })
       router.push('/content')
       router.refresh()
@@ -104,7 +104,7 @@ export default function ContentDetailPage({ params }: { params: { id: string } }
         <section className="card p-5 sm:p-6 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <p className="eyebrow">engagement_metrics · {snapshots.length} snapshots</p>
+              <p className="eyebrow">{snapshots.length} data point{snapshots.length === 1 ? '' : 's'}</p>
               <h2 className="h-display text-xl">How this post grew</h2>
             </div>
             <ChartLegend series={['Views', 'Likes']} />
@@ -113,7 +113,7 @@ export default function ContentDetailPage({ params }: { params: { id: string } }
             <GrowthChart data={chart} series={['Views', 'Likes']} height={260} />
           ) : (
             <p className="text-sm text-ink-muted font-medium py-16 text-center">
-              Only one snapshot so far. Run a <Link href="/import" className="font-bold underline">sync</Link> to record another.
+              Only one data point so far. Run a <Link href="/import" className="font-bold underline">sync</Link> to record another.
             </p>
           )}
         </section>
@@ -121,7 +121,7 @@ export default function ContentDetailPage({ params }: { params: { id: string } }
         <section className="card p-5 sm:p-6 bg-ink text-white">
           <div className="flex items-center gap-2 mb-3">
             <span className="w-8 h-8 rounded-lg bg-yellow border-2 border-yellow flex items-center justify-center text-ink"><Calculator size={15} /></span>
-            <p className="eyebrow !text-yellow">fn_engagement_score()</p>
+            <p className="eyebrow !text-yellow">Engagement score</p>
           </div>
           <p className="font-mono text-sm leading-relaxed text-white/80">
             likes + 2·comments + 3·shares + 2·saves
@@ -141,8 +141,8 @@ export default function ContentDetailPage({ params }: { params: { id: string } }
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <section className="card p-5 sm:p-6 lg:col-span-2 overflow-hidden">
-          <p className="eyebrow">Time series</p>
-          <h2 className="h-display text-xl mb-4">Every snapshot</h2>
+          <p className="eyebrow">History</p>
+          <h2 className="h-display text-xl mb-4">Every update</h2>
           <div className="overflow-x-auto -mx-2">
             <table className="table-brutal min-w-[560px]">
               <thead>
@@ -178,7 +178,7 @@ export default function ContentDetailPage({ params }: { params: { id: string } }
 
         <div className="space-y-6">
           <section className="card p-5 sm:p-6">
-            <p className="eyebrow">content_keywords · M:N</p>
+            <p className="eyebrow">Tags on this post</p>
             <h2 className="h-display text-xl mb-4">Hashtags</h2>
             {keywords.length === 0 ? (
               <p className="text-sm text-ink-muted font-medium">No hashtags on this post.</p>
@@ -198,7 +198,7 @@ export default function ContentDetailPage({ params }: { params: { id: string } }
             <p className="eyebrow">Danger zone</p>
             <h2 className="h-display text-xl">Delete this post</h2>
             <p className="text-sm text-ink-muted font-medium mt-1">
-              Its {snapshots.length} metric snapshot{snapshots.length === 1 ? '' : 's'} and {keywords.length} tag link{keywords.length === 1 ? '' : 's'} go with it — <span className="font-mono text-xs">ON DELETE CASCADE</span>.
+              Its metric history and {keywords.length} hashtag{keywords.length === 1 ? '' : 's'} will be removed too. This can&apos;t be undone.
             </p>
             {confirm ? (
               <div className="flex gap-2 mt-4">

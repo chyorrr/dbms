@@ -38,6 +38,7 @@ module.exports = {
       keyframes: {
         'fade-up': { from: { opacity: 0, transform: 'translateY(12px)' }, to: { opacity: 1, transform: 'none' } },
         marquee: { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } },
+        'device-scroll': { '0%,12%': { transform: 'translateY(0)' }, '88%,100%': { transform: 'translateY(-50%)' } },
         float: { '0%,100%': { transform: 'translateY(0) rotate(var(--r,0deg))' }, '50%': { transform: 'translateY(-10px) rotate(var(--r,0deg))' } },
         'pulse-ring': { '0%': { boxShadow: '0 0 0 0 rgba(171,255,87,.7)' }, '100%': { boxShadow: '0 0 0 8px rgba(171,255,87,0)' } },
         shimmer: { from: { backgroundPosition: '-400px 0' }, to: { backgroundPosition: '400px 0' } },

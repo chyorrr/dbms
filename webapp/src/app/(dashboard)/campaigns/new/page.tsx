@@ -6,7 +6,6 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, Rocket, Loader2, AlertTriangle, Lock } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import StatusPill from '@/components/StatusPill'
-import SqlCode from '@/components/SqlCode'
 import { toast } from '@/components/Toaster'
 import { useApi, send } from '@/lib/useApi'
 import Timeline from '../_components/Timeline'
@@ -55,7 +54,7 @@ export default function NewCampaignPage() {
       <div className="card p-8 text-center max-w-lg mx-auto">
         <Lock className="mx-auto" size={28} />
         <p className="font-display font-extrabold text-2xl mt-3">Brands only</p>
-        <p className="text-sm text-ink-muted font-medium mt-1">Campaigns belong to a brand (BRAND 1:N CAMPAIGN). Sign in as a brand account to create one.</p>
+        <p className="text-sm text-ink-muted font-medium mt-1">Campaigns belong to a brand. Sign in as a brand account to create one.</p>
         <Link href="/campaigns" className="btn btn-ghost btn-sm mt-5"><ArrowLeft size={14} />Back</Link>
       </div>
     )
@@ -67,7 +66,7 @@ export default function NewCampaignPage() {
     setError(null)
     try {
       const res = await send<{ campaign: { campaign_id: number; name: string } }>('/api/campaigns', 'POST', { name, start_date: start, end_date: end, budget: Number(budget) || 0, objective, brief })
-      toast(`“${res.campaign.name}” launched`, { kind: 'sql', detail: `INSERT INTO campaigns … RETURNING campaign_id = ${res.campaign.campaign_id}` })
+      toast(`“${res.campaign.name}” launched`, { kind: 'success', detail: 'Now invite creators to join it.' })
       router.push(`/campaigns/${res.campaign.campaign_id}`)
     } catch (err: any) {
       setError(err.message)
@@ -80,7 +79,7 @@ export default function NewCampaignPage() {
     <div>
       <Link href="/campaigns" className="btn btn-ghost btn-sm mb-5"><ArrowLeft size={14} />Campaigns</Link>
       <PageHeader
-        eyebrow={`${me.user.brandName} · INSERT INTO campaigns`}
+        eyebrow={`${me.user.brandName} · New campaign`}
         title="Launch a"
         highlight="campaign"
         subtitle="Status isn't something you pick — it's derived from the dates. Change them and watch the preview flip between Upcoming, Active and Completed."
@@ -131,7 +130,7 @@ export default function NewCampaignPage() {
           {!preview.valid && (
             <div className="rounded-xl border-2 border-ink bg-pink-soft p-3 flex gap-2.5">
               <AlertTriangle size={18} className="shrink-0 text-coral" />
-              <p className="text-xs font-semibold">End date is before the start date. You can still submit — the <b>CHECK (end_date &gt;= start_date)</b> constraint in PostgreSQL will reject it.</p>
+              <p className="text-xs font-semibold">End date is before the start date. Pick an end date on or after the start date.</p>
             </div>
           )}
 
@@ -156,7 +155,6 @@ export default function NewCampaignPage() {
               <div className="mt-5">{preview.valid ? <Timeline c={preview.c} big /> : <p className="text-sm font-bold text-coral">Invalid date range</p>}</div>
             </div>
           </div>
-          <SqlCode sql={`INSERT INTO campaigns (brand_id, name, start_date, end_date, budget, objective)\nVALUES ($brand, '${name.trim().replace(/'/g, "''") || '…'}', '${start}', '${end}', ${Number(budget) || 0}, '${objective}')\nRETURNING campaign_id;\n\n-- status is computed later in view_campaign_overview:\n-- CASE WHEN end_date < CURRENT_DATE THEN 'Completed'\n--      WHEN start_date > CURRENT_DATE THEN 'Upcoming'\n--      ELSE 'Active' END  →  '${preview.status}'`} />
         </div>
       </div>
     </div>

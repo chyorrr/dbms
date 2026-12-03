@@ -38,6 +38,12 @@ export default function ReportsPage() {
   if (error) return <ErrorState message={error} onRetry={reload} />
 
   const avg = data?.platformAvg
+  const scope: 'mine' | 'crew' | 'all' = data?.scope || 'all'
+  const HEAD = {
+    mine: { title: 'Your content,', highlight: 'in numbers', sub: avg ? `${avg.posts} posts · how your formats, platforms and hashtags perform — plus the best posts on socAil for inspiration.` : 'How your formats, platforms and hashtags perform.' },
+    crew: { title: 'Your roster,', highlight: 'in numbers', sub: avg ? `${avg.creators} creators · ${avg.posts} posts across your roster, always up to date.` : 'How your creators are performing.' },
+    all: { title: 'The whole market,', highlight: 'in numbers', sub: avg ? `${avg.creators} creators · ${avg.posts} posts · ${avg.avg_engagement_rate}% average engagement, always up to date.` : 'How creators, platforms, formats and hashtags are performing.' },
+  }[scope]
   const me = data?.me
   const maxHashtag = Math.max(1, ...(data?.hashtags || []).map((h: any) => h.avg_engagement_rate))
 
@@ -45,9 +51,9 @@ export default function ReportsPage() {
     <div>
       <PageHeader
         eyebrow="Reports & analytics"
-        title="The whole platform,"
-        highlight="in numbers"
-        subtitle={avg ? `${avg.creators} creators · ${avg.posts} posts · ${avg.avg_engagement_rate}% average engagement — every figure aggregated live from the views.` : 'Aggregated live from the analytic views.'}
+        title={HEAD.title}
+        highlight={HEAD.highlight}
+        subtitle={HEAD.sub}
         actions={
           <>
             {me && (
@@ -118,7 +124,7 @@ export default function ReportsPage() {
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
               <h2 className="h-display text-xl">Platform head-to-head</h2>
-              <p className="text-xs text-ink-muted font-semibold mt-0.5"><code className="font-mono text-ink">view_platform_comparison</code> — audience and posts aggregated in separate CTEs</p>
+              <p className="text-xs text-ink-muted font-semibold mt-0.5">Audience, posts and results on each platform</p>
             </div>
             <div className="flex border-2 border-ink rounded-xl overflow-hidden shadow-brutal-sm">
               {([['total_views', 'Views'], ['avg_engagement_rate', 'Engagement']] as const).map(([k, l]) => (
@@ -135,7 +141,7 @@ export default function ReportsPage() {
                 <Tooltip content={<BarTooltip />} cursor={{ fill: '#E9FF52', fillOpacity: 0.25 }} />
                 <Bar dataKey={metric} name={metric === 'total_views' ? 'Total views' : 'Avg engagement'} radius={[10, 10, 0, 0]} stroke="#1C1A17" strokeWidth={2} animationDuration={800}>
                   {(data?.platforms || []).map((p: any) => (
-                    <Cell key={p.platform} fill={p.platform === 'TikTok' ? '#E9FF52' : PLATFORM[p.platform]?.color || '#2EB8A0'} />
+                    <Cell key={p.platform} fill={PLATFORM[p.platform]?.color || '#2EB8A0'} />
                   ))}
                 </Bar>
               </BarChart>
@@ -148,7 +154,7 @@ export default function ReportsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5">
         <section className="card p-5 sm:p-6 animate-fade-up">
           <h2 className="h-display text-xl flex items-center gap-2"><Layers size={19} />Format performance</h2>
-          <p className="text-xs text-ink-muted font-semibold mt-0.5 mb-4"><code className="font-mono text-ink">GROUP BY content_type HAVING COUNT(*) &gt;= 2</code></p>
+          <p className="text-xs text-ink-muted font-semibold mt-0.5 mb-4">How each post format performs</p>
           {loading ? <SkeletonRows rows={4} /> : (
             <div className="overflow-x-auto -mx-2">
               <table className="table-brutal min-w-[420px]">
@@ -171,7 +177,7 @@ export default function ReportsPage() {
 
         <section className="card p-5 sm:p-6 animate-fade-up">
           <h2 className="h-display text-xl flex items-center gap-2"><Hash size={19} />Hashtags that work</h2>
-          <p className="text-xs text-ink-muted font-semibold mt-0.5 mb-4">M:N join <code className="font-mono text-ink">content ⋈ content_keywords ⋈ keywords</code>, used on 2+ posts</p>
+          <p className="text-xs text-ink-muted font-semibold mt-0.5 mb-4">Average engagement for hashtags used on 2+ posts</p>
           {loading ? <SkeletonRows rows={6} className="h-8" /> : (
             <div className="space-y-2.5">
               {(data?.hashtags || []).map((h: any) => (
@@ -193,7 +199,7 @@ export default function ReportsPage() {
         <section className="card p-5 sm:p-6 xl:col-span-3 animate-fade-up">
           <h2 className="h-display text-xl flex items-center gap-2"><Trophy size={19} />Top 10 posts</h2>
           <p className="text-xs text-ink-muted font-semibold mt-0.5 mb-4">
-            <code className="font-mono text-ink">DENSE_RANK() OVER (ORDER BY fn_engagement_score(...) DESC)</code> — shares ×3, comments & saves ×2
+            {scope === 'crew' ? 'Best posts from your roster' : scope === 'mine' ? 'The best posts on socAil right now — see what works for other creators' : 'The best posts by engagement'}
           </p>
           {loading ? <SkeletonRows rows={10} className="h-10" /> : (
             <div className="space-y-2">
@@ -217,9 +223,9 @@ export default function ReportsPage() {
           )}
         </section>
 
-        <section className="card p-5 sm:p-6 xl:col-span-2 animate-fade-up">
-          <h2 className="h-display text-xl flex items-center gap-2"><Rocket size={19} />Fastest-growing creators</h2>
-          <p className="text-xs text-ink-muted font-semibold mt-0.5 mb-4">90-day growth via <code className="font-mono text-ink">fn_creator_growth_pct()</code></p>
+        {scope !== 'mine' && <section className="card p-5 sm:p-6 xl:col-span-2 animate-fade-up">
+          <h2 className="h-display text-xl flex items-center gap-2"><Rocket size={19} />{scope === 'crew' ? 'Your roster by growth' : 'Fastest-growing creators'}</h2>
+          <p className="text-xs text-ink-muted font-semibold mt-0.5 mb-4">Follower growth over the last 90 days</p>
           {loading ? <SkeletonRows rows={8} className="h-12" /> : (
             <div className="space-y-2">
               {(data?.creators || []).map((c: any, i: number) => (
@@ -236,7 +242,7 @@ export default function ReportsPage() {
               ))}
             </div>
           )}
-        </section>
+        </section>}
       </div>
     </div>
   )

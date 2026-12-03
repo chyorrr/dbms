@@ -27,7 +27,7 @@
  },
  "campaign": {
   "width": 1440,
-  "height": 1995,
+  "height": 2300,
   "view": 900,
   "pins": [
    {
@@ -40,7 +40,7 @@
  },
  "crew": {
   "width": 1440,
-  "height": 1172,
+  "height": 1537,
   "view": 900,
   "pins": [
    {
@@ -53,7 +53,7 @@
  },
  "discover": {
   "width": 1440,
-  "height": 1520,
+  "height": 2135,
   "view": 900,
   "pins": [
    {
@@ -66,7 +66,7 @@
  },
  "dashboard": {
   "width": 1440,
-  "height": 2105,
+  "height": 2154,
   "view": 900,
   "pins": [
    {
@@ -117,7 +117,7 @@
  },
  "m-strategist": {
   "width": 390,
-  "height": 2068,
+  "height": 2090,
   "view": 844,
   "pins": [
    {

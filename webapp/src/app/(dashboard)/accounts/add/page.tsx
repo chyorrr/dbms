@@ -14,7 +14,6 @@ import type { QueryLog } from '@/lib/db'
 const PLATFORMS = [
   { name: 'Instagram', blurb: 'Reels, carousels & posts' },
   { name: 'YouTube', blurb: 'Videos & Shorts' },
-  { name: 'TikTok', blurb: 'Short-form video' },
 ]
 
 export default function AddAccountPage() {
@@ -52,8 +51,8 @@ export default function AddAccountPage() {
       const res = await send('/api/accounts', 'POST', { platform, username, followers: Number(followers) || 0 })
       setResult(res)
       toast(`@${res.account.username} linked`, {
-        kind: 'sql',
-        detail: `INSERT INTO social_accounts → account_id ${res.account.account_id} · trigger wrote the first history row`,
+        kind: 'success',
+        detail: 'Your growth history starts today.',
       })
       setUsername('')
       setFollowers('')
@@ -69,10 +68,10 @@ export default function AddAccountPage() {
     <div className="max-w-4xl">
       <Link href="/profile" className="btn btn-ghost btn-sm mb-6"><ArrowLeft size={14} />Profile</Link>
       <PageHeader
-        eyebrow="INSERT INTO social_accounts"
+        eyebrow="Accounts"
         title="Link a new"
         highlight="account."
-        subtitle="Platforms are limited by a CHECK constraint, and each platform + username pair must be UNIQUE."
+        subtitle="Connect an Instagram or YouTube account so socAil can track its growth and content."
         actions={result && <SqlPeek queries={result._queries} />}
       />
 
@@ -137,7 +136,7 @@ export default function AddAccountPage() {
               readOnly={ytLive && !!yt?.channel}
             />
             <p className="text-[11px] font-semibold text-ink-muted mt-1">
-              {ytLive ? 'Filled from the YouTube Data API' : 'CHECK (followers >= 0)'}
+              {ytLive ? 'Filled in from YouTube' : 'Your follower count today'}
             </p>
           </div>
         </div>
@@ -167,30 +166,30 @@ export default function AddAccountPage() {
         {error && <p className="text-sm font-bold text-coral bg-pink-soft border-2 border-ink rounded-xl px-3 py-2">{error}</p>}
 
         <button type="submit" disabled={busy || username.length < 2} className="btn btn-primary w-full sm:w-auto">
-          <Link2 size={15} />{busy ? 'Inserting…' : `Link ${platform} account`}
+          <Link2 size={15} />{busy ? 'Linking…' : `Link ${platform} account`}
         </button>
       </form>
 
       {result && (
         <section className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4 stagger">
           <div className="card p-5 bg-lime">
-            <p className="eyebrow !text-ink">1 · Your INSERT</p>
+            <p className="eyebrow !text-ink">Account linked</p>
             <p className="font-display font-extrabold text-xl mt-1">@{result.account.username}</p>
             <p className="text-sm font-semibold mt-1">
-              account_id <b>#{result.account.account_id}</b> · {result.account.platform} · {formatFull(result.account.followers)} followers
+              {result.account.platform} · {formatFull(result.account.followers)} followers
             </p>
           </div>
           <div className="card p-5 bg-pink text-white">
-            <p className="eyebrow !text-white/80 flex items-center gap-1"><Zap size={12} />2 · Written by trg_log_follower_snapshot</p>
+            <p className="eyebrow !text-white/80 flex items-center gap-1"><Zap size={12} />Growth tracking started</p>
             {result.snapshot ? (
               <>
-                <p className="font-display font-extrabold text-xl mt-1">First growth snapshot</p>
-                <p className="text-sm font-semibold mt-1 font-mono">
-                  ({result.snapshot.account_id}, {formatDate(result.snapshot.recorded_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}, {formatFull(result.snapshot.follower_count)})
+                <p className="font-display font-extrabold text-xl mt-1">First follower count saved</p>
+                <p className="text-sm font-semibold mt-1">
+                  {formatFull(result.snapshot.follower_count)} followers on {formatDate(result.snapshot.recorded_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                 </p>
               </>
             ) : (
-              <p className="text-sm mt-1">No snapshot was found.</p>
+              <p className="text-sm mt-1">We'll start tracking growth on the next sync.</p>
             )}
           </div>
           <div className="md:col-span-2 flex flex-wrap gap-2">

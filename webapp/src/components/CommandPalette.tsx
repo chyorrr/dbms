@@ -145,7 +145,6 @@ export default function CommandPalette({ role }: { role: string }) {
         </ul>
         <div className="px-4 py-2 border-t-2 border-ink bg-cream text-[11px] font-semibold text-ink-muted flex items-center gap-3">
           <span>↑↓ navigate</span><span>↵ open</span><span>esc close</span>
-          <span className="ml-auto font-mono">UNION ALL · ROW_NUMBER()</span>
         </div>
       </div>
     </div>

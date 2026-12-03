@@ -16,7 +16,7 @@ import { useApi, send } from '@/lib/useApi'
 import { formatDate, formatNum, timeAgo } from '@/lib/format'
 
 const TYPES = ['Video', 'Short', 'Reel', 'Post', 'Carousel']
-const PLATFORMS = ['Instagram', 'YouTube', 'TikTok']
+const PLATFORMS = ['Instagram', 'YouTube']
 const SORTS = [
   { value: 'recent', label: 'Newest first' },
   { value: 'score', label: 'Engagement score' },
@@ -43,10 +43,10 @@ export default function ContentPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Content library · content ⋈ engagement_metrics ⋈ keywords"
+        eyebrow="Content library"
         title="Everything you"
         highlight="posted."
-        subtitle="Each card reads the latest metrics snapshot via view_latest_metrics (DISTINCT ON) and is ranked with DENSE_RANK()."
+        subtitle="All your posts with their latest numbers, ranked by performance."
         actions={<><ExportButton dataset="content" /><SqlPeek queries={queries} /></>}
       />
 
@@ -56,7 +56,7 @@ export default function ContentPage() {
         <StatCard label="Posts" value={data?.totals?.posts} format={n => String(Math.round(n))} icon={FileText} loading={loading && !data} />
         <StatCard label="Total views" value={data?.totals?.views} icon={Eye} accent="#9ED8FF" loading={loading && !data} />
         <div className="col-span-2 lg:col-span-1">
-          <StatCard label="Avg engagement rate" value={data?.totals?.avg_rate} format={n => n.toFixed(2) + '%'} icon={Sparkles} accent="#FF6B8A" loading={loading && !data} hint="(likes+comments+shares+saves) ÷ views" />
+          <StatCard label="Avg engagement rate" value={data?.totals?.avg_rate} format={n => n.toFixed(2) + '%'} icon={Sparkles} accent="#FF6B8A" loading={loading && !data} hint="how much people interact per view" />
         </div>
       </div>
 
@@ -190,8 +190,8 @@ function Composer({ accounts, onPosted }: { accounts: any[]; onPosted: () => voi
       const scheduledAt = mode === 'schedule' ? fromLocalInput(when) : undefined
       const res = await send('/api/content', 'POST', { accountId: selected, contentType, caption, scheduledAt })
       toast(res.scheduled ? `Scheduled for ${formatDate(res.post.posted_at, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Post published', {
-        kind: 'sql',
-        detail: `INSERT INTO content${res.scheduled ? ' (posted_at in the future)' : ''} → content_id ${res.post.content_id}${res.tags.length ? ` · ${res.tags.length} tag${res.tags.length > 1 ? 's' : ''} linked via content_keywords` : ''}`,
+        kind: 'success',
+        detail: res.tags.length ? `${res.tags.length} hashtag${res.tags.length > 1 ? 's' : ''} added` : undefined,
       })
       setCaption('')
       onPosted()
@@ -206,7 +206,7 @@ function Composer({ accounts, onPosted }: { accounts: any[]; onPosted: () => voi
     <section className="card p-5 xl:sticky xl:top-6 bg-paper">
       <div className="flex items-center justify-between mb-4">
         <h2 className="h-display text-xl">New post</h2>
-        <span className="sticker bg-pink text-white -rotate-3">{mode === 'schedule' ? 'Scheduled INSERT' : 'Live INSERT'}</span>
+        <span className="sticker bg-pink text-white -rotate-3">{mode === 'schedule' ? 'Scheduled' : 'Live'}</span>
       </div>
 
       <label className="label">Account</label>
@@ -232,7 +232,7 @@ function Composer({ accounts, onPosted }: { accounts: any[]; onPosted: () => voi
         </div>
       )}
 
-      <label className="label">Type <span className="normal-case font-semibold text-ink-muted">— CHECK constraint</span></label>
+      <label className="label">Type</label>
       <div className="flex flex-wrap gap-1.5 mb-4">
         {TYPES.map(t => (
           <button key={t} onClick={() => setContentType(t)} className={`chip ${contentType === t ? 'bg-ink text-yellow' : 'bg-paper hover:bg-cream'}`}>{t}</button>
@@ -246,7 +246,7 @@ function Composer({ accounts, onPosted }: { accounts: any[]; onPosted: () => voi
         onChange={e => setCaption(e.target.value)}
         rows={4}
         maxLength={500}
-        placeholder="What did you post? Add #hashtags — each one becomes a keyword row."
+        placeholder="What did you post? Add #hashtags to track how they perform."
         className="input resize-none"
       />
       <div className="flex items-start justify-between gap-2 mt-2 min-h-[24px]">
@@ -273,11 +273,10 @@ function Composer({ accounts, onPosted }: { accounts: any[]; onPosted: () => voi
 
       <button onClick={publish} disabled={busy || !caption.trim() || !selected || (mode === 'schedule' && !when)} className="btn btn-primary w-full mt-4">
         {mode === 'schedule' ? <CalendarClock size={15} /> : <Send size={15} />}
-        {busy ? 'Writing to PostgreSQL…' : mode === 'schedule' ? 'Schedule post' : 'Publish'}
+        {busy ? 'Saving…' : mode === 'schedule' ? 'Schedule post' : 'Publish'}
       </button>
       <p className="text-[11px] text-ink-muted font-medium mt-3 leading-relaxed">
-        One transaction: <span className="font-mono">INSERT content</span> → zero <span className="font-mono">engagement_metrics</span> snapshot →
-        upsert each hashtag into <span className="font-mono">keywords</span> → link via <span className="font-mono">content_keywords</span>.
+        Hashtags in your caption are saved automatically, and metrics start tracking from the moment you post.
       </p>
     </section>
   )

@@ -7,7 +7,7 @@ import { apifyEnabled, ApifyError, scrapeInstagramProfile } from '@/lib/apify'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
-const PLATFORMS = ['Instagram', 'YouTube', 'TikTok']
+const PLATFORMS = ['Instagram', 'YouTube']
 
 export async function GET() {
   const session = await requireSession()
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   const { platform, username, followers } = await request.json().catch(() => ({}))
   let handle = normalizeHandle(String(username || ''))
   let count = Math.max(0, Math.floor(Number(followers) || 0))
-  if (!PLATFORMS.includes(platform)) return NextResponse.json({ error: 'Pick Instagram, YouTube or TikTok' }, { status: 400 })
+  if (!PLATFORMS.includes(platform)) return NextResponse.json({ error: 'Pick Instagram or YouTube' }, { status: 400 })
   if (!/^[\w.-]{2,100}$/.test(handle)) return NextResponse.json({ error: 'Usernames use letters, numbers, dots, dashes and underscores' }, { status: 400 })
 
   const log: QueryLog = []

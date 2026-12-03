@@ -56,7 +56,7 @@ export function MilestoneRow({ f }: { f: Forecast }) {
         ) : (
           <span className="chip bg-pink-soft"><TrendingDown size={10} />not on track</span>
         )}
-        <span className={`chip ${conf.cls} ml-auto`} title={`R² = ${f.r2}`}>R² {f.r2.toFixed(2)}</span>
+        <span className={`chip ${conf.cls} ml-auto`}>{conf.label}</span>
       </div>
     </div>
   )

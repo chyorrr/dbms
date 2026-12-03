@@ -78,10 +78,10 @@ export default function DiscoverPage() {
   return (
     <div>
       <PageHeader
-        eyebrow={`Talent discovery · view_creator_discovery${role ? ` · ${role === 'Brand / Marketing Professional' ? 'Brand' : role}` : ''}`}
+        eyebrow={`Talent discovery${role ? ` · ${role === 'Brand / Marketing Professional' ? 'Brand' : role}` : ''}`}
         title="Find the next"
         highlight="breakout"
-        subtitle="Every creator ranked by real follower growth, computed live by the fn_creator_growth_pct() stored function over the account_growth_history weak entity."
+        subtitle="Every creator ranked by real follower growth, so you can spot rising talent early."
         actions={<>
           <ExportButton dataset="creators" params={{ search: debounced, category, platform, unsigned: unsigned ? '1' : undefined }} />
           <SqlPeek queries={queries} />
@@ -141,7 +141,7 @@ export default function DiscoverPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SlidersHorizontal size={14} className="text-ink-muted" />
-          {['', 'Instagram', 'YouTube', 'TikTok'].map(p => (
+          {['', 'Instagram', 'YouTube'].map(p => (
             <button
               key={p || 'all'}
               onClick={() => setPlatform(p)}

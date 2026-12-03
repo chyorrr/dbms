@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>socAil pitch script</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;800&display=block" rel="stylesheet">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+:root{--ink:#1C1A17;--cream:#F5F2EC;--paper:#FFFDF8;--yellow:#E9FF52;--lime:#ABFF57;--pink:#FF6B8A;--teal:#2EB8A0;--lav:#C9B6FF;--sky:#9ED8FF;--forest:#1B3530;--muted:#6B6560;--line:#E3DDD0}
+html,body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Inter,sans-serif;color:var(--ink);font-size:10.6pt;line-height:1.5}
+.page{width:210mm;height:297mm;padding:16mm 16mm 14mm;position:relative;overflow:hidden;page-break-after:always;background:var(--paper)}
+.page:last-child{page-break-after:auto}
+h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;margin:0;letter-spacing:-.02em}
+h2{font-size:22pt;line-height:1.1;margin-bottom:3mm}
+h3{font-size:12.5pt;margin-bottom:1.5mm}
+.hl{background:var(--yellow);padding:0 .15em;border-radius:.15em;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.kick{display:inline-block;font:700 7.5pt Inter;letter-spacing:.12em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:99px;padding:1mm 3mm;margin-bottom:3mm}
+.foot{position:absolute;left:16mm;right:16mm;bottom:8mm;display:flex;justify-content:space-between;font-size:7.5pt;color:var(--muted)}
+.mono{font-family:'JetBrains Mono',monospace}
+.wm{font:800 1em 'JetBrains Mono',monospace;letter-spacing:-.06em}
+.wm b{background:var(--yellow);color:var(--ink);border-radius:.18em;padding:0 .08em;font-weight:800}
+/* cover */
+.cover{background:var(--ink);color:#fff;padding:22mm 18mm}
+.cover .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:12mm 12mm}
+.cover>*{position:relative}
+.cover h1{font-size:44pt;line-height:1.02;margin:22mm 0 6mm}
+.cover p.lead{font-size:13pt;color:rgba(255,255,255,.78);max-width:150mm}
+.tl{display:flex;margin-top:16mm;border-radius:3mm;overflow:hidden;border:1.5px solid rgba(255,255,255,.3)}
+.tl div{padding:3mm 2.5mm;font-size:7.5pt;color:var(--ink);font-weight:600;line-height:1.3}
+.tl div span{display:block;font:600 7pt 'JetBrains Mono';opacity:.7}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:12mm}
+.meta div{border:1.5px solid rgba(255,255,255,.25);border-radius:3mm;padding:3.5mm 4mm}
+.meta small{display:block;font-size:7pt;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55);margin-bottom:1mm}
+.meta strong{font-size:11pt}
+/* script */
+.beat{display:grid;grid-template-columns:24mm 1fr;gap:5mm;padding:4mm 0;border-top:1.5px solid var(--line)}
+.beat:first-of-type{border-top:0}
+.time{font:800 10pt 'JetBrains Mono';}
+.time small{display:block;font:600 7pt Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:1mm}
+.who{display:inline-block;font:700 7pt Inter;letter-spacing:.06em;text-transform:uppercase;border-radius:99px;padding:.6mm 2.4mm;margin-top:2mm;border:1.2px solid var(--ink)}
+.say{font-size:11pt;line-height:1.58}
+.say p{margin:0 0 2mm}
+.say em{font-style:normal;background:#FFF6B8;padding:0 .1em}
+.cue{margin-top:2mm;font-size:8.5pt;color:var(--forest);background:#E6F5F1;border-left:3px solid var(--teal);padding:1.6mm 3mm;border-radius:0 2mm 2mm 0}
+.cue b{font-weight:700}
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:4mm}
+.step{border:1.8px solid var(--ink);border-radius:3.5mm;background:#fff;box-shadow:2.2px 2.2px 0 var(--ink);padding:3.5mm 4mm;position:relative}
+.step .n{font:800 9pt 'JetBrains Mono';display:inline-flex;width:7mm;height:7mm;border-radius:2mm;align-items:center;justify-content:center;border:1.5px solid var(--ink);margin-bottom:2mm}
+.step h3{font-size:11pt}
+.step p{margin:0;font-size:8.6pt;color:#3d3934;line-height:1.45}
+.step .who2{font-size:7pt;color:var(--muted);margin-top:2mm;letter-spacing:.04em}
+.shots{display:grid;grid-template-columns:1.55fr .5fr 1.55fr .5fr;gap:3.5mm;margin-top:6mm;align-items:end}
+.shots figure{margin:0}
+.shots img{width:100%;display:block;border:1.6px solid var(--ink);border-radius:2.5mm}
+.shots figcaption{font-size:7.4pt;color:var(--muted);margin-top:1.4mm;line-height:1.3}
+/* tables */
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:9pt;border:1.8px solid var(--ink);border-radius:3mm;overflow:hidden}
+th{background:var(--ink);color:#fff;text-align:left;font:700 7.5pt Inter;letter-spacing:.08em;text-transform:uppercase;padding:2.6mm 3mm}
+td{padding:2.6mm 3mm;border-top:1.2px solid var(--line);vertical-align:top;line-height:1.42}
+td:first-child{font-weight:600;width:22%}
+td.before{color:#7a3346;background:#FFF1F4;width:33%}
+td.after{color:#0d4b40;background:#EEFAF6}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:4mm}
+.card{border:1.6px solid var(--ink);border-radius:3mm;padding:3.5mm 4mm;background:#fff}
+.card p{margin:0;font-size:8.8pt;color:#3d3934}
+.qa p{margin:0 0 1mm}
+.tight .say{font-size:10.2pt;line-height:1.47}.tight .say p{margin:0 0 1.5mm}.tight .beat{padding:2.6mm 0}.tight .cue{margin-top:1mm;padding:1.2mm 3mm}.tight h2{font-size:20pt}
+.qa .q{font-weight:700}
+.qa div{padding:2.6mm 0;border-top:1.2px solid var(--line);font-size:9pt}
+</style></head><body>
+
+<!-- ============ COVER ============ -->
+<section class="page cover">
+ <div class="grid"></div>
+ <div style="display:flex;align-items:center;gap:4mm">
+  <svg width="56" height="56" viewBox="0 0 48 48"><path d="M10 5h28a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H19l-9 7v-7a6 6 0 0 1-6-6V11a6 6 0 0 1 6-6z" fill="#E9FF52"/><polyline points="11,29 18,22 24,26 33,16" fill="none" stroke="#1C1A17" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M0-1Q0 0 1 0Q0 0 0 1Q0 0-1 0Q0 0 0-1Z" transform="translate(35.5 13.5) scale(5)" fill="#FF6B8A"/></svg>
+  <span class="wm" style="font-size:34pt;color:#fff">soc<b>ai</b>l</span>
+ </div>
+ <span class="kick" style="border-color:rgba(255,255,255,.5);color:#fff;margin-top:20mm">Pitch script · 4½ minutes</span>
+ <h1>Track everything.<br>Know what works.<br><span style="background:#E9FF52;color:#1C1A17;padding:0 .12em;border-radius:.12em">Grow.</span></h1>
+ <p class="lead">One place where creators, managers, brands and scouts track all their activity, and AI shows what works, what doesn't, when, and what to do next. Read the timed beats out loud; the green boxes tell you what to show.</p>
+
+ <div class="tl">
+  <div style="background:#FF6B8A;flex:.5"><span>0:00</span>Hook</div>
+  <div style="background:#FFB3C3;flex:1.15"><span>0:30</span>The problem</div>
+  <div style="background:#E9FF52;flex:.35"><span>1:40</span>Idea</div>
+  <div style="background:#ABFF57;flex:1.65"><span>2:00</span>How it works</div>
+  <div style="background:#9ED8FF;flex:.65"><span>3:40</span>What changes</div>
+  <div style="background:#C9B6FF;flex:.4"><span>4:20</span>Tech</div>
+  <div style="background:#F5F2EC;flex:.35"><span>4:40</span>Close</div>
+ </div>
+
+ <div class="meta">
+  <div><small>Length</small><strong>≈ 580 spoken words<br>4:30 – 5:00 min</strong></div>
+  <div><small>Speakers</small><strong>Shreya · Naik Harsh<br>Johniton</strong></div>
+  <div><small>Have open</small><strong>socAil on laptop<br>+ phone (or the promo)</strong></div>
+ </div>
+ <div style="position:absolute;bottom:14mm;left:18mm;right:18mm;font-size:8pt;color:rgba(255,255,255,.5);display:flex;justify-content:space-between">
+  <span>Johniton Mascarenhas · Naik Harsh · Shreya Upadhayay</span><span>AI-powered growth tracking</span>
+ </div>
+</section>
+
+<!-- ============ SCRIPT 1 ============ -->
+<section class="page">
+ <span class="kick">The script · part 1</span>
+ <h2>Why this <span class="hl">matters</span></h2>
+
+ <div class="beat">
+  <div class="time">0:00<small>Hook</small><span class="who" style="background:#FF6B8A">Shreya</span></div>
+  <div class="say">
+   <p>Meet a creator who has posted almost every day for six months. Reels, carousels, Shorts. Some posts take off, most don't. Ask her which ones worked, or when she should post, and she'll honestly say: <em>"I don't really know."</em></p>
+   <p>She isn't lazy. Her numbers are spread across three apps, and none of them tell her what to do next. And she's not the only one.</p>
+  </div>
+ </div>
+
+ <div class="beat">
+  <div class="time">0:30<small>The problem</small><span class="who" style="background:#FF6B8A">Shreya</span></div>
+  <div class="say">
+   <p>Everyone who works with creators has the same problem: <em>lots of activity, very little clarity.</em></p>
+   <p><b>Creators</b> check Instagram Insights in one app and YouTube Studio in another. They see likes and views, but not which formats, topics or times actually grow them.</p>
+   <p><b>Talent managers</b> run ten or twenty creators out of spreadsheets and DMs. By the time they notice someone slipping, a month is gone.</p>
+   <p><b>Brands</b> spend on campaigns and get the results back as <em>screenshots in a WhatsApp chat</em>, after the money is spent. They can't tell which creators delivered and which didn't.</p>
+   <p>And <b>scouts</b> at labels and agencies spend hours scrolling to find the next breakout before anyone else does.</p>
+   <p>The root problem is the same for all of them: <em>the data is scattered, nothing is tracked properly, and nobody turns the numbers into answers.</em></p>
+  </div>
+ </div>
+
+ <div class="beat">
+  <div class="time">1:40<small>The idea</small><span class="who" style="background:#E9FF52">Harsh</span></div>
+  <div class="say">
+   <p>So we built <b>socAil</b>. The idea fits in one line: <em>track everything, know what works, grow.</em> Every account, post, campaign and creator is tracked in one place, and AI turns it into clear answers: what's working, what isn't, when to post and what to do next. Each role gets the view it needs.</p>
+  </div>
+ </div>
+ <div class="foot"><span><span class="wm">soc<b>ai</b>l</span> · pitch script</span><span>2</span></div>
+</section>
+
+<!-- ============ SCRIPT 2 ============ -->
+<section class="page tight">
+ <span class="kick">The script · part 2</span>
+ <h2>How it <span class="hl">works</span>, and why it's better</h2>
+
+ <div class="beat">
+  <div class="time">2:00<small>The flow</small><span class="who" style="background:#ABFF57">Harsh</span></div>
+  <div class="say">
+   <p>It starts with <b>tracking</b>. Add an Instagram profile or a YouTube channel, and socAil pulls in the profile and posts and keeps tracking them over time, on laptop or phone.</p>
+   <p>Then it shows <b>what works</b>. As a creator, I see all my accounts on one dashboard. My top posts, my best formats and my best time to post. For me, carousels get <em>19.8% engagement against 11.9% for long videos</em>, and just after midnight on Fridays is my best slot. AI Insights turns that into three things to do next, with posts ready to schedule.</p>
+   <div class="cue"><b>Show:</b> Log in as Creator → Dashboard → Reports → AI Insights.</div>
+   <p style="margin-top:2mm">A <b>manager</b> sees the whole roster ranked by growth, with alerts like "Zoya Khan: engagement up 66%, good moment to pitch brands."</p>
+   <p>A <b>brand</b> can check any creator in seconds: a score out of 100, fake-follower flags and a fair price. Once a campaign runs, every post is tracked live, so they see <em>which creators actually delivered</em> while there's still budget left.</p>
+   <p>A <b>scout</b> gets a feed of breakouts, like Kabir Desai, up <em>386% in 90 days</em> and still unsigned.</p>
+   <div class="cue"><b>Show:</b> Manager → My Crew. Brand → Analyze, then Campaigns. A&amp;R → Talent Discovery.</div>
+   <p style="margin-top:2mm">And anyone can just <b>ask</b>. The AI Strategist answers questions like "what should I post more of next month?" from <em>your own tracked numbers</em>, so it doesn't make statistics up.</p>
+  </div>
+ </div>
+
+ <div class="beat">
+  <div class="time">3:40<small>What changes</small><span class="who" style="background:#9ED8FF">Harsh</span></div>
+  <div class="say">
+   <p>So what changes? One app instead of five. Decisions based on what actually worked, not on gut feeling. Problems spotted in days, not months. Creators know what to post and when, managers know who needs attention, brands know where their money worked, and scouts find talent first.</p>
+  </div>
+ </div>
+
+ <div class="beat">
+  <div class="time">4:20<small>Under the hood</small><span class="who" style="background:#C9B6FF">Johniton</span></div>
+  <div class="say">
+   <p>Behind it is a properly designed relational database: <em>PostgreSQL on Supabase</em>, normalised to BCNF, with triggers that keep the metrics consistent and views that compute growth and rankings. The "Under the Hood" page shows the live SQL behind every screen.</p>
+  </div>
+ </div>
+
+ <div class="beat">
+  <div class="time">4:40<small>Close</small><span class="who" style="background:#C9B6FF">Johniton</span></div>
+  <div class="say">
+   <p>Creators, managers, brands and scouts all want the same thing: <em>growth they can see and repeat</em>. socAil makes that convenient. <b>Track everything. Know what works. Grow.</b> Thank you.</p>
+  </div>
+ </div>
+ <div class="foot"><span><span class="wm">soc<b>ai</b>l</span> · pitch script</span><span>3</span></div>
+</section>
+
+<!-- ============ FLOW ============ -->
+<section class="page">
+ <span class="kick">Product flow</span>
+ <h2>From scattered apps to <span class="hl">clear answers</span></h2>
+ <p style="margin:0;color:var(--muted);max-width:165mm">The same loop runs for every role. Everything is stored in one database, so what one role does shows up for the others straight away.</p>
+
+ <svg viewBox="0 0 700 64" style="width:100%;margin-top:5mm" aria-hidden="true">
+  <g font-family="JetBrains Mono" font-weight="800" font-size="13">
+   <rect x="2" y="12" width="96" height="40" rx="10" fill="#E9FF52" stroke="#1C1A17" stroke-width="2"/><text x="50" y="37" text-anchor="middle">CONNECT</text>
+   <rect x="122" y="12" width="96" height="40" rx="10" fill="#FF6B8A" stroke="#1C1A17" stroke-width="2"/><text x="170" y="37" text-anchor="middle">TRACK</text>
+   <rect x="242" y="12" width="96" height="40" rx="10" fill="#ABFF57" stroke="#1C1A17" stroke-width="2"/><text x="290" y="37" text-anchor="middle">ANALYSE</text>
+   <rect x="362" y="12" width="96" height="40" rx="10" fill="#9ED8FF" stroke="#1C1A17" stroke-width="2"/><text x="410" y="37" text-anchor="middle">ADVISE</text>
+   <rect x="482" y="12" width="96" height="40" rx="10" fill="#C9B6FF" stroke="#1C1A17" stroke-width="2"/><text x="530" y="37" text-anchor="middle">ACT</text>
+   <rect x="602" y="12" width="96" height="40" rx="10" fill="#2EB8A0" stroke="#1C1A17" stroke-width="2"/><text x="650" y="37" text-anchor="middle" fill="#fff">GROW</text>
+  </g>
+  <g stroke="#1C1A17" stroke-width="2" fill="#1C1A17"><path d="M100 32h16"/><path d="M220 32h16"/><path d="M340 32h16"/><path d="M460 32h16"/><path d="M580 32h16"/>
+  <path d="M116 27l6 5-6 5z M236 27l6 5-6 5z M356 27l6 5-6 5z M476 27l6 5-6 5z M596 27l6 5-6 5z" stroke="none"/></g>
+ </svg>
+
+ <div class="flow">
+  <div class="step"><span class="n" style="background:#E9FF52">1</span><h3>Connect accounts</h3><p>Add Instagram profiles and YouTube channels, on laptop or phone. Creators, rosters and campaigns all live in one place.</p><div class="who2">EVERY ROLE</div></div>
+  <div class="step"><span class="n" style="background:#FF6B8A">2</span><h3>Track over time</h3><p>Profiles and posts are saved as dated snapshots, so followers, views and engagement build into a real history.</p><div class="who2">AUTOMATIC</div></div>
+  <div class="step"><span class="n" style="background:#ABFF57">3</span><h3>See what works</h3><p>Top posts, best formats, best day and time, hashtags that work, growth trends and audience quality checks.</p><div class="who2">CREATOR · MANAGER · BRAND</div></div>
+  <div class="step"><span class="n" style="background:#9ED8FF">4</span><h3>AI tells you what's next</h3><p>AI Insights and the Strategist turn the numbers into clear next steps, using only your own tracked data.</p><div class="who2">EVERY ROLE</div></div>
+  <div class="step"><span class="n" style="background:#C9B6FF">5</span><h3>Act on it</h3><p>Plan and schedule posts, manage the roster, invite creators to campaigns, shortlist breakout talent.</p><div class="who2">CREATOR · MANAGER · BRAND · SCOUT</div></div>
+  <div class="step"><span class="n" style="background:#2EB8A0;color:#fff">6</span><h3>Measure and grow</h3><p>New results feed back in: growth, alerts and live campaign results. The loop gets sharper every week.</p><div class="who2">EVERY ROLE</div></div>
+ </div>
+
+ <div class="shots">
+  <figure><img src="../../promo/shots/dashboard-view.png"><figcaption>Creator: every account on one dashboard, with the best formats.</figcaption></figure>
+  <figure><img src="../../promo/shots/m-strategist.png" style="aspect-ratio:390/844;object-fit:cover;object-position:top"><figcaption>AI Strategist on phone.</figcaption></figure>
+  <figure><img src="../../promo/shots/crew-view.png"><figcaption>Manager: the roster ranked by growth, with alerts.</figcaption></figure>
+  <figure><img src="../../promo/shots/m-analyze-yt-view.png"><figcaption>Check any YouTube channel.</figcaption></figure>
+ </div>
+ <div class="foot"><span><span class="wm">soc<b>ai</b>l</span> · pitch script</span><span>4</span></div>
+</section>
+
+<!-- ============ PROBLEM → SOLUTION ============ -->
+<section class="page">
+ <span class="kick">Problem → solution</span>
+ <h2>Real problems, <span class="hl">real fixes</span></h2>
+ <table>
+  <tr><th>Who</th><th>Today</th><th>With socAil</th></tr>
+  <tr><td>Creator</td><td class="before">Numbers split across Instagram and YouTube apps; no idea which formats, topics or times grow them.</td><td class="after">One dashboard for every account, with top posts, best formats, best time to post and AI next steps.</td></tr>
+  <tr><td>Creator: getting deals</td><td class="before">Sends brands stale screenshots of their stats.</td><td class="after">A live media kit link that is always up to date.</td></tr>
+  <tr><td>Talent manager</td><td class="before">10–20 creators across spreadsheets and DMs; drops are noticed a month late.</td><td class="after">One roster ranked by growth, with alerts the moment engagement jumps or slips.</td></tr>
+  <tr><td>Brand: choosing</td><td class="before">Picks by follower count; bought followers look the same as real ones.</td><td class="after">A 0–100 score against creators of the same size, fake-follower flags and a fair price.</td></tr>
+  <tr><td>Brand: results</td><td class="before">Results arrive as screenshots after the money is spent.</td><td class="after">Every campaign post tracked live: reach, views and cost against the budget.</td></tr>
+  <tr><td>A&amp;R scout</td><td class="before">Hours of scrolling to find a breakout before competitors do.</td><td class="after">A discovery feed ranked by growth rate, filtered by niche and platform.</td></tr>
+  <tr><td>Everyone</td><td class="before">Generic AI tools sound confident but invent numbers.</td><td class="after">AI that answers only from your own tracked data.</td></tr>
+ </table>
+
+ <h3 style="margin-top:7mm">Why it's believable: the system behind it</h3>
+ <div class="cards">
+  <div class="card"><h3>One source of truth</h3><p>All five roles read and write one PostgreSQL database on Supabase. Nothing is copied between tools, so nothing drifts.</p></div>
+  <div class="card"><h3>Designed properly</h3><p>Normalised to BCNF. Dated snapshots for tracking over time, many-to-many links for managers and campaigns, and role-based access.</p></div>
+  <div class="card"><h3>Logic in the database</h3><p>Triggers keep metrics consistent; views and stored functions compute growth and rankings, so every screen agrees.</p></div>
+  <div class="card"><h3>Transparent</h3><p>Users see only what they need. The "Under the Hood" page shows the live SQL behind each screen for anyone who wants to check.</p></div>
+ </div>
+ <div class="foot"><span><span class="wm">soc<b>ai</b>l</span> · pitch script</span><span>5</span></div>
+</section>
+
+<!-- ============ DELIVERY + Q&A ============ -->
+<section class="page">
+ <span class="kick">Delivery &amp; Q&amp;A prep</span>
+ <h2>Land it, then <span class="hl">answer well</span></h2>
+ <div class="cards" style="margin-top:2mm">
+  <div class="card"><h3>Pace</h3><p>About 140 words a minute. The script is ~580 words: about 4:10 of talking, landing at 4:30–5:00 with demo pauses. If time is short, skip the scout example at 3:10.</p></div>
+  <div class="card"><h3>Hand-offs</h3><p>Shreya hands over with "So we built socAil". Harsh hands over with "Behind it". Keep each hand-off to one breath.</p></div>
+  <div class="card"><h3>Demo order</h3><p>Creator first (it's the most relatable), then Manager, Brand and A&amp;R. Use the one-click role cards on the homepage. Keep the promo video ready as a backup.</p></div>
+  <div class="card"><h3>Say the numbers</h3><p>"19.8% vs 11.9%", "engagement up 66%", "up 386%". Specific numbers make it feel real. Point at the screen when you say them.</p></div>
+ </div>
+
+ <h3 style="margin-top:7mm">Likely questions</h3>
+ <div class="qa">
+  <div><p class="q">Where does the data come from?</p><p>Public profile and post data for Instagram and YouTube, fetched and stored as dated snapshots, so growth can be tracked over time.</p></div>
+  <div><p class="q">How is this different from Instagram Insights or YouTube Studio?</p><p>Those show one platform, one account, raw numbers. socAil puts every platform and every creator together, compares over time, and tells you what to do next. It also covers managers, brands and scouts.</p></div>
+  <div><p class="q">Isn't the AI just making things up?</p><p>No. It is given only rows from our database, and every number it quotes comes from your tracked data.</p></div>
+  <div><p class="q">Who sees what?</p><p>Each role sees only what it needs: creators see their own numbers, managers their roster, brands their own campaigns. Private notes and other brands' deals stay hidden.</p></div>
+  <div><p class="q">What would you build next?</p><p>More platforms, automatic daily syncing, and growth alerts pushed straight to the creator's phone.</p></div>
+ </div>
+ <div class="foot"><span><span class="wm">soc<b>ai</b>l</span> · pitch script</span><span>6</span></div>
+</section>
+</body></html>

@@ -139,16 +139,16 @@ function Strategist() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="AI strategist · grounded in your data"
+        eyebrow="AI strategist"
         title="Ask the"
         highlight="Strategist"
-        subtitle="Every answer is built from numbers socAil computes with SQL on the spot: your posts, your roster, your campaigns or any account you analyzed. It won't invent stats."
+        subtitle="Ask anything about your posts, your roster, your campaigns or any account you analyzed. Every answer is based on your real numbers, so it won't invent stats."
         actions={<SqlPeek queries={queries.length ? queries : list.queries} />}
       />
 
       {list.data && !list.data.enabled && (
         <div className="card-flat bg-pink-soft p-4 text-sm font-semibold flex gap-2">
-          <AlertTriangle size={16} className="shrink-0 mt-0.5" />AI is off on this server. Add GEMINI_API_KEY (free at aistudio.google.com) or ANTHROPIC_API_KEY.
+          <AlertTriangle size={16} className="shrink-0 mt-0.5" />The Strategist isn't available right now. Please check back later.
         </div>
       )}
 

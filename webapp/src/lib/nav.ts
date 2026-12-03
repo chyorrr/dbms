@@ -20,6 +20,7 @@ export const NAV: Record<string, NavItem[]> = {
     { href: '/growth', label: 'Growth', icon: TrendingUp },
     { href: '/insights', label: 'AI Insights', icon: Sparkles },
     { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
+    { href: '/discover', label: 'Explore Creators', icon: Search },
     { href: '/reports', label: 'Reports', icon: BarChart3 },
     { href: '/import', label: 'Sync Data', icon: UploadCloud },
     { href: '/media-kit', label: 'Media Kit', icon: BadgeCheck },

@@ -60,7 +60,7 @@ export default function ActivityBell({ dark = false, align = 'left' }: { dark?: 
         <div className={`absolute z-[80] mt-2 w-[320px] max-w-[calc(100vw-2rem)] card overflow-hidden text-ink ${align === 'right' ? 'right-0' : 'left-0'}`}>
           <div className="px-4 py-3 border-b-2 border-ink bg-yellow flex items-center justify-between">
             <p className="font-display font-extrabold">Activity</p>
-            <span className="font-mono text-[10px] font-bold">derived · UNION ALL</span>
+            <span className="text-[10px] font-bold">Latest</span>
           </div>
           <ul className="max-h-[380px] overflow-y-auto divide-y divide-line">
             {events.length === 0 && <li className="px-4 py-6 text-sm text-ink-muted font-semibold text-center">Nothing yet</li>}

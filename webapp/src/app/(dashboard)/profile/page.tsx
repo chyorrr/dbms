@@ -35,7 +35,7 @@ export default function ProfilePage() {
     setSaving(true)
     try {
       await send('/api/profile', 'PUT', form)
-      toast('Profile saved', { kind: 'sql', detail: `BEGIN · UPDATE users${isCreator ? ' · UPDATE creators' : ''} · COMMIT` })
+      toast('Profile saved', { kind: 'success' })
       reload()
       router.refresh()
     } catch (e: any) {
@@ -53,7 +53,7 @@ export default function ProfilePage() {
     try {
       const res = await send(`/api/accounts?id=${a.account_id}`, 'DELETE')
       const c = res.cascaded
-      toast(`@${a.username} unlinked`, { kind: 'sql', detail: `DELETE FROM social_accounts → cascaded ${c.posts} posts, ${c.metrics} snapshots, ${c.history} history rows` })
+      toast(`@${a.username} unlinked`, { kind: 'success', detail: `Removed ${c.posts} post${c.posts === 1 ? '' : 's'} and the account's growth history` })
       setRemoving(null)
       reload()
     } catch (e: any) {
@@ -73,10 +73,10 @@ export default function ProfilePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="users ⋈ roles ⋈ creators"
+        eyebrow="Profile"
         title="Your"
         highlight="profile."
-        subtitle="Name lives in users, category and bio live in the creators specialisation table — both saved in one transaction."
+        subtitle="Your details and the social accounts you've linked."
         actions={
           <>
             <SqlPeek queries={queries} />
@@ -144,7 +144,7 @@ export default function ProfilePage() {
               <section className="card p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <div>
-                    <p className="eyebrow">social_accounts · creator 1 : N accounts</p>
+                    <p className="eyebrow">Linked accounts</p>
                     <h2 className="h-display text-xl">Linked accounts</h2>
                   </div>
                   <Link href="/accounts/add" className="btn btn-yellow btn-sm"><Plus size={14} />Link account</Link>
@@ -165,7 +165,7 @@ export default function ProfilePage() {
                           onClick={() => removeAccount(a)}
                           onBlur={() => setRemoving(null)}
                           className={`btn btn-sm ${removing === a.account_id ? 'btn-pink' : 'btn-ghost'}`}
-                          title="Unlink — cascades to posts, metrics and history"
+                          title="Unlink — also removes its posts, metrics and history"
                         >
                           <Trash2 size={13} />{removing === a.account_id ? 'Confirm' : 'Unlink'}
                         </button>
