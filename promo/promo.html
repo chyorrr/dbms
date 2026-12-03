@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>socAil promo renderer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@500;600;700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@800&display=block" rel="stylesheet">
 <style>
   html, body { margin: 0; background: #111; }
   canvas { display: block; width: 960px; height: 540px; }
@@ -18,7 +18,7 @@
 const W = 1920, H = 1080, FPS = 30, DURATION = 23
 const C = { ink: '#1C1A17', muted: '#6B6560', paper: '#FFFDF8', cream: '#F5F2EC', creamDark: '#EDE7D6', line: '#E3DDD0',
   yellow: '#E9FF52', lime: '#ABFF57', pink: '#FF6B8A', teal: '#2EB8A0', lav: '#C9B6FF', sky: '#9ED8FF', forest: '#1B3530' }
-const DISPLAY = '"Bricolage Grotesque"', BODY = 'Inter'
+const DISPLAY = '"Bricolage Grotesque"', BODY = 'Inter', MONO = '"JetBrains Mono"'
 const cv = document.getElementById('c'), g = cv.getContext('2d')
 const IMG = {}, META = {}
 
@@ -40,7 +40,7 @@ async function setup() {
   Object.assign(META, await fetch('shots/meta.json').then(r => r.json()))
   await Promise.all(Object.keys(META).flatMap(n => [
     load(`shots/${n}.png`).then(i => IMG[n] = i), load(`shots/${n}-view.png`).then(i => IMG[n + '-view'] = i)]))
-  await Promise.all([`800 80px ${DISPLAY}`, `700 80px ${DISPLAY}`, `600 30px ${BODY}`, `700 30px ${BODY}`, `500 30px ${BODY}`].map(f => document.fonts.load(f)))
+  await Promise.all([`800 80px ${DISPLAY}`, `700 80px ${DISPLAY}`, `600 30px ${BODY}`, `700 30px ${BODY}`, `500 30px ${BODY}`, `800 80px ${MONO}`].map(f => document.fonts.load(f)))
   await document.fonts.ready
 }
 
@@ -150,41 +150,51 @@ function body(text, x, y, size, alpha, color = C.muted, maxW = 640) {
   g.fillText(line.trim(), x, ly); g.restore()
 }
 
-// ── logo (same geometry as components/Logo.tsx, viewBox 48)
-const BUBBLE = new Path2D('M8 6h30a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H20l-9 8v-8H8a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z')
-const SPARK = new Path2D('M22 3.5l1.9 5.6 5.6 1.9-5.6 1.9L22 18.5l-1.9-5.6-5.6-1.9 5.6-1.9z')
-function logoMark(cx, cy, size, t = 1, spin = 0) {
+// ── logo (same geometry as components/Logo.tsx, viewBox 48): Pulse mark + mono wordmark
+const BUBBLE = new Path2D('M10 5h28a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H19l-9 7v-7a6 6 0 0 1-6-6V11a6 6 0 0 1 6-6z')
+const SPARK = new Path2D('M0-1Q0 0 1 0Q0 0 0 1Q0 0-1 0Q0 0 0-1Z')
+const PULSE = [[11, 29], [18, 22], [24, 26], [33, 16]]
+function logoMark(cx, cy, size, t = 1, spin = 0, dark = false) {
   const k = size / 48
   g.save(); g.translate(cx - size / 2, cy - size / 2); g.scale(k, k)
-  g.save(); g.translate(3, 3); g.fillStyle = C.ink; g.fill(BUBBLE); g.restore()
-  g.fillStyle = C.yellow; g.fill(BUBBLE); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = C.ink; g.stroke(BUBBLE)
-  const bars = [[10, 22, 8, C.ink], [19, 17, 13, C.ink], [28, 20, 10, C.teal]]
-  bars.forEach(([bx, by, bh, col], i) => {
-    const grow = easeOut(clamp(t * 3 - i * 0.5))
-    const hh = bh * grow
-    g.fillStyle = col; rr(bx, 30 - hh, 6, hh, 1.5); g.fill(); if (col === C.teal) { g.lineWidth = 2; g.stroke() }
-  })
-  const sp = backOut(clamp(t * 2 - 1))
-  if (sp > 0) {
-    g.save(); g.translate(22, 11); g.rotate(spin); g.scale(sp, sp); g.translate(-22, -11)
-    g.fillStyle = C.pink; g.fill(SPARK); g.lineWidth = 2; g.strokeStyle = C.ink; g.stroke(SPARK); g.restore()
+  g.fillStyle = dark ? C.yellow : C.ink; g.fill(BUBBLE)
+  // the growth line draws itself
+  const segs = PULSE.slice(1).map((p, i) => Math.hypot(p[0] - PULSE[i][0], p[1] - PULSE[i][1]))
+  let left = segs.reduce((s, v) => s + v, 0) * easeOut(clamp(t * 1.6))
+  g.beginPath(); g.moveTo(...PULSE[0])
+  for (let i = 0; i < segs.length && left > 0; i++) {
+    const f = Math.min(1, left / segs[i]); left -= segs[i]
+    g.lineTo(lerp(PULSE[i][0], PULSE[i + 1][0], f), lerp(PULSE[i][1], PULSE[i + 1][1], f))
   }
+  g.strokeStyle = dark ? C.ink : C.yellow; g.lineWidth = 3.5; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke()
+  const sp = backOut(clamp(t * 2 - 1))
+  if (sp > 0) { g.save(); g.translate(35.5, 13.5); g.rotate(spin); g.scale(5 * sp, 5 * sp); g.fillStyle = C.pink; g.fill(SPARK); g.restore() }
   g.restore()
 }
+// lowercase "socail" in heavy JetBrains Mono, "ai" on a yellow highlight
+function wordmarkWidth(size) {
+  font(size, 800, MONO); g.letterSpacing = `${-0.06 * size}px`
+  const w = g.measureText('soc').width + g.measureText('ai').width + g.measureText('l').width + size * 0.2
+  g.letterSpacing = '0px'; return w
+}
 function wordmark(x, baseline, size, dark = false, reveal = 1) {
-  font(size); g.textBaseline = 'alphabetic'
-  const a = 'soc', b = 'AI', c = 'l'
-  const wa = g.measureText(a).width, wb = g.measureText(b).width, wc = g.measureText(c).width
-  const total = wa + wb + size * 0.36 + wc
+  const total = wordmarkWidth(size)
+  font(size, 800, MONO); g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.letterSpacing = `${-0.06 * size}px`
+  const wa = g.measureText('soc').width, wb = g.measureText('ai').width
   g.save(); g.beginPath(); g.rect(x - 20, baseline - size * 1.3, (total + 40) * reveal, size * 1.8); g.clip()
-  g.fillStyle = dark ? '#fff' : C.ink; g.fillText(a, x, baseline)
-  const bx = x + wa + size * 0.04
-  g.save(); g.translate(bx + (wb + size * 0.28) / 2, baseline - size * 0.36); g.rotate(-0.1)
-  g.fillStyle = C.pink; g.strokeStyle = dark ? '#fff' : C.ink; g.lineWidth = Math.max(3, size * 0.045)
-  rr(-(wb + size * 0.28) / 2, -size * 0.5, wb + size * 0.28, size * 0.92, size * 0.14); g.fill(); g.stroke()
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(b, 0, size * 0.33); g.restore()
-  g.fillStyle = dark ? '#fff' : C.ink; g.textAlign = 'left'; g.fillText(c, bx + wb + size * 0.32, baseline)
-  g.restore(); return total
+  g.fillStyle = dark ? '#fff' : C.ink; g.fillText('soc', x, baseline)
+  const bx = x + wa + size * 0.03
+  g.fillStyle = C.yellow; rr(bx, baseline - size * 0.62, wb + size * 0.1, size * 0.8, size * 0.14); g.fill()
+  g.fillStyle = C.ink; g.fillText('ai', bx + size * 0.06, baseline)
+  g.fillStyle = dark ? '#fff' : C.ink; g.fillText('l', bx + wb + size * 0.14, baseline)
+  g.restore(); g.letterSpacing = '0px'; return total
+}
+// mark + wordmark centred on the canvas
+function lockup(cy, markSize, textSize, { dark = false, t = 1, spin = 0, reveal = 1, gap = 0.22 } = {}) {
+  const tw = wordmarkWidth(textSize), total = markSize + markSize * gap + tw
+  const x0 = W / 2 - total / 2
+  logoMark(x0 + markSize / 2, cy, markSize, t, spin, dark)
+  wordmark(x0 + markSize * (1 + gap), cy + textSize * 0.3, textSize, dark, reveal)
 }
 
 // ── backgrounds
@@ -209,11 +219,10 @@ function drawFrame(t) {
     const out = easeInOut(prog(t, 2.7, 3.3))
     g.save(); g.translate(0, -out * 160); g.globalAlpha = 1 - out
     const pop = backOut(prog(t, 0.15, 0.85))
-    logoMark(W / 2 - 330, 470, 190 * pop, prog(t, 0.3, 1.4), Math.sin(t * 3) * 0.08)
-    wordmark(W / 2 - 200, 535, 168, false, easeOut(prog(t, 0.55, 1.25)))
+    lockup(470, 190 * pop, 150, { t: prog(t, 0.3, 1.4), spin: Math.sin(t * 3) * 0.08, reveal: easeOut(prog(t, 0.55, 1.25)) })
     const ta = easeOut(prog(t, 1.3, 1.9))
     g.globalAlpha = (1 - out) * ta; font(44, 600, BODY); g.fillStyle = C.muted; g.textAlign = 'center'
-    g.fillText('Creator intelligence & campaign management', W / 2, 660 + (1 - ta) * 20)
+    g.fillText('Know which creators are worth paying for.', W / 2, 660 + (1 - ta) * 20)
     g.textAlign = 'left'
     sticker(W / 2 - 330, 740, 'Instagram', C.pink, -0.05, easeOut(prog(t, 1.7, 2.1)) * (1 - out), '#fff')
     sticker(W / 2 - 120, 752, 'YouTube', '#FF0033', 0.04, easeOut(prog(t, 1.85, 2.25)) * (1 - out), '#fff')
@@ -243,9 +252,9 @@ function drawFrame(t) {
 
     // copy blocks on the left
     const blocks = [
-      [3.3, 8.0, 'AUDIT', C.yellow, ['Audit any', '[Instagram]', 'profile.'], 'Paste a handle. Get a 0–100 score, tier benchmarks, fake-audience flags and a fair rate card in seconds.'],
-      [8.0, 12.4, 'YOUTUBE + MOBILE', C.pink, ['YouTube too.', 'In your', '[pocket.]'], 'Views per sub, Shorts vs long-form and sponsor detection, on any screen.'],
-      [12.4, 16.4, 'CAMPAIGNS + AI', C.lime, ['Real [CPM.]', 'Real CPE.', 'Real advice.'], 'Budgets, fees and deliverables tracked live, and an AI Strategist that only quotes your SQL.'],
+      [3.3, 8.0, 'AUDIT', C.yellow, ['Spot fake', '[followers]', 'in seconds.'], 'Paste any Instagram handle. Get a 0–100 score, real engagement and a fair price before you pay a rupee.'],
+      [8.0, 12.4, 'YOUTUBE + MOBILE', C.pink, ['YouTube too.', 'Right from', 'your [phone.]'], 'Views per subscriber, Shorts vs long-form and hidden sponsorships, wherever you are.'],
+      [12.4, 16.4, 'CAMPAIGNS + AI', C.lime, ['Know your', 'real [CPM.]', 'Every deal.'], 'Budget, fees and deliverables tracked live. Ask the AI Strategist and get answers backed by your own data.'],
     ]
     for (const [a, b, kick, col, lines, sub] of blocks) {
       const al = life(t, a, b, 0.7, 0.45)
@@ -262,9 +271,9 @@ function drawFrame(t) {
   if (t >= 16.3 && t < 20.4) {
     const al = life(t, 16.4, 20.3, 0.6, 0.5)
     const roles = [
-      ['crew', 'Manager', 'Roster ranked by growth', C.lav],
-      ['discover', 'A&R scout', 'Find the next breakout', C.sky],
-      ['dashboard', 'Creator', 'Your studio, every follower', C.lime],
+      ['crew', 'Manager', 'Rank your roster by growth', C.lav],
+      ['discover', 'A&R scout', 'Find the next breakout first', C.sky],
+      ['dashboard', 'Creator', 'See what grows you', C.lime],
     ]
     const step = clamp(Math.floor((t - 16.6) / 1.15), 0, 2)
     const within = (t - 16.6) - step * 1.15
@@ -295,11 +304,10 @@ function drawFrame(t) {
     gridBg(C.ink, 'rgba(255,255,255,0.05)', t * 12)
     const a = easeOut(prog(t, 20.4, 21.0))
     const pop = backOut(prog(t, 20.4, 21.0))
-    logoMark(W / 2 - 290, 450, 160 * pop, 1, Math.sin(t * 2.5) * 0.1)
-    wordmark(W / 2 - 180, 505, 150, true, a)
+    lockup(450, 160 * pop, 128, { dark: true, spin: Math.sin(t * 2.5) * 0.1, reveal: a })
     const b = easeOut(prog(t, 21.0, 21.5))
     g.globalAlpha = b; font(42, 600, BODY); g.fillStyle = 'rgba(255,255,255,0.78)'; g.textAlign = 'center'
-    g.fillText('Manage creators. Back every deal with data.', W / 2, 640)
+    g.fillText('Pay creators for results, not follower counts.', W / 2, 640)
     g.textAlign = 'left'
     const chips = [['PostgreSQL', C.teal, '#fff'], ['Next.js', C.paper, C.ink], ['Supabase', C.lime, C.ink], ['Gemini + Claude', C.yellow, C.ink]]
     font(24, 700, BODY)

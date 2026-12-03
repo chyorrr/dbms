@@ -59,6 +59,12 @@ try {
     })
     await page.send('Emulation.setTouchEmulationEnabled', { enabled: phone })
     await page.goto(APP + url, url.startsWith('/analyze') ? 9000 : 6000)
+    // a fresh (uncached) lookup takes 10–40 s: wait until the report replaces the "Analyzing…" state
+    if (url.startsWith('/analyze')) {
+      for (let i = 0; i < 45 && await page.evaluate(`/Analyzing|Scoring|Fetching|Pulling/.test(document.body.innerText)`); i++)
+        await new Promise(r => setTimeout(r, 2000))
+      await new Promise(r => setTimeout(r, 3000))
+    }
     if (name === 'm-strategist') {
       // show a real conversation: reuse the newest thread, or ask one question through the app's API
       const opened = await page.evaluate(`(async () => {
