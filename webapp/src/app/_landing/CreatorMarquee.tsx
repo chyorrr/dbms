@@ -5,7 +5,7 @@ export default function CreatorMarquee({ creators }: { creators: any[] }) {
   if (!creators.length) return <div className="h-[76px]" />
   const loop = [...creators, ...creators]
   return (
-    <div className="relative overflow-hidden border-y-2 border-ink bg-ink py-4" aria-label="Creators on Post.">
+    <div className="relative overflow-hidden border-y-2 border-ink bg-ink py-4" aria-label="Creators on socAil">
       <div className="flex w-max animate-marquee gap-4 hover:[animation-play-state:paused]">
         {loop.map((c, i) => (
           <div key={i} className="flex items-center gap-3 bg-paper border-2 border-ink rounded-full pl-1.5 pr-4 py-1.5 shrink-0">

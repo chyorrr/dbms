@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
       const u = rows[0]
       if (roleId === 2) {
         await client.query(`INSERT INTO creators (user_id, category, bio) VALUES ($1, $2, $3)`,
-          [u.user_id, category || 'General', 'New creator on Post.'])
+          [u.user_id, category || 'General', 'New creator on socAil'])
       } else if (roleId === 3) {
         await client.query(`INSERT INTO managers (user_id) VALUES ($1)`, [u.user_id])
       } else if (roleId === 4) {

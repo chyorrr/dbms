@@ -55,7 +55,56 @@ export async function GET() {
         JOIN view_creator_discovery d ON d.creator_id = mc.creator_id
        WHERE mc.manager_id = $1`, [session.managerId])
 
-    return NextResponse.json({ crew, totals, _queries: log })
+    // What a manager checks every morning: who went quiet, whose engagement is sliding,
+    // who stopped growing, and which brand invites are waiting on an answer.
+    const alerts = await run(log, 'Roster alerts (CTE per creator: recency, ER trend, growth, pending invites)', `
+      WITH crew AS (
+        SELECT mc.creator_id, u.name FROM manager_creators mc
+          JOIN creators c ON c.creator_id = mc.creator_id JOIN users u ON u.user_id = c.user_id
+         WHERE mc.manager_id = $1
+      ), posts AS (
+        SELECT t.creator_id,
+               EXTRACT(DAY FROM NOW() - MAX(t.posted_at))::int                               AS days_since_post,
+               AVG(t.engagement_rate) FILTER (WHERE t.posted_at >= NOW() - INTERVAL '30 days') AS er_30,
+               AVG(t.engagement_rate) FILTER (WHERE t.posted_at <  NOW() - INTERVAL '30 days'
+                                                AND t.posted_at >= NOW() - INTERVAL '120 days') AS er_prev,
+               COUNT(*) FILTER (WHERE t.posted_at >= NOW() - INTERVAL '30 days')::int           AS posts_30
+          FROM view_top_content_by_engagement t
+         WHERE t.creator_id IN (SELECT creator_id FROM crew)
+         GROUP BY t.creator_id
+      )
+      SELECT * FROM (
+        SELECT c.creator_id, c.name, 'risk' AS level,
+               'No post in ' || p.days_since_post || ' days' AS title,
+               'Reach drops fast after two quiet weeks. Get something scheduled.' AS detail
+          FROM crew c JOIN posts p ON p.creator_id = c.creator_id WHERE p.days_since_post >= 14
+        UNION ALL
+        SELECT c.creator_id, c.name, 'watch',
+               'Engagement down ' || ROUND(100 * (1 - p.er_30 / p.er_prev)) || '%',
+               'Last 30 days avg ' || ROUND(p.er_30, 1) || '% vs ' || ROUND(p.er_prev, 1) || '% before. Check formats and hooks.'
+          FROM crew c JOIN posts p ON p.creator_id = c.creator_id
+         WHERE p.er_prev > 0 AND p.er_30 IS NOT NULL AND p.er_30 < 0.8 * p.er_prev
+        UNION ALL
+        SELECT c.creator_id, c.name, 'watch', 'Growth stalled',
+               'Followers ' || CASE WHEN g < 0 THEN 'fell ' ELSE 'grew only ' END || ABS(g) || '% in 30 days.'
+          FROM crew c CROSS JOIN LATERAL (SELECT fn_creator_growth_pct(c.creator_id, 30) AS g) x
+         WHERE g < 1
+        UNION ALL
+        SELECT c.creator_id, c.name, 'action', 'Invite from ' || v.brand_name || ' waiting',
+               '"' || v.campaign_name || '"' || COALESCE(' · ₹' || TO_CHAR(cc.fee, 'FM99,99,99,999'), '') || ' · invited ' ||
+               EXTRACT(DAY FROM NOW() - cc.joined_at)::int || 'd ago'
+          FROM crew c JOIN campaign_creators cc ON cc.creator_id = c.creator_id AND cc.status = 'Invited'
+          JOIN view_campaign_overview v ON v.campaign_id = cc.campaign_id AND v.campaign_status <> 'Completed'
+        UNION ALL
+        SELECT c.creator_id, c.name, 'good',
+               'Engagement up ' || ROUND(100 * (p.er_30 / p.er_prev - 1)) || '%',
+               'Last 30 days avg ' || ROUND(p.er_30, 1) || '%. Good moment to pitch brands.'
+          FROM crew c JOIN posts p ON p.creator_id = c.creator_id
+         WHERE p.er_prev > 0 AND p.er_30 > 1.2 * p.er_prev
+      ) a
+      ORDER BY CASE level WHEN 'risk' THEN 0 WHEN 'action' THEN 1 WHEN 'watch' THEN 2 ELSE 3 END, name`, [session.managerId])
+
+    return NextResponse.json({ crew, totals, alerts, _queries: log })
   } catch (err) {
     return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }

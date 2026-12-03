@@ -1,0 +1,356 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>socAil promo renderer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: #111; }
+  canvas { display: block; width: 960px; height: 540px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
+<script>
+// ───────────────────────── socAil promo: one deterministic drawFrame(t) ─────────────────────────
+const W = 1920, H = 1080, FPS = 30, DURATION = 23
+const C = { ink: '#1C1A17', muted: '#6B6560', paper: '#FFFDF8', cream: '#F5F2EC', creamDark: '#EDE7D6', line: '#E3DDD0',
+  yellow: '#E9FF52', lime: '#ABFF57', pink: '#FF6B8A', teal: '#2EB8A0', lav: '#C9B6FF', sky: '#9ED8FF', forest: '#1B3530' }
+const DISPLAY = '"Bricolage Grotesque"', BODY = 'Inter'
+const cv = document.getElementById('c'), g = cv.getContext('2d')
+const IMG = {}, META = {}
+
+// ── easing & timing helpers
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
+const prog = (t, a, b) => clamp((t - a) / (b - a))
+const easeOut = x => 1 - Math.pow(1 - x, 3)
+const easeInOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
+const backOut = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2) }
+const lerp = (a, b, x) => a + (b - a) * x
+/** 0→1 while entering [a, a+inD], 1 while visible, 1→0 while leaving [b-outD, b] */
+const life = (t, a, b, inD = .6, outD = .5) => Math.min(easeOut(prog(t, a, a + inD)), 1 - easeInOut(prog(t, b - outD, b)))
+
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r) }
+
+// ── assets
+function load(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src }) }
+async function setup() {
+  Object.assign(META, await fetch('shots/meta.json').then(r => r.json()))
+  await Promise.all(Object.keys(META).flatMap(n => [
+    load(`shots/${n}.png`).then(i => IMG[n] = i), load(`shots/${n}-view.png`).then(i => IMG[n + '-view'] = i)]))
+  await Promise.all([`800 80px ${DISPLAY}`, `700 80px ${DISPLAY}`, `600 30px ${BODY}`, `700 30px ${BODY}`, `500 30px ${BODY}`].map(f => document.fonts.load(f)))
+  await document.fonts.ready
+}
+
+// ── app screen inside a device: page scrolled by `scroll` CSS px, pinned bars redrawn on top
+function drawScreen(name, x, y, w, h, scroll = 0, alpha = 1) {
+  const m = META[name], img = IMG[name], view = IMG[name + '-view']
+  if (!m || !img || alpha <= 0) return
+  const dpr = img.width / m.width
+  const viewH = (h / w) * m.width                     // CSS px visible in this screen
+  const s = clamp(scroll, 0, Math.max(0, m.height - viewH))
+  g.save(); g.globalAlpha *= alpha
+  g.fillStyle = C.cream; g.fillRect(x, y, w, h)
+  g.drawImage(img, 0, s * dpr, m.width * dpr, viewH * dpr, x, y, w, h)
+  const k = w / m.width
+  for (const p of m.pins) {
+    // bottom-anchored bars (phone nav) stay at the bottom of this screen
+    const fromBottom = p.y + p.h >= m.view - 2 && p.y > 40
+    const dy = fromBottom ? y + h - p.h * k : y + p.y * k
+    const ph = Math.min(p.h, m.view) // sidebar is as tall as the viewport
+    g.drawImage(view, p.x * dpr, p.y * dpr, p.w * dpr, ph * dpr, x + p.x * k, dy, p.w * k, Math.min(ph * k, h))
+  }
+  g.restore()
+}
+
+// ── devices (neo-brutal: thick ink outline + hard offset shadow)
+function laptop(cx, top, sw, screens, { alpha = 1, shadow = C.yellow, tilt = 0 } = {}) {
+  if (alpha <= 0) return
+  const sh = sw * 900 / 1440, bez = sw * 0.022, lidW = sw + bez * 2, lidH = sh + bez * 2.6
+  const x = cx - lidW / 2
+  g.save(); g.globalAlpha = alpha
+  g.translate(cx, top + lidH / 2); g.rotate(tilt); g.translate(-cx, -(top + lidH / 2))
+  // shadow
+  g.fillStyle = shadow; rr(x + 18, top + 18, lidW, lidH + sw * 0.045, 26); g.fill()
+  // lid
+  g.fillStyle = C.ink; rr(x, top, lidW, lidH, 24); g.fill()
+  g.fillStyle = '#3a3733'; g.beginPath(); g.arc(cx, top + bez * 0.9, 3.5, 0, 7); g.fill()
+  // screen
+  const sx = x + bez, sy = top + bez * 1.6
+  g.save(); rr(sx, sy, sw, sh, 6); g.clip()
+  for (const s of screens) drawScreen(s.name, sx, sy, sw, sh, s.scroll || 0, s.alpha ?? 1)
+  g.restore()
+  // base
+  const baseW = lidW * 1.13, baseH = sw * 0.045, by = top + lidH
+  g.fillStyle = '#D8D2C4'; g.strokeStyle = C.ink; g.lineWidth = 4
+  g.beginPath(); g.moveTo(cx - lidW / 2 - 6, by); g.lineTo(cx + lidW / 2 + 6, by); g.lineTo(cx + baseW / 2, by + baseH * 0.7)
+  g.quadraticCurveTo(cx + baseW / 2, by + baseH, cx + baseW / 2 - 30, by + baseH); g.lineTo(cx - baseW / 2 + 30, by + baseH)
+  g.quadraticCurveTo(cx - baseW / 2, by + baseH, cx - baseW / 2, by + baseH * 0.7); g.closePath(); g.fill(); g.stroke()
+  g.fillStyle = '#B9B2A2'; rr(cx - sw * 0.08, by + 2, sw * 0.16, baseH * 0.28, 6); g.fill()
+  g.restore()
+}
+
+function phone(cx, top, sw, screens, { alpha = 1, shadow = C.pink, tilt = 0 } = {}) {
+  if (alpha <= 0) return
+  const sh = sw * 844 / 390, bez = sw * 0.04, bw = sw + bez * 2, bh = sh + bez * 2, r = sw * 0.15
+  const x = cx - bw / 2
+  g.save(); g.globalAlpha = alpha
+  g.translate(cx, top + bh / 2); g.rotate(tilt); g.translate(-cx, -(top + bh / 2))
+  g.fillStyle = shadow; rr(x + 16, top + 16, bw, bh, r); g.fill()
+  g.fillStyle = C.ink; rr(x, top, bw, bh, r); g.fill()
+  const sx = x + bez, sy = top + bez
+  g.save(); rr(sx, sy, sw, sh, r - bez); g.clip()
+  for (const s of screens) drawScreen(s.name, sx, sy, sw, sh, s.scroll || 0, s.alpha ?? 1)
+  g.restore()
+  g.fillStyle = C.ink; rr(cx - sw * 0.15, sy + sw * 0.03, sw * 0.3, sw * 0.075, sw * 0.04); g.fill() // island
+  g.fillStyle = C.ink; rr(x + bw - 2, top + bh * 0.2, 7, bh * 0.1, 3); g.fill()                     // button
+  g.restore()
+}
+
+// ── type
+function font(size, weight = 800, fam = DISPLAY) { g.font = `${weight} ${size}px ${fam}` }
+function pill(x, y, text, bg, fg = C.ink, size = 26, tilt = 0) {
+  font(size, 700, BODY); const w = g.measureText(text).width + size * 1.3, h = size * 1.75
+  g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(tilt)
+  g.fillStyle = C.ink; rr(-w / 2 + 4, -h / 2 + 4, w, h, h / 2); g.fill()
+  g.fillStyle = bg; rr(-w / 2, -h / 2, w, h, h / 2); g.fill(); g.lineWidth = 3; g.strokeStyle = C.ink; g.stroke()
+  g.fillStyle = fg; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(text, 0, 2)
+  g.restore(); return w
+}
+/** headline: array of lines; a word wrapped in [brackets] gets the yellow highlight box */
+function headline(lines, x, y, size, alpha = 1, color = C.ink, hl = C.yellow) {
+  g.save(); g.globalAlpha = alpha; g.textBaseline = 'alphabetic'; g.textAlign = 'left'
+  lines.forEach((line, i) => {
+    const ly = y + i * size * 1.02
+    const a = easeOut(clamp(alpha * 1.4 - i * 0.18))
+    let cx = x + (1 - a) * -40
+    for (const part of line.split(/(\[[^\]]+\])/)) {
+      if (!part) continue
+      font(size)
+      if (part.startsWith('[')) {
+        const t = part.slice(1, -1), tw = g.measureText(t).width
+        g.save(); g.translate(cx + tw / 2 + 12, ly - size * 0.33); g.rotate(-0.02)
+        g.fillStyle = hl; g.strokeStyle = C.ink; g.lineWidth = 4
+        rr(-tw / 2 - 14, -size * 0.52, tw + 28, size * 0.98, 12); g.fill(); g.stroke(); g.restore()
+        g.fillStyle = C.ink; g.fillText(t, cx + 12, ly); cx += tw + 30
+      } else { g.fillStyle = color; g.fillText(part, cx, ly); cx += g.measureText(part).width }
+    }
+  })
+  g.restore()
+}
+function body(text, x, y, size, alpha, color = C.muted, maxW = 640) {
+  g.save(); g.globalAlpha = alpha; font(size, 500, BODY); g.fillStyle = color; g.textBaseline = 'alphabetic'
+  let line = '', ly = y
+  for (const w of text.split(' ')) {
+    if (g.measureText(line + w).width > maxW && line) { g.fillText(line.trim(), x, ly); line = ''; ly += size * 1.45 }
+    line += w + ' '
+  }
+  g.fillText(line.trim(), x, ly); g.restore()
+}
+
+// ── logo (same geometry as components/Logo.tsx, viewBox 48)
+const BUBBLE = new Path2D('M8 6h30a6 6 0 0 1 6 6v18a6 6 0 0 1-6 6H20l-9 8v-8H8a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6z')
+const SPARK = new Path2D('M22 3.5l1.9 5.6 5.6 1.9-5.6 1.9L22 18.5l-1.9-5.6-5.6-1.9 5.6-1.9z')
+function logoMark(cx, cy, size, t = 1, spin = 0) {
+  const k = size / 48
+  g.save(); g.translate(cx - size / 2, cy - size / 2); g.scale(k, k)
+  g.save(); g.translate(3, 3); g.fillStyle = C.ink; g.fill(BUBBLE); g.restore()
+  g.fillStyle = C.yellow; g.fill(BUBBLE); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = C.ink; g.stroke(BUBBLE)
+  const bars = [[10, 22, 8, C.ink], [19, 17, 13, C.ink], [28, 20, 10, C.teal]]
+  bars.forEach(([bx, by, bh, col], i) => {
+    const grow = easeOut(clamp(t * 3 - i * 0.5))
+    const hh = bh * grow
+    g.fillStyle = col; rr(bx, 30 - hh, 6, hh, 1.5); g.fill(); if (col === C.teal) { g.lineWidth = 2; g.stroke() }
+  })
+  const sp = backOut(clamp(t * 2 - 1))
+  if (sp > 0) {
+    g.save(); g.translate(22, 11); g.rotate(spin); g.scale(sp, sp); g.translate(-22, -11)
+    g.fillStyle = C.pink; g.fill(SPARK); g.lineWidth = 2; g.strokeStyle = C.ink; g.stroke(SPARK); g.restore()
+  }
+  g.restore()
+}
+function wordmark(x, baseline, size, dark = false, reveal = 1) {
+  font(size); g.textBaseline = 'alphabetic'
+  const a = 'soc', b = 'AI', c = 'l'
+  const wa = g.measureText(a).width, wb = g.measureText(b).width, wc = g.measureText(c).width
+  const total = wa + wb + size * 0.36 + wc
+  g.save(); g.beginPath(); g.rect(x - 20, baseline - size * 1.3, (total + 40) * reveal, size * 1.8); g.clip()
+  g.fillStyle = dark ? '#fff' : C.ink; g.fillText(a, x, baseline)
+  const bx = x + wa + size * 0.04
+  g.save(); g.translate(bx + (wb + size * 0.28) / 2, baseline - size * 0.36); g.rotate(-0.1)
+  g.fillStyle = C.pink; g.strokeStyle = dark ? '#fff' : C.ink; g.lineWidth = Math.max(3, size * 0.045)
+  rr(-(wb + size * 0.28) / 2, -size * 0.5, wb + size * 0.28, size * 0.92, size * 0.14); g.fill(); g.stroke()
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(b, 0, size * 0.33); g.restore()
+  g.fillStyle = dark ? '#fff' : C.ink; g.textAlign = 'left'; g.fillText(c, bx + wb + size * 0.32, baseline)
+  g.restore(); return total
+}
+
+// ── backgrounds
+function gridBg(color, lineCol, offset = 0) {
+  g.fillStyle = color; g.fillRect(0, 0, W, H)
+  g.strokeStyle = lineCol; g.lineWidth = 1.5
+  const s = 64, o = offset % s
+  g.beginPath()
+  for (let x = -o; x < W; x += s) { g.moveTo(x, 0); g.lineTo(x, H) }
+  for (let y = -o; y < H; y += s) { g.moveTo(0, y); g.lineTo(W, y) }
+  g.stroke()
+}
+function sticker(x, y, text, bg, tilt, alpha, fg = C.ink) { if (alpha <= 0) return; g.save(); g.globalAlpha = alpha; pill(x, y, text, bg, fg, 24, tilt); g.restore() }
+
+// ───────────────────────── the timeline ─────────────────────────
+function drawFrame(t) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.textAlign = 'left'
+  gridBg(C.cream, 'rgba(28,26,23,0.06)', t * 12)
+
+  // S1 · intro 0 – 3.2
+  if (t < 3.4) {
+    const out = easeInOut(prog(t, 2.7, 3.3))
+    g.save(); g.translate(0, -out * 160); g.globalAlpha = 1 - out
+    const pop = backOut(prog(t, 0.15, 0.85))
+    logoMark(W / 2 - 330, 470, 190 * pop, prog(t, 0.3, 1.4), Math.sin(t * 3) * 0.08)
+    wordmark(W / 2 - 200, 535, 168, false, easeOut(prog(t, 0.55, 1.25)))
+    const ta = easeOut(prog(t, 1.3, 1.9))
+    g.globalAlpha = (1 - out) * ta; font(44, 600, BODY); g.fillStyle = C.muted; g.textAlign = 'center'
+    g.fillText('Creator intelligence & campaign management', W / 2, 660 + (1 - ta) * 20)
+    g.textAlign = 'left'
+    sticker(W / 2 - 330, 740, 'Instagram', C.pink, -0.05, easeOut(prog(t, 1.7, 2.1)) * (1 - out), '#fff')
+    sticker(W / 2 - 120, 752, 'YouTube', '#FF0033', 0.04, easeOut(prog(t, 1.85, 2.25)) * (1 - out), '#fff')
+    sticker(W / 2 + 70, 738, 'AI Strategist', C.yellow, -0.03, easeOut(prog(t, 2.0, 2.4)) * (1 - out))
+    sticker(W / 2 + 330, 750, 'PostgreSQL', C.teal, 0.05, easeOut(prog(t, 2.15, 2.55)) * (1 - out), '#fff')
+    g.restore()
+  }
+
+  // S2–S4 · devices 3.0 – 16.6
+  if (t >= 3.0 && t < 16.8) {
+    const enter = easeOut(prog(t, 3.0, 3.9))
+    const exit = easeInOut(prog(t, 16.0, 16.7))
+    const split = easeInOut(prog(t, 7.6, 8.4))         // phone joins
+    const lapCx = lerp(1270, 1250, split), lapW = lerp(1020, 860, split)
+    const lapTop = lerp(1200, 210, enter) + exit * 900 + lerp(0, 60, split)
+    const toCampaign = easeInOut(prog(t, 12.2, 12.8))
+    laptop(lapCx, lapTop, lapW, [
+      { name: 'analyze-ig', scroll: easeInOut(prog(t, 4.2, 11.8)) * 760, alpha: 1 - toCampaign },
+      { name: 'campaign', scroll: easeInOut(prog(t, 12.6, 16.2)) * 520, alpha: toCampaign },
+    ], { tilt: (1 - enter) * 0.04 })
+    const phIn = easeOut(prog(t, 7.9, 8.8))
+    const toChat = easeInOut(prog(t, 12.3, 12.9))
+    phone(lerp(2200, 1700, phIn), lerp(330, 250, phIn) + exit * 1000, 300, [
+      { name: 'm-analyze-yt', scroll: easeInOut(prog(t, 8.6, 12.2)) * 1500, alpha: 1 - toChat },
+      { name: 'm-strategist', scroll: easeInOut(prog(t, 13.2, 16.2)) * 760, alpha: toChat },
+    ], { tilt: (1 - phIn) * 0.12 })
+
+    // copy blocks on the left
+    const blocks = [
+      [3.3, 8.0, 'AUDIT', C.yellow, ['Audit any', '[Instagram]', 'profile.'], 'Paste a handle. Get a 0–100 score, tier benchmarks, fake-audience flags and a fair rate card in seconds.'],
+      [8.0, 12.4, 'YOUTUBE + MOBILE', C.pink, ['YouTube too.', 'In your', '[pocket.]'], 'Views per sub, Shorts vs long-form and sponsor detection, on any screen.'],
+      [12.4, 16.4, 'CAMPAIGNS + AI', C.lime, ['Real [CPM.]', 'Real CPE.', 'Real advice.'], 'Budgets, fees and deliverables tracked live, and an AI Strategist that only quotes your SQL.'],
+    ]
+    for (const [a, b, kick, col, lines, sub] of blocks) {
+      const al = life(t, a, b, 0.7, 0.45)
+      if (al <= 0) continue
+      g.save(); g.translate((1 - al) * -60, 0); g.globalAlpha = al
+      pill(120, 250, kick, col, col === C.pink ? '#fff' : C.ink, 24)
+      g.restore()
+      headline(lines, 120 + (1 - al) * -60, 420, 92, al)
+      body(sub, 124 + (1 - al) * -60, 760, 30, al, C.muted, 560)
+    }
+  }
+
+  // S5 · roles 16.4 – 20.2
+  if (t >= 16.3 && t < 20.4) {
+    const al = life(t, 16.4, 20.3, 0.6, 0.5)
+    const roles = [
+      ['crew', 'Manager', 'Roster ranked by growth', C.lav],
+      ['discover', 'A&R scout', 'Find the next breakout', C.sky],
+      ['dashboard', 'Creator', 'Your studio, every follower', C.lime],
+    ]
+    const step = clamp(Math.floor((t - 16.6) / 1.15), 0, 2)
+    const within = (t - 16.6) - step * 1.15
+    headline(['One database.', '[Five roles.]'], 120, 340, 90, al)
+    for (let i = 0; i < 3; i++) {
+      const on = i === step
+      const ya = 560 + i * 92
+      g.save(); g.globalAlpha = al * (on ? 1 : 0.45)
+      pill(124 + (on ? 18 : 0), ya, roles[i][1], on ? roles[i][3] : C.paper, C.ink, 28)
+      font(28, 600, BODY); g.fillStyle = on ? C.ink : C.muted; g.fillText(roles[i][2], 124 + 260 + (on ? 18 : 0), ya + 34)
+      g.restore()
+    }
+    const lapTop = lerp(1150, 230, easeOut(prog(t, 16.4, 17.1))) + easeInOut(prog(t, 19.8, 20.4)) * 900
+    const fade = clamp(within / 0.3)
+    const screens = roles.map((r, i) => ({ name: r[0], scroll: i === step ? easeInOut(clamp(within / 1.2)) * 220 : 0,
+      alpha: i === step ? 1 : (i === step - 1 ? 1 - fade : 0) }))
+    // draw previous first so the new one fades over it
+    screens.sort((a, b) => a.alpha - b.alpha)
+    laptop(1290, lapTop, 900, screens, { shadow: roles[step][3] })
+    phone(1740, lapTop + 80, 260, [{ name: 'm-dashboard', scroll: easeInOut(prog(t, 16.8, 20)) * 1100 }], { shadow: C.yellow, alpha: al })
+  }
+
+  // S6 · end card 20.0 – 23
+  if (t >= 20.0) {
+    const wipe = easeInOut(prog(t, 20.0, 20.6))
+    g.fillStyle = C.ink; g.beginPath(); g.arc(W / 2, H / 2, wipe * 1200, 0, 7); g.fill()
+    g.save(); g.globalAlpha = 1; g.beginPath(); g.arc(W / 2, H / 2, wipe * 1200, 0, 7); g.clip()
+    gridBg(C.ink, 'rgba(255,255,255,0.05)', t * 12)
+    const a = easeOut(prog(t, 20.4, 21.0))
+    const pop = backOut(prog(t, 20.4, 21.0))
+    logoMark(W / 2 - 290, 450, 160 * pop, 1, Math.sin(t * 2.5) * 0.1)
+    wordmark(W / 2 - 180, 505, 150, true, a)
+    const b = easeOut(prog(t, 21.0, 21.5))
+    g.globalAlpha = b; font(42, 600, BODY); g.fillStyle = 'rgba(255,255,255,0.78)'; g.textAlign = 'center'
+    g.fillText('Manage creators. Back every deal with data.', W / 2, 640)
+    g.textAlign = 'left'
+    const chips = [['PostgreSQL', C.teal, '#fff'], ['Next.js', C.paper, C.ink], ['Supabase', C.lime, C.ink], ['Gemini + Claude', C.yellow, C.ink]]
+    font(24, 700, BODY)
+    const widths = chips.map(c => g.measureText(c[0]).width + 24 * 1.3)
+    let cx = W / 2 - (widths.reduce((s, w) => s + w, 0) + 24 * 3) / 2
+    chips.forEach((c, i) => { const ca = easeOut(prog(t, 21.3 + i * 0.12, 21.7 + i * 0.12)); g.globalAlpha = ca; pill(cx, 700 + (1 - ca) * 20, c[0], c[1], c[2], 24, (i % 2 ? 0.03 : -0.03)); cx += widths[i] + 24 })
+    g.globalAlpha = easeOut(prog(t, 21.9, 22.4)); font(26, 500, BODY); g.fillStyle = 'rgba(255,255,255,0.55)'; g.textAlign = 'center'
+    g.fillText('Johniton Mascarenhas · Naik Harsh · Shreya Upadhayay', W / 2, 860)
+    g.restore()
+  }
+  // fade in/out of the whole film
+  const black = Math.max(1 - prog(t, 0, 0.25), prog(t, DURATION - 0.35, DURATION))
+  if (black > 0) { g.globalAlpha = black; g.fillStyle = C.ink; g.fillRect(0, 0, W, H); g.globalAlpha = 1 }
+}
+
+// ───────────────────────── encoding (WebCodecs H.264 → MP4) ─────────────────────────
+async function pickCodec() {
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) {
+    const cfg = { codec, width: W, height: H, bitrate: 12_000_000, framerate: FPS, avc: { format: 'avc' } }
+    if ((await VideoEncoder.isConfigSupported(cfg)).supported) return cfg
+  }
+  throw new Error('No H.264 encoder available')
+}
+window.renderVideo = async () => {
+  const cfg = await pickCodec()
+  const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, fastStart: 'in-memory' })
+  let err = null
+  const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => err = e })
+  enc.configure(cfg)
+  const total = Math.round(DURATION * FPS)
+  for (let i = 0; i < total; i++) {
+    drawFrame(i / FPS)
+    const frame = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) })
+    enc.encode(frame, { keyFrame: i % (FPS * 2) === 0 })
+    frame.close()
+    while (enc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5))
+    if (err) throw err
+    window.__frame = i
+  }
+  await enc.flush()
+  muxer.finalize()
+  window.__mp4 = new Uint8Array(muxer.target.buffer)
+  return { bytes: window.__mp4.length, codec: cfg.codec, frames: total }
+}
+window.chunk = (start, len) => {
+  const part = window.__mp4.subarray(start, start + len)
+  let s = ''; for (let i = 0; i < part.length; i += 0x8000) s += String.fromCharCode.apply(null, part.subarray(i, i + 0x8000))
+  return btoa(s)
+}
+window.still = t => { drawFrame(t); return cv.toDataURL('image/jpeg', 0.85).split(',')[1] }
+window.ready = setup().then(() => { drawFrame(0.9); return true })
+</script>
+</body>
+</html>

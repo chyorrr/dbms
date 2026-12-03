@@ -1,4 +1,5 @@
 'use client'
+import { announceSessionChange } from '@/components/SessionSync'
 
 export const DEMO_PASSWORD = 'password123'
 
@@ -16,7 +17,7 @@ export const ROLE_DEMOS: DemoAccount[] = [
   { role: 'Manager', name: 'Alex Rivera', email: 'alex.rivera@creatornexus.com', blurb: 'Manage a crew of creators and sign new talent.', bg: '#ABFF57', tag: '3 creators' },
   { role: 'A&R Scout', name: 'Maya Chen', email: 'maya.chen@sonymusic.com', blurb: 'Scout unsigned breakout talent ranked by growth.', bg: '#C9B6FF', tag: 'Sony Music' },
   { role: 'Brand', name: 'Sarah Jenkins', email: 'sarah.jenkins@nike.com', blurb: 'Run campaigns, invite creators, track reach.', bg: '#FF6B8A', tag: 'Nike' },
-  { role: 'Admin', name: 'Admin System', email: 'admin@post.io', blurb: 'Live database console — tables, views & triggers.', bg: '#9ED8FF', tag: 'SQL console' },
+  { role: 'Admin', name: 'Admin System', email: 'admin@socail.io', blurb: 'Live database console — tables, views & triggers.', bg: '#9ED8FF', tag: 'SQL console' },
 ]
 
 export const EXTRA_DEMOS: DemoAccount[] = [
@@ -36,5 +37,6 @@ export async function demoLogin(email: string, password = DEMO_PASSWORD): Promis
   })
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(json.error || 'Login failed')
+  announceSessionChange()
   return json.home || '/dashboard'
 }

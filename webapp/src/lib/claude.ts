@@ -2,7 +2,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import type { z } from 'zod'
-import { AiError, type AiRequest, type AiResult } from './ai'
+import { AiError, type AiRequest, type AiResult, type ChatRequest, type ChatResult } from './ai'
 
 export const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-opus-5-5'
 
@@ -39,6 +39,23 @@ export async function claudeGenerate<S extends z.ZodType>(req: AiRequest<S>): Pr
       input: res.usage.input_tokens,
       output: res.usage.output_tokens,
     }
+  } catch (err) {
+    throw toAiError(err)
+  }
+}
+
+export async function claudeChat(req: ChatRequest): Promise<ChatResult> {
+  try {
+    const res = await claude().messages.create({
+      model: CLAUDE_MODEL,
+      max_tokens: 4096,
+      system: req.system,
+      messages: req.messages.map(m => ({ role: m.role, content: m.content })),
+    })
+    if (res.stop_reason === 'refusal') throw new AiError('Claude declined to answer this')
+    const text = res.content.map(b => (b.type === 'text' ? b.text : '')).join('').trim()
+    if (!text) throw new AiError('Claude returned an empty answer — try again')
+    return { text, model: res.model }
   } catch (err) {
     throw toAiError(err)
   }

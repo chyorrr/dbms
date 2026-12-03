@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 import { ArrowRight, Loader2, AlertTriangle, Clapperboard, Users, Search, Megaphone, Check, Database } from 'lucide-react'
 import SqlCode from '@/components/SqlCode'
 import { toast } from '@/components/Toaster'
+import Logo from '@/components/Logo'
+import { announceSessionChange } from '@/components/SessionSync'
 
 const ROLES = [
   { value: 'Creator', label: 'Creator', icon: Clapperboard, bg: '#E9FF52', text: 'Track your accounts, posts and growth.', table: 'creators' },
@@ -39,6 +41,7 @@ export default function SignupPage() {
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(json.error || 'Signup failed')
+      announceSessionChange()
       toast('Account created', { kind: 'sql', detail: `BEGIN; INSERT INTO users …; ${role.table ? `INSERT INTO ${role.table} …; ` : ''}COMMIT;` })
       router.push(json.home || '/dashboard')
       router.refresh()
@@ -60,13 +63,13 @@ VALUES ($user_id${form.role === 'Creator' || form.role.startsWith('A&R') ? ', $6
     <div className="min-h-screen bg-cream bg-grid px-4 py-8 sm:py-12">
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center justify-between mb-8">
-          <Link href="/" className="font-display font-extrabold text-xl bg-pink text-white px-3.5 py-0.5 rounded-full border-2 border-ink shadow-brutal-sm hover:-rotate-3 transition-transform">Post.</Link>
+          <Link href="/" aria-label="socAil home"><Logo size="lg" /></Link>
           <Link href="/login" className="btn btn-ghost btn-sm">I have an account</Link>
         </div>
 
         <div className="grid lg:grid-cols-[1.2fr_1fr] gap-8 items-start">
           <form onSubmit={submit} className="card p-6 sm:p-8 animate-fade-up">
-            <span className="sticker bg-lime -rotate-2">Join Post.</span>
+            <span className="sticker bg-lime -rotate-2">Join socAil</span>
             <h1 className="h-display text-4xl sm:text-5xl mt-4 leading-none">Create your account.</h1>
 
             {error && (

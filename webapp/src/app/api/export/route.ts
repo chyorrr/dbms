@@ -149,6 +149,17 @@ function buildQuery(dataset: string, s: Session, p: URLSearchParams): { sql: str
     case 'users':
       if (s.role !== 'Administrator') throw new HttpError('Only administrators can export users', 403)
       return { sql: USERS_SQL, params: [] }
+    case 'watchlist':
+      return {
+        sql: `SELECT s.platform, s.username, s.full_name, s.category, s.followers, s.following, s.median_er, s.median_views,
+                     s.view_rate, s.avg_likes, s.avg_comments,
+                     s.posts_per_week, s.sponsored_pct, s.last_post_at, s.last_scraped_at, w.note, w.added_at,
+                     CASE WHEN s.platform = 'YouTube' THEN 'https://www.youtube.com/@' || s.username
+                          ELSE 'https://www.instagram.com/' || s.username END AS url
+                FROM watchlist w JOIN view_tracked_profile_summary s ON s.profile_id = w.profile_id
+               WHERE w.user_id = $1 ORDER BY w.added_at DESC`,
+        params: [s.userId],
+      }
     default:
       throw new HttpError(`Unknown dataset "${dataset}"`, 400)
   }

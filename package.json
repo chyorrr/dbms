@@ -1,0 +1,13 @@
+{
+  "name": "socail",
+  "private": true,
+  "description": "Runs the Next.js app in webapp/ from the repository root.",
+  "scripts": {
+    "dev": "npm --prefix webapp run dev",
+    "build": "npm --prefix webapp run build",
+    "start": "npm --prefix webapp run start",
+    "db:migrate": "npm --prefix webapp run db:migrate",
+    "db:reset": "npm --prefix webapp run db:reset",
+    "setup": "npm --prefix webapp install"
+  }
+}

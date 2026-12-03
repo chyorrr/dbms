@@ -100,8 +100,9 @@ export default function SyncPage() {
   const log = result?._queries || []
   const youtubeLive = !!data?.youtubeLive
   const instagramUser: string | null = data?.instagramUser || null
+  const instagramLive = !!data?.instagramLive
   const isLiveAccount = (a: any) =>
-    (a.platform === 'YouTube' && youtubeLive) || (a.platform === 'Instagram' && !!instagramUser && a.username.toLowerCase() === instagramUser)
+    (a.platform === 'YouTube' && youtubeLive) || (a.platform === 'Instagram' && (instagramLive || (!!instagramUser && a.username.toLowerCase() === instagramUser)))
   const liveSrc = result && result.mode !== 'simulated' ? result.mode : null
   const live = !!liveSrc
   const steps = liveSrc ? liveSteps(liveSrc) : STEPS
@@ -112,8 +113,8 @@ export default function SyncPage() {
         eyebrow="Data pipeline · triggers in action"
         title="Sync your"
         highlight="accounts."
-        subtitle={<>A sync updates your follower count. The database itself — not the app — notices and writes the history row, thanks to a trigger. {youtubeLive || instagramUser
-          ? <b>Accounts marked LIVE pull real numbers from the official {[youtubeLive && 'YouTube', instagramUser && 'Instagram'].filter(Boolean).join(' and ')} API{youtubeLive && instagramUser ? 's' : ''}.</b>
+        subtitle={<>A sync updates your follower count. The database itself — not the app — notices and writes the history row, thanks to a trigger. {youtubeLive || instagramUser || instagramLive
+          ? <b>Accounts marked LIVE pull real numbers: {[youtubeLive && 'YouTube via the official API', (instagramLive || instagramUser) && 'Instagram via public profile data (any public account)'].filter(Boolean).join(' and ')}.</b>
           : 'Syncs are simulated until a YouTube API key or Instagram token is configured.'}</>}
         actions={<SqlPeek queries={result ? [...log, ...queries] : queries} />}
       />

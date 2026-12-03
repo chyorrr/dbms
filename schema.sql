@@ -1,5 +1,5 @@
 -- ============================================================================
--- Post. — Social Media Intelligence & Growth Analytics Platform
+-- socAil — Social Media Intelligence & Growth Analytics Platform
 -- DBMS Mini Project · Relational Schema (PostgreSQL 15+ / Supabase)
 -- Team: Johniton Mascarenhas (24B-CO-027), Naik Harsh (24B-CO-038), Shreya Upadhayay (24B-CO-060)
 --
@@ -14,6 +14,8 @@
 --   • Row Level Security   (blocks the public Supabase REST API from raw tables)
 -- ============================================================================
 
+DROP VIEW IF EXISTS view_campaign_performance CASCADE;
+DROP VIEW IF EXISTS view_tracked_profile_summary CASCADE;
 DROP VIEW IF EXISTS view_account_growth CASCADE;
 DROP VIEW IF EXISTS view_creator_discovery CASCADE;
 DROP VIEW IF EXISTS view_campaign_overview CASCADE;
@@ -22,6 +24,14 @@ DROP VIEW IF EXISTS view_top_content_by_engagement CASCADE;
 DROP VIEW IF EXISTS view_creator_content_summary CASCADE;
 DROP VIEW IF EXISTS view_latest_metrics CASCADE;
 
+DROP TABLE IF EXISTS chat_messages CASCADE;
+DROP TABLE IF EXISTS chat_threads CASCADE;
+DROP TABLE IF EXISTS campaign_content CASCADE;
+DROP TABLE IF EXISTS watchlist CASCADE;
+DROP TABLE IF EXISTS tracked_posts CASCADE;
+DROP TABLE IF EXISTS tracked_profile_history CASCADE;
+DROP TABLE IF EXISTS tracked_profiles CASCADE;
+DROP TABLE IF EXISTS app_meta CASCADE;
 DROP TABLE IF EXISTS ai_insights CASCADE;
 DROP TABLE IF EXISTS campaign_creators CASCADE;
 DROP TABLE IF EXISTS campaigns CASCADE;
@@ -43,6 +53,9 @@ DROP FUNCTION IF EXISTS fn_engagement_score(INT, INT, INT, INT) CASCADE;
 DROP FUNCTION IF EXISTS fn_creator_growth_pct(INT, INT) CASCADE;
 DROP FUNCTION IF EXISTS fn_log_follower_snapshot() CASCADE;
 DROP FUNCTION IF EXISTS fn_guard_campaign_join() CASCADE;
+DROP FUNCTION IF EXISTS fn_refresh_demo_data() CASCADE;
+DROP FUNCTION IF EXISTS fn_log_tracked_snapshot() CASCADE;
+DROP FUNCTION IF EXISTS fn_guard_campaign_deliverable() CASCADE;
 
 -- ============================================================================
 -- 1. USERS & ROLES
@@ -490,6 +503,9 @@ SELECT h.account_id,
   FROM account_growth_history h
   JOIN social_accounts sa ON sa.account_id = h.account_id
 WINDOW w AS (PARTITION BY h.account_id ORDER BY h.recorded_at);
+
+-- NOTE: migrations/001_intelligence.sql runs right after this file (tracked profiles,
+-- watchlist, campaign economics, demo refresh, per-follower engagement).
 
 -- ============================================================================
 -- 9. ROW LEVEL SECURITY

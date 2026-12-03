@@ -12,6 +12,7 @@ import { ErrorState, SkeletonRows } from '@/components/States'
 import { toast } from '@/components/Toaster'
 import { useApi, send } from '@/lib/useApi'
 import { formatDate, formatFull, creatorSlug } from '@/lib/format'
+import { announceSessionChange } from '@/components/SessionSync'
 
 export default function ProfilePage() {
   const router = useRouter()
@@ -62,6 +63,7 @@ export default function ProfilePage() {
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' })
+    announceSessionChange()
     router.push('/login')
     router.refresh()
   }

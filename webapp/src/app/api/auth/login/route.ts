@@ -10,6 +10,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Cheap no-op unless a day has passed: keeps demo campaigns / schedules current even without the cron.
+    await query(`SELECT fn_refresh_demo_data()`).catch(() => {})
     const rows = await query(
       `SELECT u.user_id, u.name, u.email, u.password_hash, r.role_name
          FROM users u JOIN roles r ON r.role_id = u.role_id

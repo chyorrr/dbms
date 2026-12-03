@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { Users, Radio, TrendingUp, Heart, Search, UserMinus, ArrowUpRight, Megaphone, Loader2 } from 'lucide-react'
+import { Users, Radio, TrendingUp, Heart, Search, UserMinus, ArrowUpRight, Megaphone, Loader2, Bell, Bot } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import SqlPeek from '@/components/SqlPeek'
 import ExportButton from '@/components/ExportButton'
@@ -34,6 +34,14 @@ interface CrewMember {
 interface CrewResponse {
   crew: CrewMember[]
   totals: { crew_size: number; combined_reach: number; avg_growth_30d: number; avg_engagement: number }
+  alerts: { creator_id: number; name: string; level: 'risk' | 'watch' | 'action' | 'good'; title: string; detail: string }[]
+}
+
+const ALERT_STYLE = {
+  risk: { chip: 'bg-pink text-white', label: 'Act now' },
+  action: { chip: 'bg-yellow', label: 'Waiting on you' },
+  watch: { chip: 'bg-sky', label: 'Watch' },
+  good: { chip: 'bg-lime', label: 'Opportunity' },
 }
 
 export default function CrewPage() {
@@ -80,6 +88,32 @@ export default function CrewPage() {
         <StatCard label="Avg 30-day growth" value={t?.avg_growth_30d} format={n => formatPct(n)} icon={TrendingUp} accent="#ABFF57" loading={loading && !data} hint="fn_creator_growth_pct()" />
         <StatCard label="Avg engagement" value={t?.avg_engagement} format={n => `${n.toFixed(1)}%`} icon={Heart} accent="#C9B6FF" loading={loading && !data} hint="per post, latest snapshot" />
       </div>
+
+      {data && (
+        <section className="card p-5 sm:p-6 mb-8 animate-fade-up">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <p className="eyebrow">recency · engagement trend · growth · open invites</p>
+              <h2 className="h-display text-xl sm:text-2xl flex items-center gap-2"><Bell size={18} />Roster alerts</h2>
+            </div>
+            <Link href="/strategist?scope=crew" className="btn btn-sm btn-primary"><Bot size={13} />Ask the Strategist</Link>
+          </div>
+          {data.alerts.length === 0 ? (
+            <p className="text-sm font-semibold text-ink-muted">All quiet: everyone posted recently, engagement is steady and no invites are waiting.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {data.alerts.map((a, i) => (
+                <li key={i} className="py-2.5 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+                  <span className={`chip ${ALERT_STYLE[a.level].chip} w-fit`}>{ALERT_STYLE[a.level].label}</span>
+                  <Link href={`/discover/${a.creator_id}`} className="font-bold hover:underline shrink-0">{a.name}</Link>
+                  <span className="font-bold">{a.title}</span>
+                  <span className="text-sm font-medium text-ink-muted">{a.detail}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {star && (
         <div className="card bg-forest text-white p-5 sm:p-6 mb-8 flex flex-col md:flex-row md:items-center gap-5 relative overflow-hidden animate-fade-up">

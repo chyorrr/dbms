@@ -15,8 +15,8 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  title: 'Post. — Creator Growth Intelligence',
-  description: 'Multi-platform social media analytics, talent scouting and brand campaigns — powered by a normalized PostgreSQL database.',
+  title: 'socAil — Creator intelligence & campaign management',
+  description: 'socAil: AI audits for Instagram and YouTube, roster management, A&R scouting and brand campaigns, powered by a normalized PostgreSQL database.',
   manifest: '/manifest.json',
   icons: { icon: '/icons/icon.svg', apple: '/icons/apple-touch-icon.png' },
 }

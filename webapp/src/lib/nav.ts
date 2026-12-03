@@ -1,16 +1,21 @@
 import {
   LayoutDashboard, FileText, TrendingUp, Sparkles, BarChart3, UserRound, UploadCloud,
-  Users, Search, GitCompareArrows, Megaphone, DatabaseZap, ShieldCheck, CalendarDays, BadgeCheck,
+  Users, Search, GitCompareArrows, Megaphone, DatabaseZap, ShieldCheck, CalendarDays, BadgeCheck, ScanSearch, Bookmark, Bot,
 } from 'lucide-react'
 
 export interface NavItem { href: string; label: string; icon: any }
 
 const HOOD: NavItem = { href: '/under-the-hood', label: 'Under the Hood', icon: DatabaseZap }
+const ANALYZE: NavItem = { href: '/analyze', label: 'Analyze', icon: ScanSearch }
+const WATCH: NavItem = { href: '/watchlist', label: 'Watchlist', icon: Bookmark }
+const AI: NavItem = { href: '/strategist', label: 'Strategist', icon: Bot }
 
 export const NAV: Record<string, NavItem[]> = {
   'Creator': [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/content', label: 'Content', icon: FileText },
+    ANALYZE,
+    AI,
     { href: '/planner', label: 'Planner', icon: CalendarDays },
     { href: '/growth', label: 'Growth', icon: TrendingUp },
     { href: '/insights', label: 'AI Insights', icon: Sparkles },
@@ -23,6 +28,9 @@ export const NAV: Record<string, NavItem[]> = {
   ],
   'Manager': [
     { href: '/crew', label: 'My Crew', icon: Users },
+    ANALYZE,
+    WATCH,
+    AI,
     { href: '/discover', label: 'Talent Discovery', icon: Search },
     { href: '/compare', label: 'Compare', icon: GitCompareArrows },
     { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
@@ -31,6 +39,9 @@ export const NAV: Record<string, NavItem[]> = {
   ],
   'A&R / Talent Scout': [
     { href: '/discover', label: 'Talent Discovery', icon: Search },
+    ANALYZE,
+    WATCH,
+    AI,
     { href: '/compare', label: 'Compare', icon: GitCompareArrows },
     { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
     { href: '/reports', label: 'Reports', icon: BarChart3 },
@@ -38,6 +49,9 @@ export const NAV: Record<string, NavItem[]> = {
   ],
   'Brand / Marketing Professional': [
     { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
+    ANALYZE,
+    WATCH,
+    AI,
     { href: '/discover', label: 'Find Creators', icon: Search },
     { href: '/compare', label: 'Compare', icon: GitCompareArrows },
     { href: '/reports', label: 'Reports', icon: BarChart3 },
@@ -46,6 +60,7 @@ export const NAV: Record<string, NavItem[]> = {
   'Administrator': [
     HOOD,
     { href: '/users', label: 'Users & Roles', icon: ShieldCheck },
+    ANALYZE,
     { href: '/discover', label: 'Creators', icon: Search },
     { href: '/campaigns', label: 'Campaigns', icon: Megaphone },
     { href: '/reports', label: 'Reports', icon: BarChart3 },

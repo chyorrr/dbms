@@ -14,6 +14,7 @@ import Avatar from '@/components/Avatar'
 import LiveTicker from './_landing/LiveTicker'
 import CreatorMarquee from './_landing/CreatorMarquee'
 import RoleCards from './_landing/RoleCards'
+import Logo from '@/components/Logo'
 
 const VIEW_SNIPPET = `-- newest metric snapshot per post — no double counting
 CREATE VIEW view_latest_metrics AS
@@ -44,8 +45,7 @@ export default function HomePage() {
       <header className="sticky top-0 z-50 bg-cream/90 backdrop-blur border-b-2 border-ink">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2 group">
-            <span className="font-display font-extrabold text-xl bg-pink text-white px-3.5 py-0.5 rounded-full border-2 border-ink shadow-brutal-sm group-hover:-rotate-3 transition-transform">Post.</span>
-            <span className="hidden sm:inline font-display font-bold">Growth OS</span>
+            <Logo size="lg" />
           </Link>
           <nav className="hidden md:flex items-center gap-7 text-sm font-bold">
             <a href="#roles" className="hover:underline decoration-4 decoration-yellow underline-offset-4">Demo roles</a>
@@ -65,19 +65,20 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-24 grid lg:grid-cols-[1.15fr_1fr] gap-12 items-center">
           <div className="relative animate-fade-up">
             <span className="sticker bg-yellow mb-6 -rotate-2">
-              <span className="w-2 h-2 rounded-full bg-ink animate-pulse" /> DBMS Mini Project · 2026
+              <span className="w-2 h-2 rounded-full bg-ink animate-pulse" /> Creator management · AI audits · campaigns
             </span>
             <h1 className="h-display text-[3.2rem] leading-[0.95] sm:text-7xl lg:text-[5.6rem]">
-              Every platform.
+              Manage creators.
               <br />
-              One <span className="highlight">database.</span>
+              Back every deal with <span className="highlight">data.</span>
             </h1>
             <p className="mt-6 text-lg sm:text-xl font-medium text-ink-muted max-w-xl leading-relaxed">
-              Instagram, YouTube and TikTok analytics for creators, managers, talent scouts and brands —
-              built on a <b className="text-ink">BCNF-normalized PostgreSQL</b> schema with views, triggers and window functions doing the real work.
+              socAil is the workspace for creators, talent managers, A&amp;R scouts and brands. Audit any Instagram or YouTube
+              profile in seconds, run your roster, plan campaigns with real CPM and CPE, and ask the AI Strategist what to do next.
+              Every number comes from a <b className="text-ink">BCNF-normalized PostgreSQL</b> database.
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
-              <a href="#roles" className="btn btn-primary text-base px-6 py-3.5">Pick a role &amp; explore <ArrowRight size={18} /></a>
+              <a href="#roles" className="btn btn-primary text-base px-6 py-3.5">Open the workspace <ArrowRight size={18} /></a>
               <Link href="/under-the-hood" className="btn btn-yellow text-base px-6 py-3.5"><DatabaseZap size={18} /> See the SQL</Link>
             </div>
             <div className="mt-8 flex flex-wrap gap-2">
@@ -132,7 +133,7 @@ export default function HomePage() {
             <div className="relative">
               <p className="eyebrow text-white/60">Detected by fn_creator_growth_pct()</p>
               <h3 className="font-display font-extrabold text-3xl sm:text-4xl mt-1">
-                {breakout.creator_name} is the fastest-growing creator on Post.
+                {breakout.creator_name} is the fastest-growing creator on socAil
               </h3>
               <p className="text-white/70 font-medium mt-2">
                 {breakout.category} · {breakout.is_managed ? 'signed to a manager' : <b className="text-yellow">still unsigned</b>} · {formatPct(breakout.engagement_rate, false)} engagement rate.
@@ -229,9 +230,9 @@ export default function HomePage() {
       <footer className="bg-ink text-white border-t-2 border-ink">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid md:grid-cols-[1fr_auto] gap-8 items-end">
           <div>
-            <span className="font-display font-extrabold text-2xl bg-pink text-white px-4 py-1 rounded-full border-2 border-white/20">Post.</span>
-            <p className="mt-4 font-display font-bold text-lg">Social Media Intelligence &amp; Growth Analytics Platform</p>
-            <p className="text-white/60 text-sm font-medium mt-1">DBMS Mini Project 2026 · PostgreSQL · Next.js · Supabase</p>
+            <Logo dark size="xl" />
+            <p className="mt-4 font-display font-bold text-lg">Creator intelligence &amp; campaign management</p>
+            <p className="text-white/60 text-sm font-medium mt-1">© 2026 socAil · Built on PostgreSQL, Next.js and Supabase</p>
           </div>
           <div>
             <p className="eyebrow text-white/50 mb-3">Built by</p>

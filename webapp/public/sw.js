@@ -1,4 +1,4 @@
-// Minimal PWA Service Worker for Post. Growth Analytics
+// Minimal PWA Service Worker for socAil
 const CACHE_NAME = 'post-growth-v1'
 
 self.addEventListener('install', (event) => {

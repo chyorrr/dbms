@@ -1,14 +1,16 @@
 {
-  "name": "growth-analytics",
+  "name": "socail-web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
+    "dev": "node scripts/dev.mjs",
+    "dev:next": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
     "db:reset": "node ../scripts/reset-db.js",
-    "db:seed": "node ../scripts/gen_seed.js"
+    "db:seed": "node ../scripts/gen_seed.js",
+    "db:migrate": "node ../scripts/migrate.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

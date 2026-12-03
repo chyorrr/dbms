@@ -51,3 +51,16 @@ export function colorFor(key: string | number) {
 export function creatorSlug(creatorId: number, name: string) {
   return `${creatorId}-${name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
 }
+
+/** Indian Rupees with lakh / crore short forms: ₹85K, ₹2.5L, ₹1.2Cr. */
+export function formatMoney(n: number | string | null | undefined, full = false): string {
+  if (n == null || n === '') return '—'
+  const v = Number(n) || 0
+  if (full) return '₹' + Math.round(v).toLocaleString('en-IN')
+  const a = Math.abs(v)
+  const trim = (s: string) => s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')
+  if (a >= 1e7) return '₹' + trim((v / 1e7).toFixed(2)) + 'Cr'
+  if (a >= 1e5) return '₹' + trim((v / 1e5).toFixed(2)) + 'L'
+  if (a >= 1e3) return '₹' + trim((v / 1e3).toFixed(1)) + 'K'
+  return '₹' + Math.round(v).toLocaleString('en-IN')
+}

@@ -3,8 +3,10 @@ import { run, transaction, dbErrorMessage, type QueryLog } from '@/lib/db'
 import { requireSession } from '@/lib/session'
 import { fetchChannel, normalizeHandle, youtubeEnabled, YouTubeError } from '@/lib/youtube'
 import { fetchIgProfile, instagramEnabled, InstagramError } from '@/lib/instagram'
+import { apifyEnabled, ApifyError, scrapeInstagramProfile } from '@/lib/apify'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 const PLATFORMS = ['Instagram', 'YouTube', 'TikTok']
 
 export async function GET() {
@@ -49,8 +51,20 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // With a token, linking the token owner's own Instagram stores the REAL follower count.
-  if (platform === 'Instagram' && instagramEnabled()) {
+  // With Apify, any public Instagram handle is verified and its REAL follower count stored.
+  if (platform === 'Instagram' && apifyEnabled()) {
+    try {
+      const t = performance.now()
+      const p = await scrapeInstagramProfile(handle)
+      log.push({ label: 'Apify · instagram-profile-scraper', sql: `-- HTTP POST .../apify~instagram-profile-scraper  { "usernames": ["${handle}"] }\n-- → @${p.username} · ${p.followers} followers`, ms: Math.round(performance.now() - t), rows: 1 })
+      handle = p.username
+      count = Math.min(2147483647, p.followers)
+    } catch (err: any) {
+      if (err instanceof ApifyError && (err.status === 404 || err.status === 400)) return NextResponse.json({ error: err.message }, { status: err.status })
+      // provider hiccup: still link the account with the typed count; Sync can fetch real numbers later
+    }
+  } else if (platform === 'Instagram' && instagramEnabled()) {
+    // With a token, linking the token owner's own Instagram stores the REAL follower count.
     try {
       const t = performance.now()
       const profile = await fetchIgProfile(true)

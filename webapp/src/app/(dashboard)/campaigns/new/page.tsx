@@ -22,6 +22,9 @@ export default function NewCampaignPage() {
   const [name, setName] = useState('')
   const [start, setStart] = useState(() => iso(today()))
   const [end, setEnd] = useState(() => addDays(iso(today()), 30))
+  const [budget, setBudget] = useState('')
+  const [objective, setObjective] = useState('Awareness')
+  const [brief, setBrief] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -63,7 +66,7 @@ export default function NewCampaignPage() {
     setSaving(true)
     setError(null)
     try {
-      const res = await send<{ campaign: { campaign_id: number; name: string } }>('/api/campaigns', 'POST', { name, start_date: start, end_date: end })
+      const res = await send<{ campaign: { campaign_id: number; name: string } }>('/api/campaigns', 'POST', { name, start_date: start, end_date: end, budget: Number(budget) || 0, objective, brief })
       toast(`“${res.campaign.name}” launched`, { kind: 'sql', detail: `INSERT INTO campaigns … RETURNING campaign_id = ${res.campaign.campaign_id}` })
       router.push(`/campaigns/${res.campaign.campaign_id}`)
     } catch (err: any) {
@@ -107,6 +110,24 @@ export default function NewCampaignPage() {
             <button type="button" onClick={() => { setStart(addDays(iso(today()), 14)); setEnd(addDays(iso(today()), 74)) }} className="chip bg-sky">Starts in 2 weeks</button>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="label" htmlFor="budget">Total budget (₹)</label>
+              <input id="budget" className="input" inputMode="numeric" placeholder="e.g. 500000" value={budget} onChange={e => setBudget(e.target.value.replace(/[^\d]/g, ''))} />
+            </div>
+            <div>
+              <label className="label" htmlFor="objective">Objective</label>
+              <select id="objective" className="input" value={objective} onChange={e => setObjective(e.target.value)}>
+                {['Awareness', 'Engagement', 'Conversions', 'Launch'].map(o => <option key={o}>{o}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="label" htmlFor="brief">Creative brief</label>
+            <textarea id="brief" className="input min-h-[90px]" maxLength={2000} placeholder="What creators should make, must-haves, don'ts, tags…" value={brief} onChange={e => setBrief(e.target.value)} />
+            <p className="text-[11px] font-semibold text-ink-muted mt-1">Creators see the brief. Budget and fees stay private to your brand and the creators' managers.</p>
+          </div>
+
           {!preview.valid && (
             <div className="rounded-xl border-2 border-ink bg-pink-soft p-3 flex gap-2.5">
               <AlertTriangle size={18} className="shrink-0 text-coral" />
@@ -135,7 +156,7 @@ export default function NewCampaignPage() {
               <div className="mt-5">{preview.valid ? <Timeline c={preview.c} big /> : <p className="text-sm font-bold text-coral">Invalid date range</p>}</div>
             </div>
           </div>
-          <SqlCode sql={`INSERT INTO campaigns (brand_id, name, start_date, end_date)\nVALUES ($brand, '${name.trim().replace(/'/g, "''") || '…'}', '${start}', '${end}')\nRETURNING campaign_id;\n\n-- status is computed later in view_campaign_overview:\n-- CASE WHEN end_date < CURRENT_DATE THEN 'Completed'\n--      WHEN start_date > CURRENT_DATE THEN 'Upcoming'\n--      ELSE 'Active' END  →  '${preview.status}'`} />
+          <SqlCode sql={`INSERT INTO campaigns (brand_id, name, start_date, end_date, budget, objective)\nVALUES ($brand, '${name.trim().replace(/'/g, "''") || '…'}', '${start}', '${end}', ${Number(budget) || 0}, '${objective}')\nRETURNING campaign_id;\n\n-- status is computed later in view_campaign_overview:\n-- CASE WHEN end_date < CURRENT_DATE THEN 'Completed'\n--      WHEN start_date > CURRENT_DATE THEN 'Upcoming'\n--      ELSE 'Active' END  →  '${preview.status}'`} />
         </div>
       </div>
     </div>

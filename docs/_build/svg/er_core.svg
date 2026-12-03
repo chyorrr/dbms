@@ -1,0 +1,278 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1230" viewBox="0 0 1900 1230"><rect width="100%" height="100%" fill="#ffffff"/>
+<polygon points="330,266.0 381.4,290 330,314.0 278.6,290" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="330.0" y="294.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">assigned</text>
+<line x1="189.8" y1="156.0" x2="313.1" y2="273.9" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="189.8" y="171.3" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="198.8" y="185.8" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="463.7" y1="377.9" x2="352.4" y2="302.1" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="460.8" y1="382.1" x2="349.5" y2="306.4" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="440.2" y="346.6" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="449.2" y="361.1" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<polygon points="560,266.0 608.0,290 560,314.0 512.0,290" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="560.0" y="294.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">is_A&amp;R</text>
+<line x1="560.0" y1="380.0" x2="560.0" y2="314.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="563.0" y="346.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="572.0" y="360.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="557.4" y1="135.0" x2="557.4" y2="266.0" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="562.6" y1="135.0" x2="562.6" y2="266.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="539.0" y="149.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="548.0" y="163.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<polygon points="775,236.0 835.0,260 775,284.0 715.0,260" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="775.0" y="264.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">is_manager</text>
+<line x1="636.7" y1="380.0" x2="756.1" y2="276.4" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="653.7" y="363.3" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="662.7" y="377.8" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="914.9" y1="134.0" x2="792.1" y2="241.6" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="918.3" y1="138.0" x2="795.5" y2="245.5" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="881.6" y="132.8" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="890.6" y="147.3" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<polygon points="960,246.0 1008.0,270 960,294.0 912.0,270" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="960.0" y="274.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">handles</text>
+<line x1="960.0" y1="136.0" x2="960.0" y2="246.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="939.0" y="150.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="948.0" y="164.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">M</text>
+<line x1="960.0" y1="400.0" x2="960.0" y2="294.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="963.0" y="366.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="972.0" y="380.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<line x1="1008.0" y1="270.0" x2="1032.0" y2="270.0" stroke="#1C1A17" stroke-width="1.2"/>
+<ellipse cx="1083.7" cy="270.0" rx="51.7" ry="13" fill="#ffffff" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="1083.7" y="274.3" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="middle" fill="#1C1A17">assigned_at</text>
+<polygon points="760,476.0 820.0,500 760,524.0 700.0,500" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="760.0" y="504.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">is_creator</text>
+<line x1="665.0" y1="474.6" x2="724.0" y2="490.4" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="676.1" y="482.4" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="685.1" y="496.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="859.5" y1="476.0" x2="798.5" y2="489.1" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="860.5" y1="481.0" x2="799.6" y2="494.2" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="825.0" y="461.8" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="834.0" y="476.3" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<polygon points="1170,476.0 1218.0,500 1170,524.0 1122.0,500" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="1170.0" y="504.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">owns</text>
+<line x1="1060.0" y1="477.5" x2="1135.9" y2="493.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1072.1" y="484.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1081.1" y="498.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="1259.4" y1="477.7" x2="1202.8" y2="490.1" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="1260.6" y1="482.7" x2="1203.9" y2="495.2" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1225.0" y="463.6" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1234.0" y="478.1" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<polygon points="1370,231.0 1434.3,255 1370,279.0 1305.7,255" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<polygon points="1370,235.34 1427.3,255 1370,274.66 1312.7,255" fill="none" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="1370.0" y="259.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">has_history</text>
+<line x1="1370.0" y1="380.0" x2="1370.0" y2="279.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1373.0" y="346.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1382.0" y="360.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="1367.4" y1="136.0" x2="1367.4" y2="231.0" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="1372.6" y1="136.0" x2="1372.6" y2="231.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1349.0" y="150.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1358.0" y="164.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<polygon points="1558,476.0 1606.0,500 1558,524.0 1510.0,500" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="1558.0" y="504.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">posts</text>
+<line x1="1480.0" y1="481.7" x2="1525.3" y2="492.3" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1491.6" y="488.9" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1500.6" y="503.4" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="1629.4" y1="480.1" x2="1589.7" y2="489.7" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="1630.6" y1="485.1" x2="1591.0" y2="494.7" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1594.9" y="466.6" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1603.9" y="481.1" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<polygon points="1740,256.0 1804.3,280 1740,304.0 1675.7,280" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="1740.0" y="284.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">measured_by</text>
+<line x1="1740.0" y1="380.0" x2="1740.0" y2="304.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1743.0" y="346.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1752.0" y="360.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="1737.4" y1="211.0" x2="1737.4" y2="256.0" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="1742.6" y1="211.0" x2="1742.6" y2="256.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1719.0" y="225.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1728.0" y="239.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<polygon points="1740,636.0 1804.3,660 1740,684.0 1675.7,660" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="1740.0" y="664.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">tagged_with</text>
+<line x1="1740.0" y1="532.0" x2="1740.0" y2="636.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1719.0" y="546.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1728.0" y="560.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">M</text>
+<line x1="1740.0" y1="745.0" x2="1740.0" y2="684.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1743.0" y="711.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1752.0" y="725.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<polygon points="960,636.0 1011.4,660 960,684.0 908.6,660" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="960.0" y="664.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">receives</text>
+<line x1="960.0" y1="514.0" x2="960.0" y2="636.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="939.0" y="528.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="948.0" y="542.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="962.6" y1="745.0" x2="962.6" y2="684.0" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="957.4" y1="745.0" x2="957.4" y2="684.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="963.0" y="711.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="972.0" y="725.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<polygon points="330,576.0 385.7,600 330,624.0 274.3,600" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="330.0" y="604.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">works_for</text>
+<line x1="203.4" y1="735.0" x2="314.0" y2="617.1" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="219.6" y="715.7" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="228.6" y="730.2" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="460.4" y1="513.0" x2="351.9" y2="585.4" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="424.7" y="506.3" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="433.7" y="520.8" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<polygon points="330,936.0 378.0,960 330,984.0 282.0,960" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="330.0" y="964.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">runs</text>
+<line x1="211.1" y1="849.0" x2="313.3" y2="944.4" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="211.4" y="864.1" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="220.4" y="878.6" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">1</text>
+<line x1="456.0" y1="1009.2" x2="357.3" y2="968.5" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="454.0" y1="1014.0" x2="355.3" y2="973.3" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="428.4" y="981.4" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="437.4" y="995.9" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<polygon points="760,816.0 841.5,840 760,864.0 678.5,840" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="760.0" y="844.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">participates_in</text>
+<line x1="648.4" y1="960.0" x2="742.5" y2="858.8" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="664.5" y="940.6" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="673.5" y="955.1" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">M</text>
+<line x1="930.2" y1="514.0" x2="770.9" y2="819.2" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="899.5" y="519.7" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="908.5" y="534.2" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<line x1="721.0" y1="827.5" x2="654.5" y2="795.0" stroke="#1C1A17" stroke-width="1.2"/>
+<ellipse cx="619.5" cy="795.0" rx="35.0" ry="13" fill="#ffffff" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="619.5" y="799.3" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="middle" fill="#1C1A17">status</text>
+<line x1="699.2" y1="833.9" x2="654.5" y2="825.0" stroke="#1C1A17" stroke-width="1.2"/>
+<ellipse cx="610.2" cy="825.0" rx="44.3" ry="13" fill="#ffffff" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="610.2" y="829.3" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="middle" fill="#1C1A17">joined_at</text>
+<line x1="700.2" y1="846.4" x2="654.5" y2="855.0" stroke="#1C1A17" stroke-width="1.2"/>
+<ellipse cx="619.5" cy="855.0" rx="35.0" ry="13" fill="#ffffff" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="619.5" y="859.3" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="middle" fill="#1C1A17">fee</text>
+<line x1="718.2" y1="851.7" x2="654.5" y2="885.0" stroke="#1C1A17" stroke-width="1.2"/>
+<ellipse cx="599.1" cy="885.0" rx="55.4" ry="13" fill="#ffffff" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="599.1" y="889.3" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="middle" fill="#1C1A17">deliverables</text>
+<polygon points="1370,1031.0 1421.4,1055 1370,1079.0 1318.6,1055" fill="#FFE3EA" stroke="#1C1A17" stroke-width="2"/>
+<text x="1370.0" y="1059.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1C1A17">delivers</text>
+<line x1="665.0" y1="1055.0" x2="1318.6" y2="1055.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="680.0" y="1057.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="689.0" y="1071.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">M</text>
+<line x1="1678.0" y1="532.0" x2="1590.0" y2="640.0" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="1590.0" y1="640.0" x2="1590.0" y2="1055.0" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="1590.0" y1="1055.0" x2="1421.4" y2="1055.0" stroke="#1C1A17" stroke-width="1.6"/>
+<rect x="1644.6" y="533.0" width="18" height="17" rx="3" fill="#ffffff"/>
+<text x="1653.6" y="547.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">N</text>
+<line x1="1370.0" y1="1079.0" x2="1370.0" y2="1100.0" stroke="#1C1A17" stroke-width="1.2"/>
+<ellipse cx="1370.0" cy="1113.0" rx="44.3" ry="13" fill="#ffffff" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="1370.0" y="1117.3" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="middle" fill="#1C1A17">linked_at</text>
+<rect x="55.0" y="80" width="190" height="76" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="56.0" y="81" width="188" height="29" fill="#F1F7C6"/>
+<line x1="55.0" y1="110.0" x2="245.0" y2="110.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="150.0" y="100.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">ROLE</text>
+<text x="69.0" y="125.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">role_id</text>
+<text x="69.0" y="144.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">role_name</text>
+<rect x="445.0" y="40" width="230" height="95" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="446.0" y="41" width="228" height="29" fill="#F1F7C6"/>
+<line x1="445.0" y1="70.0" x2="675.0" y2="70.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="560.0" y="60.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">A_R_PROFESSIONAL</text>
+<text x="459.0" y="85.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">anr_id</text>
+<text x="459.0" y="104.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">specialization</text>
+<text x="459.0" y="123.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">created_at</text>
+<rect x="860.0" y="60" width="200" height="76" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="861.0" y="61" width="198" height="29" fill="#F1F7C6"/>
+<line x1="860.0" y1="90.0" x2="1060.0" y2="90.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="960.0" y="80.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">MANAGER</text>
+<text x="874.0" y="105.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">manager_id</text>
+<text x="874.0" y="124.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">created_at</text>
+<rect x="1235.0" y="60" width="270" height="76" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="1240.0" y="65" width="260" height="66" fill="none" stroke="#1C1A17" stroke-width="1.4"/>
+<rect x="1241.0" y="66" width="258" height="24" fill="#F1F7C6"/>
+<line x1="1240.0" y1="90.0" x2="1500.0" y2="90.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="1370.0" y="80.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">ACCOUNT_GROWTH_HISTORY</text>
+<text x="1249.0" y="105.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">recorded_at</text>
+<line x1="1249.0" y1="108" x2="1324.9" y2="108" stroke="#1C1A17" stroke-width="1.2" stroke-dasharray="3 2"/>
+<text x="1249.0" y="124.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">follower_count</text>
+<rect x="1625.0" y="40" width="230" height="171" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="1626.0" y="41" width="228" height="29" fill="#F1F7C6"/>
+<line x1="1625.0" y1="70.0" x2="1855.0" y2="70.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="1740.0" y="60.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">ENGAGEMENT_METRICS</text>
+<text x="1639.0" y="85.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">metric_id</text>
+<text x="1639.0" y="104.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">likes</text>
+<text x="1639.0" y="123.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">comments</text>
+<text x="1639.0" y="142.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">shares</text>
+<text x="1639.0" y="161.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">views</text>
+<text x="1639.0" y="180.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">saves</text>
+<text x="1639.0" y="199.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">recorded_at</text>
+<rect x="455.0" y="380" width="210" height="133" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="456.0" y="381" width="208" height="29" fill="#F1F7C6"/>
+<line x1="455.0" y1="410.0" x2="665.0" y2="410.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="560.0" y="400.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">USER</text>
+<text x="469.0" y="425.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">user_id</text>
+<text x="469.0" y="444.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">name</text>
+<text x="469.0" y="463.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">email</text>
+<text x="469.0" y="482.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">password_hash</text>
+<text x="469.0" y="501.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">created_at</text>
+<rect x="860.0" y="400" width="200" height="114" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="861.0" y="401" width="198" height="29" fill="#F1F7C6"/>
+<line x1="860.0" y1="430.0" x2="1060.0" y2="430.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="960.0" y="420.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">CREATOR</text>
+<text x="874.0" y="445.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">creator_id</text>
+<text x="874.0" y="464.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">category</text>
+<text x="874.0" y="483.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">bio</text>
+<text x="874.0" y="502.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">created_at</text>
+<rect x="1260.0" y="380" width="220" height="152" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="1261.0" y="381" width="218" height="29" fill="#F1F7C6"/>
+<line x1="1260.0" y1="410.0" x2="1480.0" y2="410.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="1370.0" y="400.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">SOCIAL_ACCOUNT</text>
+<text x="1274.0" y="425.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">account_id</text>
+<text x="1274.0" y="444.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">platform</text>
+<text x="1274.0" y="463.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">username</text>
+<text x="1274.0" y="482.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">followers</text>
+<text x="1274.0" y="501.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">last_synced_at</text>
+<text x="1274.0" y="520.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">created_at</text>
+<rect x="1630.0" y="380" width="220" height="152" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="1631.0" y="381" width="218" height="29" fill="#F1F7C6"/>
+<line x1="1630.0" y1="410.0" x2="1850.0" y2="410.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="1740.0" y="400.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">CONTENT</text>
+<text x="1644.0" y="425.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">content_id</text>
+<text x="1644.0" y="444.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">content_type</text>
+<text x="1644.0" y="463.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">caption</text>
+<text x="1644.0" y="482.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">posted_at</text>
+<text x="1644.0" y="501.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">source_post_id</text>
+<text x="1644.0" y="520.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">created_at</text>
+<rect x="55.0" y="735" width="190" height="114" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="56.0" y="736" width="188" height="29" fill="#F1F7C6"/>
+<line x1="55.0" y1="765.0" x2="245.0" y2="765.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="150.0" y="755.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">BRAND</text>
+<text x="69.0" y="780.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">brand_id</text>
+<text x="69.0" y="799.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">name</text>
+<text x="69.0" y="818.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">industry</text>
+<text x="69.0" y="837.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">created_at</text>
+<rect x="855.0" y="745" width="210" height="114" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="856.0" y="746" width="208" height="29" fill="#F1F7C6"/>
+<line x1="855.0" y1="775.0" x2="1065.0" y2="775.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="960.0" y="765.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">AI_INSIGHT</text>
+<text x="869.0" y="790.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">insight_id</text>
+<text x="869.0" y="809.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">insight_type</text>
+<text x="869.0" y="828.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">insight_text</text>
+<text x="869.0" y="847.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">generated_at</text>
+<rect x="1635.0" y="745" width="210" height="95" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="1636.0" y="746" width="208" height="29" fill="#F1F7C6"/>
+<line x1="1635.0" y1="775.0" x2="1845.0" y2="775.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="1740.0" y="765.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">KEYWORD</text>
+<text x="1649.0" y="790.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">keyword_id</text>
+<text x="1649.0" y="809.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">keyword</text>
+<text x="1649.0" y="828.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">category</text>
+<rect x="455.0" y="960" width="210" height="190" fill="#ffffff" stroke="#1C1A17" stroke-width="2"/>
+<rect x="456.0" y="961" width="208" height="29" fill="#F1F7C6"/>
+<line x1="455.0" y1="990.0" x2="665.0" y2="990.0" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="560.0" y="980.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#1C1A17">CAMPAIGN</text>
+<text x="469.0" y="1005.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17" text-decoration="underline">campaign_id</text>
+<text x="469.0" y="1024.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">name</text>
+<text x="469.0" y="1043.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">start_date</text>
+<text x="469.0" y="1062.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">end_date</text>
+<text x="469.0" y="1081.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">budget</text>
+<text x="469.0" y="1100.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">objective</text>
+<text x="469.0" y="1119.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">brief</text>
+<text x="469.0" y="1138.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="#1C1A17">created_at</text>
+<rect x="1440" y="1085" width="430" height="128" fill="#FAFAF7" stroke="#1C1A17" stroke-width="1.2"/>
+<text x="1452.0" y="1105.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" text-anchor="start" fill="#1C1A17">Notation</text>
+<rect x="1452" y="1117" width="34" height="18" fill="#fff" stroke="#1C1A17" stroke-width="1.6"/>
+<text x="1494.0" y="1131.0" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1C1A17">Entity (PK bold + underlined)</text>
+<rect x="1452" y="1145" width="34" height="18" fill="#fff" stroke="#1C1A17" stroke-width="1.6"/><rect x="1455" y="1148" width="28" height="12" fill="none" stroke="#1C1A17" stroke-width="1"/>
+<text x="1494.0" y="1159.0" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1C1A17">Weak entity (partial key dashed)</text>
+<polygon points="1469,1173 1486,1182 1469,1191 1452,1182" fill="#FFE3EA" stroke="#1C1A17" stroke-width="1.4"/>
+<text x="1494.0" y="1187.0" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1C1A17">Relationship (double = identifying)</text>
+<line x1="1690.0" y1="1128.6" x2="1730.0" y2="1128.6" stroke="#1C1A17" stroke-width="1.6"/>
+<line x1="1690.0" y1="1123.4" x2="1730.0" y2="1123.4" stroke="#1C1A17" stroke-width="1.6"/>
+<text x="1738.0" y="1131.0" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1C1A17">Total participation</text>
+<line x1="1690.0" y1="1154.0" x2="1730.0" y2="1154.0" stroke="#1C1A17" stroke-width="1.6"/>
+<text x="1738.0" y="1159.0" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1C1A17">Partial participation</text>
+<ellipse cx="1710" cy="1182" rx="20" ry="9" fill="#fff" stroke="#1C1A17" stroke-width="1.2"/>
+<text x="1738.0" y="1187.0" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="#1C1A17">Relationship attribute</text>
+</svg>

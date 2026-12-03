@@ -50,8 +50,10 @@ export async function GET() {
          ORDER BY ${STATUS_ORDER}, v.start_date DESC`)
     }
 
+    // Budgets are the brand's business: creators and scouts don't see them.
+    const seesMoney = ['Brand / Marketing Professional', 'Manager', 'Administrator'].includes(session.role)
     return NextResponse.json({
-      campaigns,
+      campaigns: seesMoney ? campaigns : campaigns.map(c => ({ ...c, budget: null, committed_spend: null })),
       crewIds,
       scope,
       viewer: { role: session.role, canCreate: session.role === 'Brand / Marketing Professional' && !!session.brandId, brandName: session.brandName },
@@ -69,7 +71,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Only brand accounts can create campaigns' }, { status: 403 })
   }
 
-  const { name, start_date, end_date } = await request.json().catch(() => ({}))
+  const { name, start_date, end_date, budget, objective, brief } = await request.json().catch(() => ({}))
+  const money = Math.max(0, Math.round(Number(budget) || 0))
+  const goal = ['Awareness', 'Engagement', 'Conversions', 'Launch'].includes(objective) ? objective : 'Awareness'
   const title = String(name || '').trim()
   if (title.length < 3) return NextResponse.json({ error: 'Give the campaign a name (3+ characters)' }, { status: 400 })
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start_date || '') || !/^\d{4}-\d{2}-\d{2}$/.test(end_date || '')) {
@@ -79,9 +83,9 @@ export async function POST(request: NextRequest) {
   const log: QueryLog = []
   try {
     const [campaign] = await run(log, 'Create campaign (INSERT … RETURNING)', `
-      INSERT INTO campaigns (brand_id, name, start_date, end_date)
-      VALUES ($1, $2, $3, $4)
-      RETURNING campaign_id, name`, [session.brandId, title.slice(0, 150), start_date, end_date])
+      INSERT INTO campaigns (brand_id, name, start_date, end_date, budget, objective, brief)
+      VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''))
+      RETURNING campaign_id, name`, [session.brandId, title.slice(0, 150), start_date, end_date, money, goal, String(brief || '').slice(0, 2000)])
     return NextResponse.json({ success: true, campaign, _queries: log })
   } catch (err: any) {
     if (err?.code === '23514') {

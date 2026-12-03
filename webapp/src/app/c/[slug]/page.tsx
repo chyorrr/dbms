@@ -12,6 +12,7 @@ import { formatDate, formatFull, formatNum, formatPct, timeAgo } from '@/lib/for
 import { idFromSlug, loadMediaKit } from './_lib/load'
 import ShareBar from './_components/ShareBar'
 import GrowthPanel from './_components/GrowthPanel'
+import Logo from '@/components/Logo'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,17 +22,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const id = idFromSlug(params.slug)
   try {
     const kit = id ? await loadMediaKit(id) : null
-    if (!kit) return { title: 'Creator not found · Post.' }
+    if (!kit) return { title: 'Creator not found · socAil' }
     const p = kit.profile
-    const description = `${p.category || 'Creator'} · ${formatNum(p.total_followers)} followers across ${kit.accounts.length} platform${kit.accounts.length === 1 ? '' : 's'} · ${p.avg_engagement_rate}% engagement · ${formatPct(p.growth_90d)} in 90 days. Live media kit on Post.`
+    const description = `${p.category || 'Creator'} · ${formatNum(p.total_followers)} followers across ${kit.accounts.length} platform${kit.accounts.length === 1 ? '' : 's'} · ${p.avg_engagement_rate}% engagement · ${formatPct(p.growth_90d)} in 90 days. Live media kit on socAil`
     return {
-      title: `${p.name} — Media Kit · Post.`,
+      title: `${p.name} — Media Kit · socAil`,
       description,
       openGraph: { title: `${p.name} — Media Kit`, description, type: 'profile' },
       twitter: { card: 'summary', title: `${p.name} — Media Kit`, description },
     }
   } catch {
-    return { title: 'Media Kit · Post.' }
+    return { title: 'Media Kit · socAil' }
   }
 }
 
@@ -93,7 +94,7 @@ export default async function MediaKitPage({ params }: Props) {
       <header className="mk-header sticky top-0 z-40 bg-cream/90 backdrop-blur border-b-2 border-ink">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-14 py-2 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2 shrink-0">
-            <span className="font-display font-extrabold bg-pink text-white px-3 py-0.5 rounded-full border-2 border-ink shadow-[2px_2px_0_0_#1C1A17]">Post.</span>
+            <Logo size="sm" />
             <span className="hidden sm:inline font-display font-bold text-sm">Media kit</span>
           </Link>
           <ShareBar queries={kit._queries} />
@@ -116,7 +117,7 @@ export default async function MediaKitPage({ params }: Props) {
                 </span>
                 <div className="min-w-0">
                   <p className="eyebrow">Creator media kit · {new Date().getFullYear()}</p>
-                  <span className="sticker bg-lime mt-2"><BadgeCheck size={12} strokeWidth={3} />Verified by Post.</span>
+                  <span className="sticker bg-lime mt-2"><BadgeCheck size={12} strokeWidth={3} />Verified by socAil</span>
                 </div>
               </div>
               <h1 className="h-display text-[2.6rem] leading-[0.95] sm:text-6xl lg:text-7xl mt-5 break-words">{p.name}</h1>
@@ -315,12 +316,12 @@ export default async function MediaKitPage({ params }: Props) {
                 Let&apos;s build your next campaign with {p.name.split(' ')[0]}.
               </h2>
               <p className="text-sm font-medium text-white/85 mt-3">
-                Brands on Post. can invite {p.name} to a campaign and track reach live.
+                Brands on socAil can invite {p.name} to a campaign and track reach live.
               </p>
             </div>
             <div className="relative flex flex-wrap gap-2 no-print">
-              <Link href="/login" className="btn btn-yellow">Contact via Post.<ArrowUpRight size={15} /></Link>
-              <Link href="/" className="btn btn-ghost">What is Post.?</Link>
+              <Link href="/login" className="btn btn-yellow">Contact via socAil<ArrowUpRight size={15} /></Link>
+              <Link href="/" className="btn btn-ghost">What is socAil?</Link>
             </div>
           </div>
         </section>
@@ -331,7 +332,7 @@ export default async function MediaKitPage({ params }: Props) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-semibold text-ink-muted">
           <Link href="/" className="flex items-center gap-2 text-ink">
             Powered by
-            <span className="font-display font-extrabold bg-pink text-white px-2.5 py-0.5 rounded-full border-2 border-ink">Post.</span>
+            <Logo size="sm" />
           </Link>
           <p className="text-center">
             Every number here is a live PostgreSQL query · {kit._queries.length} queries in {totalMs} ms

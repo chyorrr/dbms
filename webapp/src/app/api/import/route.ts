@@ -3,8 +3,10 @@ import { run, transaction, dbErrorMessage, type QueryLog } from '@/lib/db'
 import { requireSession } from '@/lib/session'
 import { fetchChannel, fetchRecentVideos, youtubeEnabled, YouTubeError } from '@/lib/youtube'
 import { fetchIgMedia, fetchIgProfile, instagramEnabled, InstagramError, tokenUsername } from '@/lib/instagram'
+import { apifyEnabled, ApifyError, scrapeInstagramProfile } from '@/lib/apify'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 export async function GET() {
   const session = await requireSession()
@@ -15,7 +17,7 @@ export async function GET() {
   try {
     const [accounts, history] = await Promise.all([
       run(log, 'My accounts with last snapshot', `
-        SELECT sa.account_id, sa.platform, sa.username, sa.followers,
+        SELECT sa.account_id, sa.platform, sa.username, sa.followers, sa.last_synced_at,
                last.recorded_at AS last_snapshot,
                (SELECT COUNT(*)::int FROM account_growth_history h WHERE h.account_id = sa.account_id) AS snapshots,
                (SELECT COUNT(*)::int FROM content ct WHERE ct.account_id = sa.account_id
@@ -38,7 +40,7 @@ export async function GET() {
          ORDER BY recorded_at DESC
          LIMIT 12`, [session.creatorId]),
     ])
-    return NextResponse.json({ accounts, history, youtubeLive: youtubeEnabled(), instagramUser: await tokenUsername(), _queries: log })
+    return NextResponse.json({ accounts, history, youtubeLive: youtubeEnabled(), instagramUser: await tokenUsername(), instagramLive: apifyEnabled(), _queries: log })
   } catch (err) {
     return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }
@@ -165,8 +167,33 @@ async function fetchLive(account: { platform: string; username: string }, log: Q
     }
   }
 
+  // Any public Instagram account, via Apify (no Meta app needed). The Graph API path below
+  // stays as a fallback for the token owner's own account (it can also see views/saves).
+  if (account.platform === 'Instagram' && apifyEnabled() && !(instagramEnabled() && (await tokenUsername()) === account.username.toLowerCase())) {
+    const t = performance.now()
+    const p = await scrapeInstagramProfile(account.username)
+    log.push({
+      label: 'Apify · instagram-profile-scraper (public profile + latest posts)',
+      sql: `-- HTTP POST https://api.apify.com/v2/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items\n--   { "usernames": ["${p.username}"] }\n-- → ${p.followers} followers · ${p.posts.length} recent posts with real likes / comments`,
+      ms: Math.round(performance.now() - t),
+      rows: p.posts.length,
+    })
+    if (p.isPrivate) return { live: null, reason: `@${p.username} is private — make it public (or a Creator account) to sync real numbers. Simulated sync.` }
+    return {
+      reason: null,
+      live: {
+        source: 'instagram',
+        profile: { title: p.fullName || p.username, handle: p.username, thumbnail: null, followers: p.followers, totalViews: null, postCount: p.postsCount },
+        items: p.posts.map(m => ({
+          sourceId: `ig_${m.shortcode}`, type: m.type, caption: m.caption || '(no caption)', postedAt: m.postedAt,
+          views: m.views || 0, likes: m.likes || 0, comments: m.comments, shares: 0, saves: 0,
+        })),
+      },
+    }
+  }
+
   if (account.platform === 'Instagram') {
-    if (!instagramEnabled()) return { live: null, reason: 'No Instagram access token configured — simulated sync' }
+    if (!instagramEnabled()) return { live: null, reason: 'Live Instagram sync needs APIFY_API_TOKEN (or an Instagram access token) on the server — simulated sync' }
     let t = performance.now()
     const profile = await fetchIgProfile(true)
     log.push({
@@ -232,6 +259,7 @@ export async function POST(request: NextRequest) {
           ? before
           : (await time('2 · UPDATE followers to the REAL count (fires trg_log_follower_snapshot)', SET_FOLLOWERS_SQL, [id, session.creatorId, clampInt(real)]))[0]
         const [triggerRow] = await time('3 · Latest row in account_growth_history (written by the trigger if the count changed)', TRIGGER_ROW_SQL, [id])
+        await time('3b · Mark the account as live-synced', `UPDATE social_accounts SET last_synced_at = NOW() WHERE account_id = $1`, [id])
 
         let inserted = 0
         let updated = 0
@@ -286,7 +314,7 @@ export async function POST(request: NextRequest) {
     })
     return NextResponse.json({ success: true, ...result, _queries: log })
   } catch (err: any) {
-    if (err instanceof YouTubeError || err instanceof InstagramError) return NextResponse.json({ error: err.message, _queries: log }, { status: err.status })
+    if (err instanceof YouTubeError || err instanceof InstagramError || err instanceof ApifyError) return NextResponse.json({ error: err.message, _queries: log }, { status: err.status })
     if (err?.status) return NextResponse.json({ error: err.message }, { status: err.status })
     return NextResponse.json({ error: dbErrorMessage(err) }, { status: 503 })
   }

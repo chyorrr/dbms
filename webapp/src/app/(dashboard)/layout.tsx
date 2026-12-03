@@ -7,6 +7,8 @@ import MobileNav from '@/components/MobileNav'
 import Avatar from '@/components/Avatar'
 import ActivityBell from '@/components/ActivityBell'
 import CommandPalette, { SearchIconButton } from '@/components/CommandPalette'
+import Logo from '@/components/Logo'
+import SessionSync from '@/components/SessionSync'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,12 +26,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="min-h-screen bg-cream lg:pl-64">
+      <SessionSync userId={session.userId} />
       <div className="hidden lg:block">
         <Sidebar role={session.role} roleLabel={roleLabel} userName={session.name} userId={session.userId} subtitle={subtitle} />
       </div>
 
       <header className="lg:hidden sticky top-0 z-40 bg-paper/95 backdrop-blur border-b-2 border-ink px-4 py-2.5 flex items-center justify-between">
-        <Link href="/" className="font-display font-extrabold bg-pink text-white px-3 py-0.5 rounded-full border-2 border-ink text-sm">Post.</Link>
+        <Link href="/" aria-label="socAil home"><Logo size="sm" /></Link>
         <div className="flex items-center gap-2">
           <SearchIconButton />
           <ActivityBell align="right" />

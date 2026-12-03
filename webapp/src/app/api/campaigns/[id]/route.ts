@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { run, dbErrorMessage, type QueryLog } from '@/lib/db'
 import { requireSession, type Session } from '@/lib/session'
-import { CAMPAIGN_COLUMNS } from '../shared'
+import { CAMPAIGN_COLUMNS, campaignTotals } from '../shared'
 
 export const dynamic = 'force-dynamic'
 
 const BRAND = 'Brand / Marketing Professional'
 
 const INVITE_SQL = `
-INSERT INTO campaign_creators (campaign_id, creator_id, status)
-VALUES ($1, $2, 'Invited')
-RETURNING campaign_id, creator_id, status, joined_at`
+INSERT INTO campaign_creators (campaign_id, creator_id, status, fee, deliverables)
+VALUES ($1, $2, 'Invited', $3, $4)
+RETURNING campaign_id, creator_id, status, joined_at, fee, deliverables`
 
 async function loadOwnership(log: QueryLog, id: number) {
   const [row] = await run(log, 'Campaign owner & dates', `
@@ -38,9 +38,10 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
       return NextResponse.json({ error: 'This campaign belongs to another brand' }, { status: 403 })
     }
 
-    const [roster, breakdown, content] = await Promise.all([
+    const [roster, breakdown, content, performance, deliverables] = await Promise.all([
       run(log, 'Roster (campaign_creators ⋈ view_creator_discovery)', `
         SELECT cc.creator_id, d.creator_name AS name, d.category, cc.status, cc.joined_at,
+               cc.fee::float8 AS fee, cc.deliverables,
                d.total_network_followers::int AS followers,
                d.growth_30d_pct::float8 AS growth_30d,
                d.avg_engagement_rate::float8 AS engagement_rate,
@@ -68,6 +69,21 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
          WHERE t.posted_at::date BETWEEN cmp.start_date AND cmp.end_date
          ORDER BY t.engagement_score DESC
          LIMIT 6`, [id]),
+      run(log, 'Performance per creator (view_campaign_performance — CPM, CPE)', `
+        SELECT creator_id, creator_name, status, fee::float8 AS fee, earned_fee::float8 AS earned_fee, deliverables, posts_delivered,
+               views::float8 AS views, interactions::float8 AS interactions,
+               cpm::float8 AS cpm, cpe::float8 AS cpe, engagement_rate::float8 AS engagement_rate
+          FROM view_campaign_performance
+         WHERE campaign_id = $1
+         ORDER BY posts_delivered DESC, fee DESC`, [id]),
+      run(log, 'Delivered posts (campaign_content ⋈ latest metrics)', `
+        SELECT t.content_id, t.creator_id, t.creator_name, t.platform, t.username, t.content_type, t.caption,
+               t.posted_at, t.views::int, t.likes::int, t.comments::int, t.shares::int, t.saves::int,
+               t.engagement_rate::float8 AS engagement_rate, cct.linked_at
+          FROM campaign_content cct
+          JOIN view_top_content_by_engagement t ON t.content_id = cct.content_id
+         WHERE cct.campaign_id = $1
+         ORDER BY t.posted_at DESC`, [id]),
     ])
 
     if (session.role === 'Creator' && !roster.some(r => r.creator_id === session.creatorId)) {
@@ -89,13 +105,28 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     }
 
     const me = roster.find(r => r.creator_id === session.creatorId)
+    // Fees are private: a creator sees only their own deal; brand owner, managers and admins see all.
+    const seesFees = owner || session.role === 'Administrator' || session.role === 'Manager'
+    const hideFee = (r: any) => (seesFees || r.creator_id === session.creatorId ? r : { ...r, fee: null, earned_fee: null, cpm: null, cpe: null })
     return NextResponse.json({
-      campaign,
-      roster,
+      campaign: seesFees ? campaign : { ...campaign, budget: null, committed_spend: null },
+      roster: roster.map(hideFee),
       breakdown,
       content,
       candidates,
       campaignViews: content.reduce((s: number, c: any) => s + c.views, 0),
+      performance: performance.map(hideFee),
+      deliverables,
+      totals: seesFees ? campaignTotals(performance) : null,
+      myPosts: me && ['Accepted', 'Active', 'Completed'].includes(me.status)
+        ? await run(log, 'My posts I could mark as deliverables (NOT EXISTS)', `
+            SELECT t.content_id, t.platform, t.content_type, LEFT(t.caption, 120) AS caption, t.posted_at, t.views::int
+              FROM view_top_content_by_engagement t
+             WHERE t.creator_id = $2
+               AND t.posted_at >= (SELECT start_date - 7 FROM campaigns WHERE campaign_id = $1)
+               AND NOT EXISTS (SELECT 1 FROM campaign_content x WHERE x.campaign_id = $1 AND x.content_id = t.content_id)
+             ORDER BY t.posted_at DESC LIMIT 20`, [id, session.creatorId])
+        : [],
       viewer: {
         role: session.role,
         canManage: owner,
@@ -114,7 +145,9 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
   const session = await requireSession()
   if (session instanceof NextResponse) return session
   const id = Number(params.id)
-  const { creatorId } = await request.json().catch(() => ({}))
+  const { creatorId, fee, deliverables } = await request.json().catch(() => ({}))
+  const offer = Math.max(0, Math.round(Number(fee) || 0))
+  const posts = Math.min(50, Math.max(1, Math.round(Number(deliverables) || 1)))
   if (!Number.isInteger(id) || !Number.isInteger(Number(creatorId))) {
     return NextResponse.json({ error: 'campaign and creatorId are required' }, { status: 400 })
   }
@@ -125,7 +158,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     if (!owner) return NextResponse.json({ error: 'Campaign not found' }, { status: 404 })
     if (!isOwner(session, owner.brand_id)) return NextResponse.json({ error: 'Only the brand that runs this campaign can invite' }, { status: 403 })
 
-    const [row] = await run(log, 'Invite creator (INSERT → trg_guard_campaign_join)', INVITE_SQL, [id, Number(creatorId)])
+    const [row] = await run(log, 'Invite creator (INSERT → trg_guard_campaign_join)', INVITE_SQL, [id, Number(creatorId), offer, posts])
     return NextResponse.json({ success: true, participation: row, campaign: owner.name, _queries: log })
   } catch (err: any) {
     if (err?.code === '23514') {

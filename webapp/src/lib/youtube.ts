@@ -10,6 +10,8 @@ export interface YtChannel {
   totalViews: number
   videoCount: number
   uploadsPlaylist: string | null
+  description?: string
+  country?: string | null
 }
 
 export interface YtVideo {
@@ -20,6 +22,7 @@ export interface YtVideo {
   likes: number
   comments: number
   durationSec: number
+  description?: string
 }
 
 export class YouTubeError extends Error {
@@ -76,6 +79,8 @@ export async function fetchChannel(handleOrId: string): Promise<YtChannel | null
     totalViews: toInt(c.statistics?.viewCount),
     videoCount: toInt(c.statistics?.videoCount),
     uploadsPlaylist: c.contentDetails?.relatedPlaylists?.uploads || null,
+    description: c.snippet?.description || '',
+    country: c.snippet?.country || null,
   }
 }
 
@@ -98,5 +103,6 @@ export async function fetchRecentVideos(uploadsPlaylist: string, max = 8): Promi
     likes: toInt(v.statistics?.likeCount),
     comments: toInt(v.statistics?.commentCount),
     durationSec: isoDurationToSec(v.contentDetails?.duration),
+    description: v.snippet?.description || '',
   }))
 }

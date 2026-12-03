@@ -15,6 +15,10 @@ export interface AiResult<T> {
   output: number
 }
 
+export interface ChatMessage { role: 'user' | 'assistant'; content: string }
+export interface ChatRequest { system: string; messages: ChatMessage[] }
+export interface ChatResult { text: string; model: string }
+
 export class AiError extends Error {
   constructor(message: string, public status = 502) {
     super(message)
@@ -44,6 +48,14 @@ export async function generateStructured<S extends z.ZodType>(req: AiRequest<S>)
   const provider = aiProvider()
   if (provider === 'Gemini') return { ...(await (await import('./gemini')).geminiGenerate(req)), provider }
   if (provider === 'Claude') return { ...(await (await import('./claude')).claudeGenerate(req)), provider }
+  throw new AiError('No AI provider configured — add GEMINI_API_KEY (free) or ANTHROPIC_API_KEY', 501)
+}
+
+/** Free-text conversation (the Strategist chat). */
+export async function generateChat(req: ChatRequest): Promise<ChatResult & { provider: Provider }> {
+  const provider = aiProvider()
+  if (provider === 'Gemini') return { ...(await (await import('./gemini')).geminiChat(req)), provider }
+  if (provider === 'Claude') return { ...(await (await import('./claude')).claudeChat(req)), provider }
   throw new AiError('No AI provider configured — add GEMINI_API_KEY (free) or ANTHROPIC_API_KEY', 501)
 }
 

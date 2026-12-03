@@ -7,6 +7,7 @@ import { ArrowRight, Loader2, AlertTriangle, KeyRound, Zap } from 'lucide-react'
 import Avatar from '@/components/Avatar'
 import DbStatus from '@/components/DbStatus'
 import { ROLE_DEMOS, EXTRA_DEMOS, DEMO_PASSWORD, demoLogin } from '../_landing/demo'
+import Logo from '@/components/Logo'
 
 function LoginInner() {
   const router = useRouter()
@@ -36,7 +37,7 @@ function LoginInner() {
       {/* ── FORM ── */}
       <section className="flex flex-col px-4 sm:px-10 py-8 bg-grid">
         <div className="flex items-center justify-between">
-          <Link href="/" className="font-display font-extrabold text-xl bg-pink text-white px-3.5 py-0.5 rounded-full border-2 border-ink shadow-brutal-sm hover:-rotate-3 transition-transform">Post.</Link>
+          <Link href="/" aria-label="socAil home"><Logo size="lg" /></Link>
           <span className="bg-ink rounded-full px-3 py-1.5"><DbStatus /></span>
         </div>
 

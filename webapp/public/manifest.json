@@ -1,7 +1,7 @@
 {
-  "name": "Post. Growth Analytics",
-  "short_name": "Growth Analytics",
-  "description": "Centralized Social Media Intelligence & Creator Growth Analytics Platform",
+  "name": "socAil",
+  "short_name": "socAil",
+  "description": "socAil: creator intelligence and campaign management for creators, managers, A&R and brands",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F5F2EC",

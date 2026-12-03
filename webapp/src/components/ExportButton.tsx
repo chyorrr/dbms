@@ -2,7 +2,7 @@ import { Download } from 'lucide-react'
 
 /** Downloads a CSV from /api/export (server-side, scoped to the logged-in user). */
 export default function ExportButton({ dataset, params = {}, label = 'CSV' }: {
-  dataset: 'content' | 'growth' | 'creators' | 'campaigns' | 'leaderboard' | 'users'
+  dataset: 'content' | 'growth' | 'creators' | 'campaigns' | 'leaderboard' | 'users' | 'watchlist'
   params?: Record<string, string | number | undefined>
   label?: string
 }) {

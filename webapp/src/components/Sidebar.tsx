@@ -8,6 +8,8 @@ import DbStatus from './DbStatus'
 import Avatar from './Avatar'
 import ActivityBell from './ActivityBell'
 import { SearchButton } from './CommandPalette'
+import Logo from '@/components/Logo'
+import { announceSessionChange } from '@/components/SessionSync'
 
 interface SidebarProps {
   role: string
@@ -23,6 +25,7 @@ export default function Sidebar({ role, roleLabel, userName, userId, subtitle }:
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' })
+    announceSessionChange()
     router.push('/login')
     router.refresh()
   }
@@ -31,10 +34,8 @@ export default function Sidebar({ role, roleLabel, userName, userId, subtitle }:
     <aside className="w-64 h-screen bg-forest text-white flex flex-col fixed left-0 top-0 z-40 border-r-2 border-ink">
       <div className="px-5 pt-6 pb-5 border-b border-white/10">
         <Link href="/" className="flex items-center gap-2 group">
-          <span className="font-display font-extrabold text-lg bg-pink text-white px-3 py-0.5 rounded-full border-2 border-ink shadow-[2px_2px_0_0_#E9FF52] group-hover:-rotate-3 transition-transform">
-            Post.
-          </span>
-          <span className="font-display font-bold text-sm tracking-wide text-white/90">Growth OS</span>
+          <Logo dark size="md" />
+          <span className="ml-auto text-[10px] font-bold uppercase tracking-widest text-white/60 border border-white/20 rounded-full px-2 py-0.5">Studio</span>
         </Link>
         <div className="mt-4"><DbStatus /></div>
         <div className="mt-4 flex items-center gap-2">
