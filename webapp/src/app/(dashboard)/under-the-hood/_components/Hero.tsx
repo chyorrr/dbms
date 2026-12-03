@@ -3,11 +3,14 @@
 import { Table2, Eye, Zap, FunctionSquare, ListTree, KeyRound, Rows3, ShieldCheck, Server, Clock } from 'lucide-react'
 import CountUp from '@/components/CountUp'
 import DbStatus from '@/components/DbStatus'
+import { ALL_TABLES } from '../_lib/showcase'
 
 export default function Hero({ counts, loading }: { counts: any; loading: boolean }) {
   const constraints = counts ? counts.primary_keys + counts.foreign_keys + counts.unique_keys + counts.check_constraints : 0
+  const core = ALL_TABLES.length
+  const extra = counts ? Math.max(0, counts.tables - core) : 0
   const tiles = [
-    { label: 'Tables', value: counts?.tables, icon: Table2, bg: 'bg-yellow', note: '13 entities + 3 M:N bridges' },
+    { label: 'Tables', value: counts?.tables, icon: Table2, bg: 'bg-yellow', note: extra ? `${core} core + ${extra} for tracking, watchlists & AI chat` : `${core} core tables` },
     { label: 'Views', value: counts?.views, icon: Eye, bg: 'bg-lavender', note: 'DISTINCT ON · windows · CTEs' },
     { label: 'Triggers', value: counts?.triggers, icon: Zap, bg: 'bg-pink text-white', note: 'auto-history · join guard' },
     { label: 'Functions', value: counts?.functions, icon: FunctionSquare, bg: 'bg-lime', note: 'SQL + PL/pgSQL' },
@@ -27,7 +30,7 @@ export default function Hero({ counts, loading }: { counts: any; loading: boolea
             <span className="sticker bg-yellow text-ink -rotate-2">Live PostgreSQL catalog</span>
             <p className="font-display font-extrabold text-[2.6rem] sm:text-6xl leading-[0.95] mt-4 tracking-tight">
               <CountUp value={Number(counts?.total_rows) || 0} />
-              <span className="block text-lg sm:text-2xl text-yellow mt-1">rows across 16 normalized tables</span>
+              <span className="block text-lg sm:text-2xl text-yellow mt-1">rows across the {core} core tables</span>
             </p>
             <p className="text-sm text-white/70 font-medium mt-3 max-w-lg">
               Everything on this page is read live from <span className="font-mono text-yellow">information_schema</span> and{' '}

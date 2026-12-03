@@ -23,3 +23,7 @@ Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
 
+
+# Promo video and its review stills (rendered locally, not needed in the repo)
+promo/*.mp4
+promo/stills/

@@ -61,7 +61,7 @@ export default function UnderTheHoodPage() {
       <div className="space-y-16">
         <section>
           <SectionTitle
-            id="schema" num="01" title="Schema map" highlight="16 tables, 4 areas, every key visible"
+            id="schema" num="01" title="Schema map" highlight="16 core tables, 4 areas, every key visible"
             subtitle={c ? <>{c.primary_keys} primary keys, {c.foreign_keys} foreign keys, {c.unique_keys} unique and {c.check_constraints} CHECK constraints — the ER diagram, as it actually exists in PostgreSQL.</> : 'Loading the catalog…'}
           />
           <SchemaMap overview={data} loading={loading && !data} />

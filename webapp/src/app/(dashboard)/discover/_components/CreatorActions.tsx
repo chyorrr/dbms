@@ -9,6 +9,8 @@ export interface Viewer {
   role: string
   canSign: boolean
   canInvite: boolean
+  /** profile page only: admin, the creator themself, or their manager — sees every deal */
+  privileged?: boolean
   crewIds: number[]
   myCampaigns: { campaign_id: number; campaign_name: string; campaign_status: string; roster: number[] }[]
 }

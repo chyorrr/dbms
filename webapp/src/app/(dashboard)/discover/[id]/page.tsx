@@ -201,9 +201,13 @@ export default function CreatorProfilePage({ params }: { params: { id: string } 
 
         {/* Campaigns */}
         <section className="min-w-0 card p-5 sm:p-6">
-          <div className="flex items-center gap-2 mb-4"><Megaphone size={16} /><h2 className="font-display font-extrabold text-lg">Campaign history</h2><span className="eyebrow ml-auto">Brand deals</span></div>
+          <div className="flex items-center gap-2 mb-4"><Megaphone size={16} /><h2 className="font-display font-extrabold text-lg">{data.viewer.privileged ? 'Campaign history' : data.viewer.canInvite ? 'Your campaigns with them' : 'Campaign history'}</h2><span className="eyebrow ml-auto">Brand deals</span></div>
           {data.campaigns.length === 0 ? (
-            <EmptyState title="No brand deals yet" message={data.viewer.canInvite ? 'Be the first brand to invite them.' : undefined} />
+            data.viewer.privileged
+              ? <EmptyState title="No brand deals yet" />
+              : data.viewer.canInvite
+                ? <EmptyState title="You haven't worked together yet" message="Invite them to one of your campaigns. Deals with other brands stay private." />
+                : <EmptyState title="Deals are private" message="Only the creator, their manager and the brands they work with can see their deals." />
           ) : (
             <div className="space-y-2.5">
               {data.campaigns.map(cp => (

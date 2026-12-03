@@ -39,7 +39,8 @@ export default function ReportsPage() {
 
   const avg = data?.platformAvg
   const scope: 'mine' | 'crew' | 'all' = data?.scope || 'all'
-  const HEAD = {
+  // until the data arrives we don't know whose numbers these are, so keep the heading neutral
+  const HEAD = !data ? { title: 'Your reports,', highlight: 'in numbers', sub: 'Loading your numbers…' } : {
     mine: { title: 'Your content,', highlight: 'in numbers', sub: avg ? `${avg.posts} posts · how your formats, platforms and hashtags perform — plus the best posts on socAil for inspiration.` : 'How your formats, platforms and hashtags perform.' },
     crew: { title: 'Your roster,', highlight: 'in numbers', sub: avg ? `${avg.creators} creators · ${avg.posts} posts across your roster, always up to date.` : 'How your creators are performing.' },
     all: { title: 'The whole market,', highlight: 'in numbers', sub: avg ? `${avg.creators} creators · ${avg.posts} posts · ${avg.avg_engagement_rate}% average engagement, always up to date.` : 'How creators, platforms, formats and hashtags are performing.' },
